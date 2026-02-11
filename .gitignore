@@ -1,0 +1,22 @@
+# Ignore sensitive system files
+.DS_Store
+.directory
+*.log
+*.tmp
+
+# Ignore local environment variables (if you ever use them)
+.env
+.env.local
+
+# Ignore massive cache/socket folders often found in .config
+**/cache/
+**/Cache/
+**/socket/
+
+# Ignore Python/Node clutter if you have scripts
+__pycache__/
+node_modules/
+
+# Ignore vim/nvim swap files
+*.swp
+*.swo
