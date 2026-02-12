@@ -14,3 +14,4 @@ Centralized repository for all system manifests, dotfiles, and environmental var
 | **8-rend**             | Laptop     | Arch                  |
 | **44-liquidation**     | Steam Deck | SteamOS (Arch-based)  |
 | **220-assurance**      | Phone      | Android               |
+| **61-march**           | Watch      | Android               |
