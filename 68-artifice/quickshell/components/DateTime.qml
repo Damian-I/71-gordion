@@ -1,0 +1,35 @@
+import QtQuick
+
+Text {
+    id: root
+    
+    color: "#cdd6f4"
+    font.pixelSize: 12
+    signal clicked()
+    
+    function updateTime() {
+        var now = new Date();
+        var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        var dayName = days[now.getDay()];
+        var day = now.getDate();
+        var hours = now.getHours();
+        var minutes = now.getMinutes();
+        var timeStr = (hours < 10 ? "0" : "") + hours + ":" + (minutes < 10 ? "0" : "") + minutes;
+        root.text = timeStr + " • " + dayName + " " + day;
+    }
+    
+    Timer {
+        interval: 1000
+        running: true
+        repeat: true
+        onTriggered: root.updateTime()
+    }
+    
+    Component.onCompleted: root.updateTime()
+    
+    MouseArea {
+        anchors.fill: parent
+        onClicked: root.clicked()
+        cursorShape: Qt.PointingHandCursor
+    }
+}
