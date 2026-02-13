@@ -6,20 +6,24 @@ import "components"
 
 
 ShellRoot {
+    id: root
     property var activeNotifications: []
     property var allNotifications: []
     property int unreadCount: 0
+    property bool dndEnabled: false
 
     NotificationServer {
         id: notifServer
 
         onNotification: notification => {
             console.log("Notification:", notification.summary, notification.body); // NOTE: remove later
-            activeNotifications = [notification];
+            if (!dndEnabled) {
+                activeNotifications = [notification];
+                notificationPopup.visible = true;
+                hideTimer.restart();
+            }
             allNotifications.unshift(notification); // Add to history
             unreadCount++;
-            notificationPopup.visible = true;
-            hideTimer.restart();
         }
     }
 
@@ -52,8 +56,12 @@ ShellRoot {
             
             Bar {
                 notificationCount: unreadCount
+                dndEnabled: root.dndEnabled
                 onNotificationBellClicked: {
                     unreadCount = 0;
+                }
+                onDndToggled: {
+                    root.dndEnabled = !root.dndEnabled;
                 }
             }
         }

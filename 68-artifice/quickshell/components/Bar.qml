@@ -2,12 +2,15 @@ import QtQuick
 import ".." as Root
 
 Rectangle {
+    id: root
     Root.Theme { id: theme }
     
     anchors.fill: parent
     color: theme.background
     property int notificationCount: 0
+    property bool dndEnabled: false
     signal notificationBellClicked()
+    signal dndToggled()
     
     // Left side
     Row {
@@ -43,7 +46,9 @@ Rectangle {
         
         NotificationBell {
             count: notificationCount
+            dndEnabled: root.dndEnabled
             onClicked: notificationBellClicked()
+            onDndToggled: root.dndToggled()
         } 
         // Add widgets here later
     }

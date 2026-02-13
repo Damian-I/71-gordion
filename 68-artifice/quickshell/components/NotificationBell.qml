@@ -11,17 +11,19 @@ Rectangle {
     radius: theme.radiusSmall
     
     property int count: 0
+    property bool dndEnabled: false
     signal clicked()
+    signal dndToggled()
     
     Text {
         anchors.centerIn: parent
-        text: "󰂚"
-        color: theme.text
+        text: bell.dndEnabled ? "󰂛" : "󰂚"
+        color: bell.dndEnabled ? theme.accent : theme.text
         font.pixelSize: theme.fontSizeLarge
     }
     
     Rectangle {
-        visible: bell.count > 0
+        visible: bell.count > 0 && !bell.dndEnabled
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 2
@@ -45,6 +47,13 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: bell.clicked()
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: (mouse) => {
+            if (mouse.button === Qt.RightButton) {
+                bell.dndToggled()
+            } else {
+                bell.clicked()
+            }
+        }
     }
 }
