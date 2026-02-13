@@ -27,7 +27,7 @@
   - [ ] Always silent
   - [ ] Always urgent
 
-- [ ] Create notification center to view all notifications
+- [x] Create notification center to view all notifications
   - [ ] Filter by app / time / priority
   - [ ] Search notifications
   - [ ] Mark as read / unread
