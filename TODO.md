@@ -29,15 +29,13 @@
 
 - [x] Create notification center to view all notifications
   - [ ] Filter by app / time / priority
-  - [ ] Search notifications
-  - [ ] Mark as read / unread
+  - [x] Search notifications
+  - [x] Mark as read / unread
   - [ ] Notification history limit
-  - [ ] Add "Clear recent" button
+  - [x] Add "Clear recent" button
   - [ ] Add "Clear notifications older than X time" button
   - [ ] Keyboard navigation
-  - [ ] Export notifications (JSON / text)
-
-- [ ] Persist notifications across restarts
+- [x] Persist notifications across restarts (needs testing)
 - [ ] Rate limiting / spam protection
 
 ## Overview

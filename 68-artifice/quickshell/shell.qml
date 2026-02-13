@@ -15,6 +15,47 @@ ShellRoot {
 
     property string scriptPath: "/home/zemmy/.config/quickshell/scripts/notification_manager.py"
 
+    function toggleRead(id) {
+        var list = root.allNotifications;
+        var newList = [];
+        var changed = false;
+        
+        for (var i = 0; i < list.length; i++) {
+            var item = list[i];
+            if (item.id === id) {
+                // Toggle read status
+                // Create copy to ensure reactivity if needed, though replacing array does it
+                var newItem = Object.assign({}, item);
+                newItem.read = !newItem.read;
+                newList.push(newItem);
+                changed = true;
+            } else {
+                newList.push(item);
+            }
+        }
+        
+        if (changed) {
+            root.allNotifications = newList;
+            saveDump();
+        }
+    }
+    
+    function clearAll() {
+        root.allNotifications = [];
+        root.unreadCount = 0;
+        saveDump();
+    }
+    
+    function copyNotifications(text) {
+        saveProcess.command = ["python3", scriptPath, "copy", "--text", text];
+        saveProcess.running = true;
+    }
+    
+    function saveDump() {
+        saveProcess.command = ["python3", scriptPath, "dump", "--data", JSON.stringify(root.allNotifications)];
+        saveProcess.running = true;
+    }
+
     Process {
         id: loadProcess
         command: ["python3", scriptPath, "load"]
@@ -22,12 +63,15 @@ ShellRoot {
             onRead: data => {
                 try {
                     var loaded = JSON.parse(data);
-                    // Ensure valid array
                     if (Array.isArray(loaded)) {
                         root.allNotifications = loaded;
-                        // Count unread? Maybe just reset or count all as read on startup.
-                        // Let's assume on startup unread is 0 unless we persist that too.
-                        // For now, history is restored but treated as "read" or just history.
+                        
+                        // Recalculate unread count
+                        var unread = 0;
+                        for (var i = 0; i < loaded.length; i++) {
+                            if (!loaded[i].read) unread++;
+                        }
+                        root.unreadCount = unread;
                     }
                 } catch (e) {
                     console.log("Failed to parse notifications:", e);
@@ -38,7 +82,6 @@ ShellRoot {
 
     Process {
         id: saveProcess
-        // command set dynamically
     }
 
     Component.onCompleted: {
@@ -49,38 +92,37 @@ ShellRoot {
         id: notifServer
 
         onNotification: notification => {
-            console.log("Notification:", notification.summary, notification.body); // NOTE: remove later
+            console.log("Notification:", notification.summary, notification.body); 
             if (!root.dndEnabled) {
                 activeNotifications = [notification];
                 notificationPopup.visible = true;
                 hideTimer.restart();
             }
             
-            // Create a persistent plain object copy
             var notifData = {
                 summary: notification.summary,
                 body: notification.body,
                 appName: notification.appName,
-                id: notification.id, // helpful for deduping/removal later
-                timestamp: new Date().getTime()
+                id: notification.id,
+                timestamp: new Date().getTime(),
+                read: false
             };
             
             var newHistory = [notifData];
-            // Limit history to e.g., 50 to prevent infinite growth
             var limit = 50;
             for (var i = 0; i < root.allNotifications.length && i < limit; i++) {
                 newHistory.push(root.allNotifications[i]);
             }
-            root.allNotifications = newHistory; // Trigger binding update
+            root.allNotifications = newHistory;
             unreadCount++;
             
-            // Persist
+            // Save single (still efficient for append)
              saveProcess.command = ["python3", scriptPath, "save", 
                 "--id", String(notifData.id),
                 "--app-name", notifData.appName || "",
                 "--summary", notifData.summary || "",
                 "--body", notifData.body || "",
-                "--image-path", notification.imagePath || "" // pass image path if available
+                "--image-path", notification.imagePath || ""
             ];
             saveProcess.running = true;
         }
@@ -123,6 +165,9 @@ ShellRoot {
                 onDndToggled: {
                     root.dndEnabled = !root.dndEnabled;
                 }
+                onToggleRead: id => root.toggleRead(id)
+                onClearAll: root.clearAll()
+                onCopyNotifications: text => root.copyNotifications(text)
             }
         }
     }

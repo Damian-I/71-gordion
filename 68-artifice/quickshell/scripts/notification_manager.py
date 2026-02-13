@@ -4,6 +4,8 @@ import os
 import argparse
 from datetime import datetime
 
+from typing import List, Dict, Any, cast
+
 DATA_DIR = os.path.expanduser("~/.local/share/quickshell")
 DATA_FILE = os.path.join(DATA_DIR, "notifications.json")
 IMG_DIR = os.path.join(DATA_DIR, "notification_images")
@@ -35,27 +37,53 @@ def save_notification(args):
         "summary": args.summary,
         "body": args.body,
         "timestamp": int(datetime.now().timestamp() * 1000),
-        "imagePath": args.image_path if args.image_path else None
+        "imagePath": args.image_path if args.image_path else None,
+        "read": False
     }
     
+    data: List[Dict[str, Any]] = []
     try:
         with open(DATA_FILE, 'r') as f:
-            data = json.load(f)
-            if not isinstance(data, list):
-                data = []
+            loaded = json.load(f)
+            if isinstance(loaded, list):
+                data = cast(List[Dict[str, Any]], loaded)
     except:
-        data = []
+        pass
         
     # Prepend
     data.insert(0, notif)
     
     # Limit to 50
-    data = data[:50]
+    while len(data) > 50:
+        data.pop()
     
     with open(DATA_FILE, 'w') as f:
         json.dump(data, f, indent=2)
     
     print("Saved")
+
+def dump_notifications(args):
+    ensure_dirs()
+    try:
+        data = json.loads(args.data)
+        with open(DATA_FILE, 'w') as f:
+            json.dump(data, f, indent=2)
+        print("Dumped")
+    except Exception as e:
+        print(f"Error dumping: {e}")
+
+def copy_notifications(args):
+    try:
+        import subprocess
+        data = args.text
+        if not data:
+            print("No text to copy")
+            return
+            
+        subprocess.run(["wl-copy"], input=data.encode('utf-8'))
+        print("Copied to clipboard")
+    except Exception as e:
+        print(f"Error copying: {e}")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -70,9 +98,19 @@ if __name__ == "__main__":
     save_parser.add_argument("--body", help="Body")
     save_parser.add_argument("--image-path", help="Image Path")
     
+    dump_parser = subparsers.add_parser("dump")
+    dump_parser.add_argument("--data", help="JSON string of all notifications")
+    
+    copy_parser = subparsers.add_parser("copy")
+    copy_parser.add_argument("--text", help="Text to copy")
+    
     args = parser.parse_args()
     
     if args.command == "load":
         load_notifications()
     elif args.command == "save":
         save_notification(args)
+    elif args.command == "dump":
+        dump_notifications(args)
+    elif args.command == "copy":
+        copy_notifications(args)

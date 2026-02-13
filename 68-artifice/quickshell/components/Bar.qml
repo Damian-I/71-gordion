@@ -12,6 +12,9 @@ Rectangle {
     property var notifications: []
     signal notificationBellClicked()
     signal dndToggled()
+    signal toggleRead(int id)
+    signal clearAll()
+    signal copyNotifications(string text)
     
     // Left side
     Row {
@@ -67,6 +70,8 @@ Rectangle {
     NotificationCenter {
         id: notificationCenter
         notifications: root.notifications
-        // Position relative to bar if needed, handled internally by component anchors
+        onToggleRead: (id) => root.toggleRead(id)
+        onClearAll: root.clearAll()
+        onCopyNotifications: text => root.copyNotifications(text)
     }
 }
