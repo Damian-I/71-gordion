@@ -17,7 +17,7 @@ PanelWindow {
     signal copyNotifications(string text)
     
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "quickshell-notification-center"
     
     anchors {
@@ -32,7 +32,7 @@ PanelWindow {
     // Close on click outside or escape
     MouseArea {
         anchors.fill: parent
-        onClicked: notificationCenter.visible = false
+        onPressed: notificationCenter.visible = false
     }
     
     Keys.onPressed: event => {

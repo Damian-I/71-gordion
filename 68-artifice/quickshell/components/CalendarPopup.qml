@@ -11,7 +11,7 @@ PanelWindow {
     visible: false
     
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "quickshell-calendar"
     
     anchors {
@@ -26,7 +26,7 @@ PanelWindow {
     // Close on click outside or escape
     MouseArea {
         anchors.fill: parent
-        onClicked: calendarPopup.visible = false
+        onPressed: calendarPopup.visible = false
     }
     
     Keys.onPressed: event => {
