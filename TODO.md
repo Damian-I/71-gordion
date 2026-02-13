@@ -1,7 +1,7 @@
 ## Notifications
 
 - [x] Add visual progress timer
-  - [ ] Pause visual progress timer on hover
+  - [x] Pause visual progress timer on hover
 - [ ] Auto-dismiss after configurable timeout
 - [ ] Per-notification priority (low / normal / urgent)
   - [ ] Urgent notification animation (pulse / glow)

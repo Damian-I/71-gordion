@@ -24,7 +24,15 @@ PanelWindow {
     implicitWidth: theme.notificationWidth + 20
     implicitHeight: Math.max(20, Math.min(notifications.count * (theme.notificationHeight + theme.spacingMedium) + 20, 800))
     
+    property bool stackHovered: stackHoverArea.containsMouse
+    
     color: "transparent"
+    
+    MouseArea {
+        id: stackHoverArea
+        anchors.fill: parent
+        hoverEnabled: true
+    }
     
     Column {
         anchors.fill: parent
@@ -42,18 +50,8 @@ PanelWindow {
                 border.color: theme.border
                 border.width: theme.borderWidth
                 clip: true
+                layer.enabled: true
                 
-                Timer {
-                    interval: 5000
-                    running: true
-                    onTriggered: notificationPopup.dismiss(notifId)
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: notificationPopup.dismiss(notifId)
-                }
-
                 Rectangle {
                     id: progressBar
                     anchors.bottom: parent.bottom
@@ -62,10 +60,19 @@ PanelWindow {
                     color: theme.accent
                     
                     NumberAnimation on width {
+                        id: widthAnim
                         from: theme.notificationWidth
                         to: 0
                         duration: 5000
+                        paused: notificationPopup.stackHovered
+                        onFinished: notificationPopup.dismiss(notifId)
                     }
+                }
+
+                MouseArea {
+                    id: clickArea
+                    anchors.fill: parent
+                    onClicked: notificationPopup.dismiss(notifId)
                 }
                 
                 Row {
