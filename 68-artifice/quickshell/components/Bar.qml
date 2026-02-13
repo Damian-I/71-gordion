@@ -3,7 +3,10 @@ import QtQuick
 Rectangle {
     anchors.fill: parent
     color: "#1e1e2e"
-    
+
+    property int notificationCount: 0
+    signal notificationBellClicked()
+
     // Left side
     Row {
         anchors {
@@ -35,7 +38,10 @@ Rectangle {
             verticalCenter: parent.verticalCenter
         }
         spacing: 10
-        
+        NotificationBell {
+          count: notificationCount
+          onClicked: notificationBellClicked()
+        } 
         // Add widgets here later
     }
     
