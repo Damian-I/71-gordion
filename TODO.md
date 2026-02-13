@@ -1,4 +1,5 @@
 ## Notifications
+
 - [ ] Add visual progress timer
   - [ ] Pause visual progress timer on hover
 - [ ] Auto-dismiss after configurable timeout
@@ -40,20 +41,23 @@
 - [ ] Rate limiting / spam protection
 
 ## Overview
+
 - [ ] Right click workspaces to open overview
 
 ## Themeing
-- [ ] Add a theme file(s) to not make all colour varaibles static
+
+- [x] Add a theme file(s) to not make all colour varaibles static
   - [ ] Choose theme colours based on:
     - [ ] Background
     - [ ] User defined
-          
 - [ ] Background selector
 
 ## Launcher
+
 - [ ] Include scripts
 - [ ] Search files
   - [ ] Screenshots
 
 ## Clipboard History
+
 - [ ] Replace clipse

@@ -1,10 +1,13 @@
 import QtQuick
+import ".." as Root
 
 Text {
+    Root.Theme { id: theme }
+    
     id: root
     
-    color: "#cdd6f4"
-    font.pixelSize: 12
+    color: theme.text
+    font.pixelSize: theme.fontSizeNormal
     signal clicked()
     
     function updateTime() {

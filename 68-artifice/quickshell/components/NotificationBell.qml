@@ -1,11 +1,14 @@
 import QtQuick
+import ".." as Root
 
 Rectangle {
+    Root.Theme { id: theme }
+    
     id: bell
     width: 30
     height: 24
-    color: mouseArea.containsMouse ? "#313244" : "transparent"
-    radius: 4
+    color: mouseArea.containsMouse ? theme.hover : "transparent"
+    radius: theme.radiusSmall
     
     property int count: 0
     signal clicked()
@@ -13,8 +16,8 @@ Rectangle {
     Text {
         anchors.centerIn: parent
         text: "󰂚"
-        color: "#C8D0ED"
-        font.pixelSize: 16
+        color: theme.text
+        font.pixelSize: theme.fontSizeLarge
     }
     
     Rectangle {
@@ -26,12 +29,12 @@ Rectangle {
         width: 16
         height: 16
         radius: 8
-        color: "#f38ba8"
+        color: theme.accent
         
         Text {
             anchors.centerIn: parent
             text: bell.count > 9 ? "9+" : bell.count
-            color: "#1e1e2e"
+            color: theme.primaryText
             font.pixelSize: 8
             font.bold: true
         }

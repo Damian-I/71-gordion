@@ -1,8 +1,11 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import ".." as Root
 
 PanelWindow {
+    Root.Theme { id: theme }
+
     id: calendarPopup
     
     visible: false
@@ -36,14 +39,14 @@ PanelWindow {
     Rectangle {
         id: calendarRect
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 5  // Just below the bar
+        y: theme.spacingSmall
         
-        width: 300
-        height: 340
+        width: theme.calendarWidth
+        height: theme.calendarHeight
         
-        color: "#1e1e2e"
-        radius: 8
-        border.color: "#313244"
+        color: theme.background
+        radius: theme.radiusLarge
+        border.color: theme.border
         border.width: 1
         
         // Prevent clicks from closing
@@ -54,27 +57,27 @@ PanelWindow {
         
         Column {
             anchors.fill: parent
-            anchors.margins: 15
-            spacing: 10
+            anchors.margins: theme.spacingLarge
+            spacing: theme.spacingMedium
             
             Row {
                 id: headerRow
                 width: parent.width
-                height: 30
-                
+                height: theme.calendarHeaderHeight
+
                 property date currentDate: new Date()
                 
                 Rectangle {
-                    width: 30
-                    height: 30
-                    radius: 4
-                    color: prevMouseArea.containsMouse ? "#313244" : "transparent"
+                    width: theme.calendarHeaderWidth
+                    height: theme.calendarHeaderHeight
+                    radius: theme.radiusSmall
+                    color: prevMouseArea.containsMouse ? theme.hover : "transparent"
                     
                     Text {
                         anchors.centerIn: parent
                         text: "‹"
-                        color: "#cdd6f4"
-                        font.pixelSize: 20
+                        color: theme.text
+                        font.pixelSize: theme.fontSizeLarge
                     }
                     
                     MouseArea {
@@ -90,13 +93,13 @@ PanelWindow {
                 }
                 
                 Text {
-                    width: parent.width - 60
-                    height: 30
+                    width: parent.width - theme.calendarHeaderHeight * 2
+                    height: theme.calendarHeaderHeight
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     
-                    color: "#cdd6f4"
-                    font.pixelSize: 16
+                    color: theme.text
+                    font.pixelSize: theme.fontSizeLarge
                     font.bold: true
                     
                     text: {
@@ -107,16 +110,16 @@ PanelWindow {
                 }
                 
                 Rectangle {
-                    width: 30
-                    height: 30
-                    radius: 4
-                    color: nextMouseArea.containsMouse ? "#313244" : "transparent"
+                    width: theme.calendarHeaderWidth
+                    height: theme.calendarHeaderHeight
+                    radius: theme.radiusSmall
+                    color: nextMouseArea.containsMouse ? theme.hover : "transparent"
                     
                     Text {
                         anchors.centerIn: parent
                         text: "›"
-                        color: "#cdd6f4"
-                        font.pixelSize: 20
+                        color: theme.text
+                        font.pixelSize: theme.fontSizeLarge
                     }
                     
                     MouseArea {
@@ -141,14 +144,14 @@ PanelWindow {
                     model: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
                     
                     Text {
-                        width: 38
-                        height: 25
+                        width: theme.calendarDayWidth
+                        height: theme.calendarDayHeight
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                         
                         text: modelData
-                        color: "#6c7086"
-                        font.pixelSize: 10
+                        color: theme.textMuted
+                        font.pixelSize: theme.fontSizeSmall
                     }
                 }
             }
@@ -157,7 +160,7 @@ PanelWindow {
                 id: calendarGrid
                 width: parent.width
                 columns: 7
-                spacing: 2
+                spacing: theme.calendarGridSpacing
                 
                 Repeater {
                     model: 42
@@ -183,19 +186,19 @@ PanelWindow {
                             };
                         }
                         
-                        width: 38
-                        height: 38
-                        radius: 4
+                        width: theme.calendarDayWidth
+                        height: theme.calendarDayHeight
+                        radius: theme.radiusSmall
                         
-                        color: dateInfo.isToday ? "#89b4fa" : 
-                               (dayMouseArea.containsMouse && dateInfo.valid ? "#313244" : "transparent")
+                        color: dateInfo.isToday ? theme.primary : 
+                               (dayMouseArea.containsMouse && dateInfo.valid ? theme.hover : "transparent")
                         
                         Text {
                             anchors.centerIn: parent
                             text: dateInfo.valid ? dateInfo.day : ""
-                            color: dateInfo.isToday ? "#1e1e2e" : 
-                                   (dateInfo.valid ? "#cdd6f4" : "#6c7086")
-                            font.pixelSize: 12
+                            color: dateInfo.isToday ? theme.primaryText : 
+                                   (dateInfo.valid ? theme.text : theme.textMuted)
+                            font.pixelSize: theme.fontSizeNormal
                             font.bold: dateInfo.isToday
                         }
                         

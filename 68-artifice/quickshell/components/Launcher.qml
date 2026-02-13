@@ -3,18 +3,19 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Io
+import ".." as Root
 
 PanelWindow {
+    Root.Theme { id: theme }
+    
     id: launcher
     
     visible: false
     
-    // Use overlay layer so it appears above everything
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
     WlrLayershell.namespace: "quickshell-launcher"
     
-    // Fill entire screen but transparent
     anchors {
         top: true
         bottom: true
@@ -22,9 +23,8 @@ PanelWindow {
         right: true
     }
     
-    color: "#00000080"  // Semi-transparent black background
+    color: "#00000080"
     
-    // Watch for toggle file
     Timer {
         interval: 50
         running: true
@@ -47,47 +47,44 @@ PanelWindow {
         }
     }
     
-    // Close on click outside
     MouseArea {
         anchors.fill: parent
         onClicked: launcher.visible = false
     }
     
-    // Centered launcher box
     Rectangle {
         id: launcherRect
         anchors.centerIn: parent
-        width: 600
-        height: 500
-        color: "#1e1e2e"
-        radius: 12
-        border.color: "#313244"
+        width: theme.launcherWidth
+        height: theme.launcherHeight
+        color: theme.background
+        radius: theme.radiusXLarge
+        border.color: theme.border
         border.width: 2
         
-        // Prevent clicks from closing
         MouseArea {
             anchors.fill: parent
-            onClicked: {} // Eat the click
+            onClicked: {}
         }
         
         Column {
             anchors.fill: parent
-            anchors.margins: 20
-            spacing: 15
+            anchors.margins: theme.spacingLarge + 5
+            spacing: theme.spacingLarge
             
             Rectangle {
                 width: parent.width
-                height: 50
-                color: "#313244"
-                radius: 8
+                height: theme.launcherSearchHeight
+                color: theme.surface
+                radius: theme.radiusLarge
                 
                 TextInput {
                     id: searchInput
                     anchors.fill: parent
-                    anchors.margins: 15
+                    anchors.margins: theme.spacingLarge
                     
-                    color: "#cdd6f4"
-                    font.pixelSize: 16
+                    color: theme.text
+                    font.pixelSize: theme.fontSizeLarge
                     verticalAlignment: TextInput.AlignVCenter
                     
                     focus: launcher.visible
@@ -117,8 +114,8 @@ PanelWindow {
                         visible: parent.text.length === 0
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Search applications..."
-                        color: "#6c7086"
-                        font.pixelSize: 16
+                        color: theme.textMuted
+                        font.pixelSize: theme.fontSizeLarge
                     }
                 }
             }
@@ -126,7 +123,7 @@ PanelWindow {
             ListView {
                 id: appListView
                 width: parent.width
-                height: parent.height - 65
+                height: parent.height - theme.launcherSearchHeight - theme.spacingLarge
                 clip: true
                 
                 model: {
@@ -156,9 +153,9 @@ PanelWindow {
                     required property int index
                     
                     width: appListView.width
-                    height: 60
-                    color: appListView.currentIndex === index ? "#313244" : "transparent"
-                    radius: 6
+                    height: theme.launcherItemHeight
+                    color: appListView.currentIndex === index ? theme.surface : "transparent"
+                    radius: theme.radiusMedium
                     
                     function launch() {
                         modelData.execute();
@@ -176,8 +173,8 @@ PanelWindow {
                     
                     Row {
                         anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 15
+                        anchors.margins: theme.spacingMedium
+                        spacing: theme.spacingLarge
                         
                         Image {
                             width: 40
@@ -189,13 +186,13 @@ PanelWindow {
                             Rectangle {
                                 visible: parent.status !== Image.Ready
                                 anchors.fill: parent
-                                color: "#45475a"
-                                radius: 4
+                                color: theme.surfaceVariant
+                                radius: theme.radiusSmall
                                 
                                 Text {
                                     anchors.centerIn: parent
                                     text: modelData.name.charAt(0).toUpperCase()
-                                    color: "#cdd6f4"
+                                    color: theme.text
                                     font.pixelSize: 20
                                     font.bold: true
                                 }
@@ -208,15 +205,15 @@ PanelWindow {
                             
                             Text {
                                 text: modelData.name
-                                color: "#cdd6f4"
-                                font.pixelSize: 14
+                                color: theme.text
+                                font.pixelSize: theme.fontSizeMedium
                                 font.bold: true
                             }
                             
                             Text {
                                 text: modelData.genericName || ""
-                                color: "#6c7086"
-                                font.pixelSize: 12
+                                color: theme.textMuted
+                                font.pixelSize: theme.fontSizeNormal
                                 visible: text.length > 0
                             }
                         }

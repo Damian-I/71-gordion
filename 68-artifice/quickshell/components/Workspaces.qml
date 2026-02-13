@@ -1,8 +1,11 @@
 import QtQuick
 import Quickshell.Hyprland
+import ".." as Root
 
 Row {
-    spacing: 5
+    Root.Theme { id: theme }
+    
+    spacing: theme.spacingSmall
     
     Repeater {
         model: Hyprland.workspaces
@@ -15,24 +18,22 @@ Row {
                 return modelData.windows.length > 0 || modelData.id === Hyprland.focusedWorkspace.id;
             }
             
-            width: visible ? workspaceText.width + 16 : 0
-            height: 24
-            radius: 4
+            width: visible ? workspaceText.width + theme.workspacePadding : 0
+            height: theme.workspaceHeight
+            radius: theme.radiusSmall
             
-            // Check if this workspace is active (works for both regular and special workspaces)
             property bool isActive: {
                 if (!Hyprland.focusedWorkspace) return false;
-                // Compare by ID for regular workspaces, by name for special workspaces
                 if (modelData.name.startsWith("special:") && Hyprland.focusedWorkspace.name.startsWith("special:")) {
                     return modelData.name === Hyprland.focusedWorkspace.name;
                 }
                 return modelData.id === Hyprland.focusedWorkspace.id;
             }
             
-            color: isActive ? "#89b4fa" : "#313244"
+            color: isActive ? theme.primary : theme.surface
             
             Behavior on color {
-                ColorAnimation { duration: 150 }
+                ColorAnimation { duration: theme.animationDuration }
             }
             
             Text {
@@ -46,8 +47,8 @@ Row {
                     return modelData.id;
                 }
                 
-                color: isActive ? "#1e1e2e" : "#cdd6f4"
-                font.pixelSize: 12
+                color: isActive ? theme.primaryText : theme.text
+                font.pixelSize: theme.fontSizeNormal
                 font.bold: isActive
             }
             

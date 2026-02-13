@@ -1,20 +1,22 @@
 import QtQuick
+import ".." as Root
 
 Rectangle {
+    Root.Theme { id: theme }
+    
     anchors.fill: parent
-    color: "#1e1e2e"
-
+    color: theme.background
     property int notificationCount: 0
     signal notificationBellClicked()
-
+    
     // Left side
     Row {
         anchors {
             left: parent.left
-            leftMargin: 10
+            leftMargin: theme.barPadding
             verticalCenter: parent.verticalCenter
         }
-        spacing: 10
+        spacing: theme.spacingMedium
         
         Workspaces {}
     }
@@ -22,7 +24,7 @@ Rectangle {
     // Center
     Row {
         anchors.centerIn: parent
-        spacing: 10
+        spacing: theme.spacingMedium
         
         DateTime {
             id: dateTime
@@ -34,13 +36,14 @@ Rectangle {
     Row {
         anchors {
             right: parent.right
-            rightMargin: 10
+            rightMargin: theme.barPadding
             verticalCenter: parent.verticalCenter
         }
-        spacing: 10
+        spacing: theme.spacingMedium
+        
         NotificationBell {
-          count: notificationCount
-          onClicked: notificationBellClicked()
+            count: notificationCount
+            onClicked: notificationBellClicked()
         } 
         // Add widgets here later
     }

@@ -1,8 +1,11 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import ".." as Root
 
 PanelWindow {
+    Root.Theme { id: theme }
+    
     id: notificationPopup
     
     property var notifications: []
@@ -17,42 +20,42 @@ PanelWindow {
         right: true
     }
     
-    implicitWidth: 400
-    implicitHeight: Math.min(notifications.length * 110 + 20, 400)
+    implicitWidth: theme.notificationWidth + 20
+    implicitHeight: Math.min(notifications.length * (theme.notificationHeight + theme.spacingMedium) + 20, 400)
     
     color: "transparent"
     
     Column {
         anchors.fill: parent
-        anchors.margins: 10
-        spacing: 10
+        anchors.margins: theme.spacingMedium
+        spacing: theme.spacingMedium
         
         Repeater {
             model: notificationPopup.notifications
             
             Rectangle {
-                width: 380
-                height: 100
-                color: "#1e1e2e"
-                radius: 8
-                border.color: "#313244"
+                width: theme.notificationWidth
+                height: theme.notificationHeight
+                color: theme.background
+                radius: theme.radiusLarge
+                border.color: theme.border
                 border.width: 1
                 
                 Row {
                     anchors.fill: parent
-                    anchors.margins: 10
-                    spacing: 10
+                    anchors.margins: theme.spacingMedium
+                    spacing: theme.spacingMedium
                     
                     Rectangle {
                         width: 48
                         height: 48
-                        color: "#45475a"
-                        radius: 4
+                        color: theme.surfaceVariant
+                        radius: theme.radiusSmall
                         
                         Text {
                             anchors.centerIn: parent
                             text: modelData.appName ? modelData.appName.charAt(0).toUpperCase() : "N"
-                            color: "#cdd6f4"
+                            color: theme.text
                             font.pixelSize: 20
                             font.bold: true
                         }
@@ -60,12 +63,12 @@ PanelWindow {
                     
                     Column {
                         width: parent.width - 68
-                        spacing: 5
+                        spacing: theme.spacingSmall
                         
                         Text {
                             text: modelData.summary || "Notification"
-                            color: "#cdd6f4"
-                            font.pixelSize: 14
+                            color: theme.text
+                            font.pixelSize: theme.fontSizeMedium
                             font.bold: true
                             elide: Text.ElideRight
                             width: parent.width
@@ -73,8 +76,8 @@ PanelWindow {
                         
                         Text {
                             text: modelData.body || ""
-                            color: "#a6adc8"
-                            font.pixelSize: 12
+                            color: theme.textSecondary
+                            font.pixelSize: theme.fontSizeNormal
                             wrapMode: Text.WordWrap
                             width: parent.width
                             maximumLineCount: 3
