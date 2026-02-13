@@ -10,7 +10,7 @@ import "components"
 ShellRoot {
     id: root
     Theme { id: theme }
-    property var activeNotifications: []
+    ListModel { id: activeNotifications }
     property var allNotifications: []
     property int unreadCount: 0
     property bool dndEnabled: false
@@ -58,6 +58,18 @@ ShellRoot {
         saveProcess.running = true;
     }
 
+    function dismissActiveNotification(id) {
+        for (var i = 0; i < activeNotifications.count; i++) {
+            if (activeNotifications.get(i).notifId === id) {
+                activeNotifications.remove(i);
+                break;
+            }
+        }
+        if (activeNotifications.count === 0) {
+            notificationPopup.visible = false;
+        }
+    }
+
     Process {
         id: loadProcess
         command: ["python3", scriptPath, "load"]
@@ -95,17 +107,25 @@ ShellRoot {
 
         onNotification: notification => {
             console.log("Notification:", notification.summary, notification.body); 
+            
+            var dataCopy = {
+                summary: notification.summary || "",
+                body: notification.body || "",
+                appName: notification.appName || "",
+                notifId: notification.id,
+                imagePath: notification.imagePath || ""
+            };
+
             if (!root.dndEnabled) {
-                activeNotifications = [notification];
+                activeNotifications.append(dataCopy);
                 notificationPopup.visible = true;
-                hideTimer.restart();
             }
             
             var notifData = {
-                summary: notification.summary,
-                body: notification.body,
-                appName: notification.appName,
-                id: notification.id,
+                summary: dataCopy.summary,
+                body: dataCopy.body,
+                appName: dataCopy.appName,
+                id: dataCopy.notifId,
                 timestamp: new Date().getTime(),
                 read: false
             };
@@ -130,14 +150,7 @@ ShellRoot {
         }
     }
 
-    Timer {
-        id: hideTimer
-        interval: 5000
-        onTriggered: {
-            activeNotifications = [];
-            notificationPopup.visible = false
-        }
-    }
+
 
     // Create a bar for each monitor
     Variants {
@@ -178,10 +191,10 @@ ShellRoot {
     NotificationPopup {
         id: notificationPopup
         notifications: activeNotifications
+        onDismiss: id => root.dismissActiveNotification(id)
     }
 
     Launcher {
         id: launcher
     }
 }
-

@@ -9,6 +9,7 @@ PanelWindow {
     id: notificationPopup
     
     property var notifications: []
+    signal dismiss(int id)
     
     visible: false
     
@@ -21,7 +22,7 @@ PanelWindow {
     }
     
     implicitWidth: theme.notificationWidth + 20
-    implicitHeight: Math.min(notifications.length * (theme.notificationHeight + theme.spacingMedium) + 20, 400)
+    implicitHeight: Math.max(20, Math.min(notifications.count * (theme.notificationHeight + theme.spacingMedium) + 20, 800))
     
     color: "transparent"
     
@@ -41,6 +42,17 @@ PanelWindow {
                 border.color: theme.border
                 border.width: theme.borderWidth
                 
+                Timer {
+                    interval: 5000
+                    running: true
+                    onTriggered: notificationPopup.dismiss(notifId)
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: notificationPopup.dismiss(notifId)
+                }
+                
                 Row {
                     anchors.fill: parent
                     anchors.margins: theme.spacingMedium
@@ -54,7 +66,7 @@ PanelWindow {
                         
                         Text {
                             anchors.centerIn: parent
-                            text: modelData.appName ? modelData.appName.charAt(0).toUpperCase() : "N"
+                            text: appName ? appName.charAt(0).toUpperCase() : "N"
                             color: theme.text
                             font.pixelSize: theme.iconFontSize
                             font.bold: true
@@ -66,7 +78,7 @@ PanelWindow {
                         spacing: theme.spacingSmall
                         
                         Text {
-                            text: modelData.summary || "Notification"
+                            text: summary || "Notification"
                             color: theme.text
                             font.pixelSize: theme.fontSizeMedium
                             font.bold: true
@@ -75,7 +87,7 @@ PanelWindow {
                         }
                         
                         Text {
-                            text: modelData.body || ""
+                            text: body || ""
                             color: theme.textSecondary
                             font.pixelSize: theme.fontSizeNormal
                             wrapMode: Text.WordWrap
