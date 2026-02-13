@@ -39,7 +39,7 @@ PanelWindow {
                 color: theme.background
                 radius: theme.radiusLarge
                 border.color: theme.border
-                border.width: 1
+                border.width: theme.borderWidth
                 
                 Row {
                     anchors.fill: parent
@@ -47,8 +47,8 @@ PanelWindow {
                     spacing: theme.spacingMedium
                     
                     Rectangle {
-                        width: 48
-                        height: 48
+                        width: theme.iconSize
+                        height: theme.iconSize
                         color: theme.surfaceVariant
                         radius: theme.radiusSmall
                         
@@ -56,7 +56,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             text: modelData.appName ? modelData.appName.charAt(0).toUpperCase() : "N"
                             color: theme.text
-                            font.pixelSize: 20
+                            font.pixelSize: theme.iconFontSize
                             font.bold: true
                         }
                     }

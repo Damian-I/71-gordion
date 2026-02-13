@@ -5,7 +5,8 @@ Rectangle {
     id: root
     Root.Theme { id: theme }
     
-    anchors.fill: parent
+    height: theme.barHeight
+    width: parent.width
     color: theme.background
     property int notificationCount: 0
     property bool dndEnabled: false
@@ -39,7 +40,7 @@ Rectangle {
         }
     }
     
-    // Right side (for future widgets)
+    // Right side
     Row {
         anchors {
             right: parent.right
@@ -52,13 +53,11 @@ Rectangle {
             count: notificationCount
             dndEnabled: root.dndEnabled
             onClicked: {
-                // Toggle notification center
                 notificationCenter.visible = !notificationCenter.visible
                 notificationBellClicked()
             }
             onDndToggled: root.dndToggled()
         } 
-        // Add widgets here later
     }
     
     // Calendar popup

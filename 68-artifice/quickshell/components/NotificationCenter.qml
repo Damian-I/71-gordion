@@ -44,18 +44,9 @@ PanelWindow {
     property var notifications: []
     property string activeFilter: "All" // "All", "Unread"
     
-    // Center positioned at top right-ish (mirroring calendar or custom position)
-    // Calendar is top center. Let's put this top right, under the bell.
-    // Actually, user said "same style as the calendar". Calendar is centered.
-    // Let's stick to consistent positioning or where it makes sense.
-    // Since it's a "center", maybe right side is better for notifications.
-    // I'll adhere to the "PanelWindow" structure which fills the screen and positions a child rect.
-    
     Rectangle {
         id: centerRect
-        // Align to top right area where bell usually is, or center if preferred.
-        // Calendar uses: anchors.horizontalCenter: parent.horizontalCenter
-        // Let's use right alignment for notifications.
+        // Align to top right area where bell is.
         anchors.right: parent.right
         anchors.rightMargin: theme.spacingLarge
         y: theme.spacingSmall
@@ -66,7 +57,7 @@ PanelWindow {
         color: theme.background
         radius: theme.radiusLarge
         border.color: theme.border
-        border.width: 1
+        border.width: theme.borderWidth
         
         // Prevent clicks from closing
         MouseArea {
@@ -95,10 +86,9 @@ PanelWindow {
                     horizontalAlignment: Text.AlignHCenter
                 }
                 
-                // Search Bar
                 Rectangle {
                     width: parent.width
-                    height: 30
+                    height: theme.buttonHeight
                     color: theme.surface
                     radius: theme.radiusMedium
                     
@@ -132,7 +122,7 @@ PanelWindow {
                         property bool isActive: notificationCenter.activeFilter === label
                         
                         width: labelText.contentWidth + 20
-                        height: 24
+                        height: theme.filterButtonHeight
                         color: isActive ? theme.primary : theme.surface
                         radius: theme.radiusSmall
                         
@@ -222,22 +212,22 @@ PanelWindow {
                         anchors.margins: theme.spacingMedium
                         spacing: theme.spacingMedium
                         
-                        // Icon placeholder
+                        // App Icon
                         Rectangle {
-                            width: 48
-                            height: 48
+                            width: theme.iconSize
+                            height: theme.iconSize
                             color: theme.surfaceVariant
                             radius: theme.radiusSmall
                             
                             Rectangle {
                                 visible: !modelData.read
-                                width: 10
-                                height: 10
-                                radius: 5
+                                width: theme.unreadDotSize
+                                height: theme.unreadDotSize
+                                radius: theme.unreadDotSize / 2
                                 color: theme.accent
                                 anchors.top: parent.top
                                 anchors.right: parent.right
-                                anchors.margins: -2
+                                anchors.margins: theme.unreadDotMargin
                                 z: 1
                             }
                             
@@ -245,7 +235,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: modelData.appName ? modelData.appName.charAt(0).toUpperCase() : "N"
                                 color: theme.text
-                                font.pixelSize: 20
+                                font.pixelSize: theme.iconFontSize
                                 font.bold: true
                             }
                         }
@@ -282,9 +272,9 @@ PanelWindow {
                         visible: delegateMouseArea.containsMouse
                         anchors.right: parent.right
                         anchors.top: parent.top
-                        anchors.margins: 4
-                        width: 28
-                        height: 28
+                        anchors.margins: theme.spacingSmall / 2
+                        width: theme.copyButtonSize
+                        height: theme.copyButtonSize
                         color: theme.surfaceVariant
                         radius: theme.radiusSmall
                         border.color: theme.border
@@ -324,7 +314,7 @@ PanelWindow {
                 
                 Rectangle {
                     width: centerRect.width - theme.spacingLarge * 2
-                    height: 30
+                    height: theme.buttonHeight
                     color: theme.surface
                     radius: theme.radiusSmall
                     

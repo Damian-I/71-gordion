@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.Notifications
 import Quickshell.Io
@@ -8,6 +9,7 @@ import "components"
 
 ShellRoot {
     id: root
+    Theme { id: theme }
     property var activeNotifications: []
     property var allNotifications: []
     property int unreadCount: 0
@@ -109,7 +111,7 @@ ShellRoot {
             };
             
             var newHistory = [notifData];
-            var limit = 50;
+            var limit = theme.notifLimit;
             for (var i = 0; i < root.allNotifications.length && i < limit; i++) {
                 newHistory.push(root.allNotifications[i]);
             }
@@ -117,7 +119,7 @@ ShellRoot {
             unreadCount++;
             
             // Save single (still efficient for append)
-             saveProcess.command = ["python3", scriptPath, "save", 
+            saveProcess.command = ["python3", scriptPath, "save", 
                 "--id", String(notifData.id),
                 "--app-name", notifData.appName || "",
                 "--summary", notifData.summary || "",
@@ -152,8 +154,9 @@ ShellRoot {
                 right: true
             }
 
-            // NOTE: height is deprecated but not fatal
-            height: 30
+            WlrLayershell.exclusiveZone: theme.barHeight
+            height: theme.barHeight
+            color: "transparent"
             
             Bar {
                 notificationCount: unreadCount
@@ -173,8 +176,8 @@ ShellRoot {
     }
     
     NotificationPopup {
-      id: notificationPopup
-      notifications: activeNotifications
+        id: notificationPopup
+        notifications: activeNotifications
     }
 
     Launcher {

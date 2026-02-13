@@ -53,5 +53,22 @@ QtObject {
     readonly property int calendarGridWidth: 38
     readonly property int calendarGridHeight: 38
     
+    // UI Constants
+    readonly property int borderWidth: 1
+    readonly property int barHeight: 30
+    readonly property int buttonHeight: 30
+    readonly property int filterButtonHeight: 24
+    readonly property int iconSize: 48
+    readonly property int appIconSize: 40
+    readonly property int iconFontSize: 20
+    readonly property int spacingTiny: 2
+    readonly property int notifLimit: 50
+    readonly property int unreadDotSize: 10
+    readonly property int unreadDotMargin: -2
+    readonly property int copyButtonSize: 28
+    readonly property int bellBadgeSize: 16
+    readonly property int bellBadgeFontSize: 8
+    
+    readonly property color overlayColor: "#80000000"
     readonly property int animationDuration: 150
 }

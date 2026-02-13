@@ -47,7 +47,7 @@ PanelWindow {
         color: theme.background
         radius: theme.radiusLarge
         border.color: theme.border
-        border.width: 1
+        border.width: theme.borderWidth
         
         // Prevent clicks from closing
         MouseArea {

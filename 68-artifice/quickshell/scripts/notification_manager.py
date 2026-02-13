@@ -53,7 +53,7 @@ def save_notification(args):
     # Prepend
     data.insert(0, notif)
     
-    # Limit to 50
+    # Limit history
     while len(data) > 50:
         data.pop()
     

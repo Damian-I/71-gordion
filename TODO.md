@@ -31,7 +31,7 @@
   - [ ] Filter by app / time / priority
   - [x] Search notifications
   - [x] Mark as read / unread
-  - [ ] Notification history limit
+  - [x] Notification history limit
   - [x] Add "Clear recent" button
   - [ ] Add "Clear notifications older than X time" button
   - [ ] Keyboard navigation

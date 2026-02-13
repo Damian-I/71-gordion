@@ -23,7 +23,7 @@ PanelWindow {
         right: true
     }
     
-    color: "#00000080"
+    color: theme.overlayColor
     
     Timer {
         interval: 50
@@ -60,7 +60,7 @@ PanelWindow {
         color: theme.background
         radius: theme.radiusXLarge
         border.color: theme.border
-        border.width: 2
+        border.width: theme.borderWidth * 2
         
         MouseArea {
             anchors.fill: parent
@@ -177,11 +177,11 @@ PanelWindow {
                         spacing: theme.spacingLarge
                         
                         Image {
-                            width: 40
-                            height: 40
+                            width: theme.appIconSize
+                            height: theme.appIconSize
                             source: modelData.icon ? Quickshell.iconPath(modelData.icon) : ""
-                            sourceSize.width: 40
-                            sourceSize.height: 40
+                            sourceSize.width: theme.appIconSize
+                            sourceSize.height: theme.appIconSize
                             
                             Rectangle {
                                 visible: parent.status !== Image.Ready
@@ -193,7 +193,7 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     text: modelData.name.charAt(0).toUpperCase()
                                     color: theme.text
-                                    font.pixelSize: 20
+                                    font.pixelSize: theme.iconFontSize
                                     font.bold: true
                                 }
                             }

@@ -5,8 +5,8 @@ Rectangle {
     Root.Theme { id: theme }
     
     id: bell
-    width: 30
-    height: 24
+    width: theme.barHeight
+    height: theme.barHeight * 0.8
     color: mouseArea.containsMouse ? theme.hover : "transparent"
     radius: theme.radiusSmall
     
@@ -26,18 +26,16 @@ Rectangle {
         visible: bell.count > 0 && !bell.dndEnabled
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: 2
-        
-        width: 16
-        height: 16
-        radius: 8
+        width: theme.bellBadgeSize
+        height: theme.bellBadgeSize
+        radius: theme.bellBadgeSize / 2
         color: theme.accent
         
         Text {
             anchors.centerIn: parent
             text: bell.count > 9 ? "9+" : bell.count
             color: theme.primaryText
-            font.pixelSize: 8
+            font.pixelSize: theme.bellBadgeFontSize
             font.bold: true
         }
     }
