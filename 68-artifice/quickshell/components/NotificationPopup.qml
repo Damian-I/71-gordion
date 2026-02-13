@@ -41,6 +41,7 @@ PanelWindow {
                 radius: theme.radiusLarge
                 border.color: theme.border
                 border.width: theme.borderWidth
+                clip: true
                 
                 Timer {
                     interval: 5000
@@ -51,6 +52,20 @@ PanelWindow {
                 MouseArea {
                     anchors.fill: parent
                     onClicked: notificationPopup.dismiss(notifId)
+                }
+
+                Rectangle {
+                    id: progressBar
+                    anchors.bottom: parent.bottom
+                    anchors.left: parent.left
+                    height: 2
+                    color: theme.accent
+                    
+                    NumberAnimation on width {
+                        from: theme.notificationWidth
+                        to: 0
+                        duration: 5000
+                    }
                 }
                 
                 Row {
