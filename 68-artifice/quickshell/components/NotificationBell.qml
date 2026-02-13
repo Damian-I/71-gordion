@@ -13,6 +13,7 @@ Rectangle {
     Text {
         anchors.centerIn: parent
         text: "󰂚"
+        color: "#C8D0ED"
         font.pixelSize: 16
     }
     
