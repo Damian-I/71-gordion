@@ -9,6 +9,7 @@ Rectangle {
     color: theme.background
     property int notificationCount: 0
     property bool dndEnabled: false
+    property var notifications: []
     signal notificationBellClicked()
     signal dndToggled()
     
@@ -47,7 +48,11 @@ Rectangle {
         NotificationBell {
             count: notificationCount
             dndEnabled: root.dndEnabled
-            onClicked: notificationBellClicked()
+            onClicked: {
+                // Toggle notification center
+                notificationCenter.visible = !notificationCenter.visible
+                notificationBellClicked()
+            }
             onDndToggled: root.dndToggled()
         } 
         // Add widgets here later
@@ -56,5 +61,12 @@ Rectangle {
     // Calendar popup
     CalendarPopup {
         id: calendarPopup
+    }
+    
+    // Notification Center
+    NotificationCenter {
+        id: notificationCenter
+        notifications: root.notifications
+        // Position relative to bar if needed, handled internally by component anchors
     }
 }
