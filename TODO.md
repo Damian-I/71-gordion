@@ -13,7 +13,7 @@
 - [ ] Compact vs expanded notification layout
 
 - [ ] Action buttons (Reply, Open, Dismiss)
-  - [ ] Swipe / drag to dismiss
+  - [x] Swipe / drag to dismiss / press x
   - [ ] Expand / collapse long notifications
   - [ ] Sticky (pinned) notifications
   - [ ] Group notifications by app
