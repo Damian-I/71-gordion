@@ -14,6 +14,7 @@ QtObject {
     readonly property color textSecondary: "#a6adc8"
     
     readonly property color accent: "#f38ba8"
+    readonly property color error: "#f38ba8"
     readonly property color border: "#313244"
     readonly property color hover: "#313244"
     

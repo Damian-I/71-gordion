@@ -69,8 +69,6 @@ ShellRoot {
     function deleteClipboardItem(id) {
         clipboardCopyProcess.command = ["python3", clipboardScriptPath, "delete", "--id", String(id)];
         clipboardCopyProcess.running = true;
-        // Reload history after delete
-        clipboardLoadProcess.running = true;
     }
     
     function clearClipboardHistory() {
@@ -147,6 +145,9 @@ ShellRoot {
     
     Process {
         id: clipboardCopyProcess
+        onExited: {
+            clipboardLoadProcess.running = true;
+        }
     }
     
     Process {
@@ -256,6 +257,7 @@ ShellRoot {
                 onClearAll: root.clearAll()
                 onCopyNotifications: text => root.copyNotifications(text)
                 onCopyClipboardItem: id => root.copyClipboardItem(id)
+                onDeleteClipboardItem: id => root.deleteClipboardItem(id)
                 onClearClipboardHistory: root.clearClipboardHistory()
             }
         }

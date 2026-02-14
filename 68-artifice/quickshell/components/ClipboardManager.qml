@@ -12,6 +12,7 @@ PanelWindow {
     
     property var clipboardItems: []
     signal copyItem(string text)
+    signal deleteItem(string id)
     signal clearAll()
     
     WlrLayershell.layer: WlrLayer.Overlay
@@ -228,10 +229,10 @@ PanelWindow {
                                 id: deleteMouseArea
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                onClicked: {
+                                onReleased: {
                                     // We need to signal delete
                                     console.log("Delete item:", modelData.id);
-                                    root.deleteClipboardItem(modelData.id);
+                                    clipboardManager.deleteItem(modelData.id);
                                 }
                             }
                         }
