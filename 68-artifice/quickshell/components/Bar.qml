@@ -19,6 +19,7 @@ Rectangle {
     signal copyNotifications(string text)
     signal copyClipboardItem(string text)
     signal deleteClipboardItem(string id)
+    signal pinClipboardItem(string id)
     signal clearClipboardHistory()
     
     // Left side
@@ -81,6 +82,7 @@ Rectangle {
         clipboardItems: root.clipboardItems
         onCopyItem: text => root.copyClipboardItem(text)
         onDeleteItem: id => root.deleteClipboardItem(id)
+        onPinItem: id => root.pinClipboardItem(id)
         onClearAll: root.clearClipboardHistory()
     }
     

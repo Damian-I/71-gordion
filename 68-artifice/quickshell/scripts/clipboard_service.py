@@ -218,13 +218,22 @@ def copy_cmd(args):
         sys.stderr.write(f"Error copying: {e}\n")
 
 def clear_cmd():
-    # Keep the directory but clear the json
-    save_history([])
-    print("Cleared history")
+    history = get_history()
+    # Keep only pinned items
+    new_history = [item for item in history if item.get("pinned")]
+    save_history(new_history)
+    print(f"Cleared history (preserved {len(new_history)} pinned items)")
 
 def delete_cmd(args):
     entry_id = args.id
     history = get_history()
+    
+    # Check if we are trying to delete a pinned item
+    entry = next((item for item in history if str(item.get("id")) == entry_id), None)
+    if entry and entry.get("pinned"):
+        sys.stderr.write("Cannot delete pinned item\n")
+        return
+
     new_history = [item for item in history if str(item.get("id")) != entry_id]
     
     # Check if we removed an image
@@ -242,6 +251,24 @@ def delete_cmd(args):
     log(f"Deleted entry {entry_id}")
     print(f"Deleted entry {entry_id}")
 
+def pin_cmd(args):
+    entry_id = args.id
+    history = get_history()
+    
+    found = False
+    for item in history:
+        if str(item.get("id")) == entry_id:
+            item["pinned"] = not item.get("pinned", False)
+            found = True
+            log(f"Toggled pin for {entry_id}: {item['pinned']}")
+            print(f"Pinned: {item['pinned']}")
+            break
+            
+    if found:
+        save_history(history)
+    else:
+        sys.stderr.write("Entry not found\n")
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     subparsers = parser.add_subparsers(dest="command")
@@ -256,6 +283,9 @@ if __name__ == "__main__":
     delete_parser = subparsers.add_parser("delete")
     delete_parser.add_argument("--id", required=True)
     
+    pin_parser = subparsers.add_parser("pin")
+    pin_parser.add_argument("--id", required=True)
+    
     args = parser.parse_args()
     
     if args.command == "handle-change":
@@ -268,3 +298,5 @@ if __name__ == "__main__":
         copy_cmd(args)
     elif args.command == "delete":
         delete_cmd(args)
+    elif args.command == "pin":
+        pin_cmd(args)

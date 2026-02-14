@@ -74,7 +74,11 @@ ShellRoot {
     function clearClipboardHistory() {
         clipboardCopyProcess.command = ["python3", clipboardScriptPath, "clear"];
         clipboardCopyProcess.running = true;
-        root.clipboardHistory = [];
+    }
+
+    function pinClipboardItem(id) {
+        clipboardPinProcess.command = ["python3", clipboardScriptPath, "pin", "--id", String(id)];
+        clipboardPinProcess.running = true;
     }
 
     function dismissActiveNotification(id) {
@@ -145,6 +149,13 @@ ShellRoot {
     
     Process {
         id: clipboardCopyProcess
+        onExited: {
+            clipboardLoadProcess.running = true;
+        }
+    }
+    
+    Process {
+        id: clipboardPinProcess
         onExited: {
             clipboardLoadProcess.running = true;
         }
@@ -258,6 +269,7 @@ ShellRoot {
                 onCopyNotifications: text => root.copyNotifications(text)
                 onCopyClipboardItem: id => root.copyClipboardItem(id)
                 onDeleteClipboardItem: id => root.deleteClipboardItem(id)
+                onPinClipboardItem: id => root.pinClipboardItem(id)
                 onClearClipboardHistory: root.clearClipboardHistory()
             }
         }

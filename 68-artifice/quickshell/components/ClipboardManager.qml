@@ -11,8 +11,11 @@ PanelWindow {
     visible: false
     
     property var clipboardItems: []
+    property string activeTab: "Recent" // "Recent" or "Pinned"
+    
     signal copyItem(string text)
     signal deleteItem(string id)
+    signal pinItem(string id)
     signal clearAll()
     
     WlrLayershell.layer: WlrLayer.Overlay
@@ -106,6 +109,37 @@ PanelWindow {
                         }
                     }
                 }
+                
+                // Tabs
+                Row {
+                    spacing: 5
+                    
+                    component TabButton: Rectangle {
+                        property string label
+                        property bool isActive: clipboardManager.activeTab === label
+                        
+                        width: (header.width - 5) / 2
+                        height: theme.filterButtonHeight
+                        color: isActive ? theme.primary : theme.surface
+                        radius: theme.radiusSmall
+                        
+                        Text {
+                            anchors.centerIn: parent
+                            text: parent.label
+                            color: parent.isActive ? theme.primaryText : theme.text
+                            font.pixelSize: theme.fontSizeSmall
+                            font.bold: parent.isActive
+                        }
+                        
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: clipboardManager.activeTab = parent.label
+                        }
+                    }
+                    
+                    TabButton { label: "Recent" }
+                    TabButton { label: "Pinned" }
+                }
             }
             
             // List
@@ -123,6 +157,10 @@ PanelWindow {
                 model: {
                     var all = clipboardManager.clipboardItems;
                     var filtered = all;
+                    
+                    if (clipboardManager.activeTab === "Pinned") {
+                        filtered = filtered.filter(item => item.pinned);
+                    }
                     
                     if (searchInput.text !== "") {
                         var query = searchInput.text.toLowerCase();
@@ -157,7 +195,7 @@ PanelWindow {
                         
                         // Image thumbnail or text content
                         Item {
-                            width: modelData.type === "image" ? 90 : parent.width - 40
+                            width: modelData.type === "image" ? 90 : parent.width - 80
                             height: parent.height
                             
                             // Image thumbnail
@@ -211,28 +249,55 @@ PanelWindow {
                             font.pixelSize: theme.fontSizeSmall
                         }
                         
-                        // Delete button
-                        Item {
-                            width: 30
-                            height: 30
+                        // Actions Row
+                        Row {
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: delegateMouseArea.containsMouse
+                            spacing: theme.spacingSmall
+                            visible: delegateMouseArea.containsMouse || modelData.pinned
                             
-                            Text {
-                                anchors.centerIn: parent
-                                text: "󰅖" // close/delete icon
-                                font.pixelSize: 20
-                                color: deleteMouseArea.containsMouse ? theme.error : theme.textMuted
+                            // Pin button
+                            Item {
+                                width: 30
+                                height: 30
+                                
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: modelData.pinned ? "󰐃" : "󰐄" // pinned/unpinned icons
+                                    font.pixelSize: 20
+                                    color: pinMouseArea.containsMouse ? theme.primary : (modelData.pinned ? theme.primary : theme.textMuted)
+                                }
+                                
+                                MouseArea {
+                                    id: pinMouseArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    onClicked: {
+                                        clipboardManager.pinItem(modelData.id);
+                                    }
+                                }
                             }
                             
-                            MouseArea {
-                                id: deleteMouseArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                onReleased: {
-                                    // We need to signal delete
-                                    console.log("Delete item:", modelData.id);
-                                    clipboardManager.deleteItem(modelData.id);
+                            // Delete button
+                            Item {
+                                width: 30
+                                height: 30
+                                visible: !modelData.pinned
+                                
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "󰅖" // close/delete icon
+                                    font.pixelSize: 20
+                                    color: deleteMouseArea.containsMouse ? theme.error : theme.textMuted
+                                }
+                                
+                                MouseArea {
+                                    id: deleteMouseArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    onReleased: {
+                                        console.log("Delete item:", modelData.id);
+                                        clipboardManager.deleteItem(modelData.id);
+                                    }
                                 }
                             }
                         }
@@ -260,6 +325,7 @@ PanelWindow {
                     height: theme.buttonHeight
                     color: theme.surface
                     radius: theme.radiusSmall
+                    visible: clipboardManager.activeTab === "Recent"
                     
                     Text {
                         anchors.centerIn: parent
