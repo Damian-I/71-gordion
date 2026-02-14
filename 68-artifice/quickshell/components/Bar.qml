@@ -11,11 +11,14 @@ Rectangle {
     property int notificationCount: 0
     property bool dndEnabled: false
     property var notifications: []
+    property var clipboardItems: []
     signal notificationBellClicked()
     signal dndToggled()
     signal toggleRead(int id)
     signal clearAll()
     signal copyNotifications(string text)
+    signal copyClipboardItem(string text)
+    signal clearClipboardHistory()
     
     // Left side
     Row {
@@ -74,6 +77,9 @@ Rectangle {
     // Clipboard Manager
     ClipboardManager {
         id: clipboardManager
+        clipboardItems: root.clipboardItems
+        onCopyItem: text => root.copyClipboardItem(text)
+        onClearAll: root.clearClipboardHistory()
     }
     
     // Notification Center

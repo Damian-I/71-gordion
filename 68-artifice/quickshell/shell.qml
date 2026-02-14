@@ -14,8 +14,10 @@ ShellRoot {
     property var allNotifications: []
     property int unreadCount: 0
     property bool dndEnabled: false
+    property var clipboardHistory: []
 
     property string scriptPath: "/home/zemmy/.config/quickshell/scripts/notification_manager.py"
+    property string clipboardScriptPath: "/home/zemmy/.config/quickshell/scripts/clipboard_service.py"
 
     function toggleRead(id) {
         var list = root.allNotifications;
@@ -57,6 +59,25 @@ ShellRoot {
         saveProcess.command = ["python3", scriptPath, "dump", "--data", JSON.stringify(root.allNotifications)];
         saveProcess.running = true;
     }
+    
+    // Clipboard functions
+    function copyClipboardItem(id) {
+        clipboardCopyProcess.command = ["python3", clipboardScriptPath, "copy", "--id", String(id)];
+        clipboardCopyProcess.running = true;
+    }
+    
+    function deleteClipboardItem(id) {
+        clipboardCopyProcess.command = ["python3", clipboardScriptPath, "delete", "--id", String(id)];
+        clipboardCopyProcess.running = true;
+        // Reload history after delete
+        clipboardLoadProcess.running = true;
+    }
+    
+    function clearClipboardHistory() {
+        clipboardCopyProcess.command = ["python3", clipboardScriptPath, "clear"];
+        clipboardCopyProcess.running = true;
+        root.clipboardHistory = [];
+    }
 
     function dismissActiveNotification(id) {
         for (var i = 0; i < activeNotifications.count; i++) {
@@ -97,9 +118,58 @@ ShellRoot {
     Process {
         id: saveProcess
     }
+    
+    // Clipboard processes
+    Process {
+        id: clipboardLoadProcess
+        command: ["python3", clipboardScriptPath, "load"]
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    var loaded = JSON.parse(data);
+                    if (Array.isArray(loaded)) {
+                        root.clipboardHistory = loaded;
+                        console.log("Loaded", loaded.length, "clipboard items");
+                        if (loaded.length > 0) {
+                            console.log("First item:", JSON.stringify(loaded[0]));
+                        }
+                    }
+                } catch (e) {
+                    console.log("Failed to parse clipboard history:", e);
+                }
+            }
+        }
+    }
+    
+    Process {
+        id: clipboardSaveProcess
+    }
+    
+    Process {
+        id: clipboardCopyProcess
+    }
+    
+    Process {
+        id: clipboardWatchProcess
+        command: ["wl-paste", "--watch", "python3", clipboardScriptPath, "handle-change"]
+        running: true
+        stdout: SplitParser {
+            onRead: data => {
+                console.log("Clipboard update:", data);
+                // Reload history when service confirms a save
+                clipboardLoadProcess.running = true;
+            }
+        }
+        stderr: SplitParser {
+            onRead: data => {
+                console.log("Clipboard service error:", data);
+            }
+        }
+    }
 
     Component.onCompleted: {
         loadProcess.running = true;
+        clipboardLoadProcess.running = true;
     }
 
     NotificationServer {
@@ -175,6 +245,7 @@ ShellRoot {
                 notificationCount: unreadCount
                 dndEnabled: root.dndEnabled
                 notifications: root.allNotifications
+                clipboardItems: root.clipboardHistory
                 onNotificationBellClicked: {
                     unreadCount = 0;
                 }
@@ -184,6 +255,8 @@ ShellRoot {
                 onToggleRead: id => root.toggleRead(id)
                 onClearAll: root.clearAll()
                 onCopyNotifications: text => root.copyNotifications(text)
+                onCopyClipboardItem: id => root.copyClipboardItem(id)
+                onClearClipboardHistory: root.clearClipboardHistory()
             }
         }
     }
