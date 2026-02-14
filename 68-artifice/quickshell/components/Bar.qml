@@ -49,6 +49,12 @@ Rectangle {
         }
         spacing: theme.spacingMedium
         
+        ClipboardIcon {
+            onClicked: {
+                clipboardManager.visible = !clipboardManager.visible
+            }
+        }
+        
         NotificationBell {
             count: notificationCount
             dndEnabled: root.dndEnabled
@@ -63,6 +69,11 @@ Rectangle {
     // Calendar popup
     CalendarPopup {
         id: calendarPopup
+    }
+    
+    // Clipboard Manager
+    ClipboardManager {
+        id: clipboardManager
     }
     
     // Notification Center
