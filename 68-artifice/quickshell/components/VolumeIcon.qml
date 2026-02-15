@@ -88,17 +88,21 @@ Rectangle {
         }
     }
     
+    function toggleMute() {
+        volumeControl.command = ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"];
+        volumeControl.running = true;
+    }
+    
+    signal clicked(var mouse)
+    
     MouseArea {
         id: mouseArea
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        acceptedButtons: Qt.LeftButton
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         
-        onClicked: {
-            volumeControl.command = ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"];
-            volumeControl.running = true;
-        }
+        onClicked: (mouse) => volumeIcon.clicked(mouse)
         
         onWheel: (wheel) => {
             if (wheel.angleDelta.y > 0) {

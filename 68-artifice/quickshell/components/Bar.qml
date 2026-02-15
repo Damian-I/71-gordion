@@ -29,6 +29,7 @@ Rectangle {
         if (except !== clipboardManager) clipboardManager.visible = false
         if (except !== updateManager) updateManager.visible = false
         if (except !== calendarPopup) calendarPopup.visible = false
+        if (except !== audioControlCenter) audioControlCenter.visible = false
     }
 
     // Dismiss popups on bar click (background)
@@ -84,7 +85,16 @@ Rectangle {
         }
         
         VolumeIcon {
+            id: volumeIcon
             activeScreen: root.activeScreen
+            onClicked: (mouse) => {
+                if (mouse.button === Qt.LeftButton) {
+                    if (!audioControlCenter.visible) closePopups(audioControlCenter)
+                    audioControlCenter.visible = !audioControlCenter.visible
+                } else {
+                    volumeIcon.toggleMute()
+                }
+            }
         }
         
         UpdateIcon {
@@ -149,6 +159,12 @@ Rectangle {
         onUpdateFinished: {
             if(updateIcon) updateIcon.refresh()
         }
+    }
+    
+    // Audio Control Center
+    AudioControlCenter {
+        id: audioControlCenter
+        screen: root.activeScreen
     }
 
 }
