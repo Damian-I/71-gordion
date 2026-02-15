@@ -1,11 +1,19 @@
 import QtQuick
 import Quickshell.Hyprland
+import Quickshell.Io
 import ".." as Root
 
 Row {
     Root.Theme { id: theme }
     
     spacing: theme.spacingSmall
+    
+    Process {
+        id: openOverview
+        command: ["quickshell", "ipc", "-c", "/home/zemmy/.config/quickshell/overview", "call", "overview", "toggle"]
+        stdout: SplitParser { onRead: data => console.log("Overview IPC stdout:", data) }
+        stderr: SplitParser { onRead: data => console.log("Overview IPC stderr:", data) }
+    }
     
     Repeater {
         model: Hyprland.workspaces
@@ -54,12 +62,17 @@ Row {
             
             MouseArea {
                 anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
                 
-                onClicked: {
-                    if (modelData.name.startsWith("special:")) {
-                        Hyprland.dispatch("togglespecialworkspace " + modelData.name.substring(8));
+                onClicked: (mouse) => {
+                    if (mouse.button === Qt.RightButton) {
+                        openOverview.running = true
                     } else {
-                        Hyprland.dispatch("workspace " + modelData.id);
+                        if (modelData.name.startsWith("special:")) {
+                            Hyprland.dispatch("togglespecialworkspace " + modelData.name.substring(8));
+                        } else {
+                            Hyprland.dispatch("workspace " + modelData.id);
+                        }
                     }
                 }
             }
