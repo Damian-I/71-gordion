@@ -17,8 +17,8 @@ ShellRoot {
     property bool dndEnabled: false
     property var clipboardHistory: []
 
-    property string scriptPath: "/home/zemmy/.config/quickshell/scripts/notification_manager.py"
-    property string clipboardScriptPath: "/home/zemmy/.config/quickshell/scripts/clipboard_service.py"
+    property string scriptPath: Qt.resolvedUrl("scripts/notification_manager.py").toString().replace("file://", "")
+    property string clipboardScriptPath: Qt.resolvedUrl("scripts/clipboard_service.py").toString().replace("file://", "")
 
     function toggleRead(id) {
         var list = root.allNotifications;
