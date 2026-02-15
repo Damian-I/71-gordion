@@ -10,11 +10,12 @@ Rectangle {
     color: mouseArea.containsMouse ? theme.hover : "transparent"
     radius: theme.radiusSmall
     
+    property bool expanded: false
     signal clicked()
     
     Text {
         anchors.centerIn: parent
-        text: "󰅁"
+        text: statusTray.expanded ? "󰅁" : "󰅀"
         color: theme.text
         font.pixelSize: theme.fontSizeLarge
     }
@@ -26,6 +27,7 @@ Rectangle {
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton
         onClicked: {
+            statusTray.expanded = !statusTray.expanded
             statusTray.clicked()
         }
     }

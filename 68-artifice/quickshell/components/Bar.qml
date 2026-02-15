@@ -56,7 +56,6 @@ Rectangle {
         
         StatusTray {
             onClicked: {
-                // To be implemented: expand to reveal background apps
             }
         }
         
