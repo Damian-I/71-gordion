@@ -58,6 +58,14 @@ PanelWindow {
     
     color: "transparent"
     
+    function getOverdriveColor(level) {
+        if (level <= 0) return theme.primary;
+        var baseColor = "#fab387"; // Peach/Orange
+        return Qt.lighter(baseColor, 1.0 + (level - 1) * 0.2);
+    }
+    
+    property int overdriveLevel: Math.max(0, Math.floor((volumeOSD.volume - 1) / 100))
+
     Rectangle {
         width: 200
         height: 40
@@ -81,24 +89,41 @@ PanelWindow {
                     if (volumeOSD.volume >= 25) return "󰖀";
                     return "󰕿";
                 }
-                color: volumeOSD.muted ? theme.textMuted : theme.text
+                color: volumeOSD.muted ? theme.textMuted : volumeOSD.getOverdriveColor(volumeOSD.overdriveLevel)
                 font.pixelSize: theme.fontSizeLarge
                 verticalAlignment: Text.AlignVCenter
+                
+                Behavior on color { ColorAnimation { duration: 150 } }
             }
             
             // Bar Background
             Rectangle {
+                id: barTrack
                 width: 120
                 height: 6
                 color: theme.surfaceVariant
                 radius: 3
                 anchors.verticalCenter: parent.verticalCenter
+                clip: true
                 
-                // Fill
+                // Base Bar (representing previous 100% cycle)
                 Rectangle {
-                    width: parent.width * (volumeOSD.volume / 100)
+                    visible: volumeOSD.volume > 100
+                    width: parent.width
                     height: parent.height
-                    color: volumeOSD.muted ? theme.textMuted : theme.primary
+                    color: volumeOSD.getOverdriveColor(volumeOSD.overdriveLevel - 1)
+                    radius: 3
+                }
+
+                // Progress Bar (current cycle)
+                Rectangle {
+                    width: {
+                        if (volumeOSD.volume <= 0) return 0;
+                        var p = ((volumeOSD.volume - 1) % 100) + 1;
+                        return parent.width * (p / 100);
+                    }
+                    height: parent.height
+                    color: volumeOSD.muted ? theme.textMuted : volumeOSD.getOverdriveColor(volumeOSD.overdriveLevel)
                     radius: 3
                     
                     Behavior on width {

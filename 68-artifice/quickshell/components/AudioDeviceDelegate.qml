@@ -35,8 +35,19 @@ Rectangle {
     
     // Highlight default device
     border.color: delegate.isDefault ? theme.primary : "transparent"
-    border.width: delegate.isDefault ? 2 : 0
+    function getOverdriveColor(level) {
+        if (level <= 0) return theme.primary;
+        // Peach/Orange: #fab387 (distinct from red/muted)
+        var baseColor = "#fab387";
+        return Qt.lighter(baseColor, 1.0 + (level - 1) * 0.2); // Making it lighter/brighter instead of darker?
+        // User suggested "darker and darker or lighter and lighter". 
+        // Lighter/brighter might feel more like "intensity". 
+        // Let's stick with darker as it's often used for "depth" but maybe #fab387 darker is good.
+    }
     
+    // Adjusted level for logic: only > 100% is level 1+
+    property int overdriveLevel: Math.max(0, Math.floor((displayVolume - 1) / 100))
+
     Row {
         anchors.fill: parent
         anchors.margins: 10
@@ -53,9 +64,11 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 text: delegate.muted ? "󰝟" : (delegate.icon || "󰕾")
-                color: delegate.muted ? theme.textMuted : theme.primary
+                color: delegate.muted ? theme.textMuted : delegate.getOverdriveColor(delegate.overdriveLevel)
                 font.pixelSize: 20
                 font.bold: true
+                
+                Behavior on color { ColorAnimation { duration: 150 } }
             }
             
             MouseArea {
@@ -117,12 +130,26 @@ Rectangle {
                     color: theme.surfaceVariant
                     radius: 2
                     anchors.centerIn: parent
+                    clip: true
                     
-                    // Fill
+                    // Base Bar (representing previous 100% cycle)
                     Rectangle {
-                        width: Math.max(0, Math.min(parent.width, parent.width * (delegate.displayVolume / 100)))
+                        visible: delegate.displayVolume > 100
+                        width: parent.width
                         height: parent.height
-                        color: delegate.muted ? theme.textMuted : theme.primary
+                        color: delegate.getOverdriveColor(delegate.overdriveLevel - 1)
+                        radius: 2
+                    }
+                    
+                    // Progress Bar (current cycle)
+                    Rectangle {
+                        width: {
+                            if (delegate.displayVolume <= 0) return 0;
+                            var p = ((delegate.displayVolume - 1) % 100) + 1; // 1-100
+                            return parent.width * (p / 100);
+                        }
+                        height: parent.height
+                        color: delegate.muted ? theme.textMuted : delegate.getOverdriveColor(delegate.overdriveLevel)
                         radius: 2
                     }
                 }
@@ -136,6 +163,11 @@ Rectangle {
                     onCanceled: delegate.dragging = false
                     
                     function updateVol(mouse) {
+                        // Click/Drag limits to 100% (or 150%?)
+                        // "Standard" UI usually drags to 100%. Overdrive via scroll or special action?
+                        // User said "I can make the audio go past 100 by scrolling".
+                        // Use scroll for overdrive. Keep drag at 100 max for safety/standard behavior?
+                        // Let's keep drag to 100% for now to avoid accidental blasting.
                         var percent = Math.max(0, Math.min(1, mouse.x / width));
                         var newVol = Math.round(percent * 100);
                         delegate.displayVolume = newVol;
@@ -147,6 +179,14 @@ Rectangle {
                     }
                     
                     onClicked: (mouse) => updateVol(mouse)
+                    
+                    onWheel: (wheel) => {
+                        var delta = wheel.angleDelta.y > 0 ? 5 : -5;
+                        var newVol = delegate.displayVolume + delta;
+                        newVol = Math.max(0, Math.min(1000, newVol)); // Cap at 1000%
+                        delegate.displayVolume = newVol;
+                        delegate.volumeSet(newVol);
+                    }
                 }
             }
         }
