@@ -49,11 +49,26 @@ def get_aur_updates():
         return []
 
 def main():
-    if len(sys.argv) > 1 and sys.argv[1] == "check":
-        native = get_native_updates()
-        aur = get_aur_updates()
-        all_updates = native + aur
-        print(json.dumps(all_updates))
+    if len(sys.argv) > 1:
+        cmd = sys.argv[1]
+        
+        if cmd == "check":
+            native = get_native_updates()
+            aur = get_aur_updates()
+            all_updates = native + aur
+            print(json.dumps(all_updates))
+            
+        elif cmd == "update":
+            packages = sys.argv[2:]
+            
+            if not packages:
+                # Update all
+                subprocess.call(["launch-floating-terminal-with-presentation.sh", "yay", "--noconfirm"])
+            else:
+                # Update specific packages
+                # yay -S package1 package2 ...
+                subprocess.call(["launch-floating-terminal-with-presentation.sh", "yay", "-S", "--noconfirm"] + packages)
+                
     else:
         print(json.dumps([]))
 

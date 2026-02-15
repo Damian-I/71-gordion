@@ -47,6 +47,10 @@ Rectangle {
     UpdateManager {
         id: updateManager
         updates: updateIcon.updateList
+        onUpdateFinished: {
+            console.log("Refreshing updates...");
+            checkUpdates.running = true;
+        }
     }
     
     Text {

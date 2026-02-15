@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Io
 import ".." as Root
 
 PanelWindow {
@@ -15,6 +16,23 @@ PanelWindow {
     // Internal model to handle selection state
     ListModel {
         id: updateModel
+    }
+    
+    property string scriptPath: Qt.resolvedUrl("../scripts/update_checker.py").toString().replace("file://", "")
+    
+    signal updateFinished()
+
+    Process {
+        id: executeUpdate
+        stdout: SplitParser { onRead: data => console.log("Update stdout:", data) }
+        stderr: SplitParser { onRead: data => console.log("Update stderr:", data) }
+        
+        onRunningChanged: {
+            if (!running) {
+                console.log("Update command finished");
+                updateManager.updateFinished();
+            }
+        }
     }
     
     onUpdatesChanged: {
@@ -182,6 +200,7 @@ PanelWindow {
                 }
             }
             
+
             // Update Button
             Rectangle {
                 width: parent.width
@@ -211,23 +230,21 @@ PanelWindow {
                     enabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        var packages = [];
+                        var args = ["python3", updateManager.scriptPath, "update"];
                         var mode = parent.selectedCount > 0 ? "selected" : "all";
                         
                         if (mode === "selected") {
                             for(var i = 0; i < updateModel.count; i++) {
                                 if(updateModel.get(i).selected) {
-                                    packages.push(updateModel.get(i).name);
+                                    args.push(updateModel.get(i).name);
                                 }
-                            }
-                        } else {
-                            for(var i = 0; i < updateModel.count; i++) {
-                                packages.push(updateModel.get(i).name);
                             }
                         }
                         
-                        console.log("Updating (" + mode + "):", packages.join(", "));
-                        // Todo: trigger update command
+                        console.log("Running update command:", args.join(" "));
+                        executeUpdate.command = args;
+                        executeUpdate.running = true;
+                        updateManager.visible = false; // Close popup
                     }
                 }
             }
