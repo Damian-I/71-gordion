@@ -37,24 +37,30 @@ Column {
             spacing: theme.spacingSmall
             
             // Expand Toggle (Text + Icon)
-            RowLayout {
-                spacing: theme.spacingSmall
+            Item {
                 Layout.fillHeight: true
+                width: rowInner.implicitWidth
                 
-                Text {
-                    text: category.title
-                    color: theme.textSecondary
-                    font.bold: true
-                    font.pixelSize: theme.fontSizeMedium
-                    Layout.alignment: Qt.AlignVCenter
-                }
-                
-                Text {
-                    text: category.expanded ? "󰅀" : "󰅂"
-                    color: theme.textMuted
-                    font.bold: true
-                    font.pixelSize: theme.fontSizeMedium
-                    Layout.alignment: Qt.AlignVCenter
+                RowLayout {
+                    id: rowInner
+                    anchors.fill: parent
+                    spacing: theme.spacingSmall
+                    
+                    Text {
+                        text: category.title
+                        color: theme.textSecondary
+                        font.bold: true
+                        font.pixelSize: theme.fontSizeMedium
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+                    
+                    Text {
+                        text: category.expanded ? "󰅀" : "󰅂"
+                        color: theme.textMuted
+                        font.bold: true
+                        font.pixelSize: theme.fontSizeMedium
+                        Layout.alignment: Qt.AlignVCenter
+                    }
                 }
                 
                 MouseArea {
@@ -89,7 +95,10 @@ Column {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: category.toggleShowHidden()
                     
-                    onEntered: category.requestTooltip(category.showHidden ? "Hide Hidden Devices" : "Show Hidden Devices", 0, 0)
+                    onEntered: {
+                        var globalPos = mouseAreaHidden.mapToItem(null, mouseAreaHidden.width/2, 0);
+                        category.requestTooltip(category.showHidden ? "Hide Hidden Devices" : "Show Hidden Devices", globalPos.x, globalPos.y)
+                    }
                     onExited: category.hideTooltip()
                 }
             }

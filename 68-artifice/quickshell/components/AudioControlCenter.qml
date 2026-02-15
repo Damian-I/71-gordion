@@ -310,7 +310,7 @@ PanelWindow {
                     title: "Input"
                     model: sourceModel
                     visible: sourceModel.count > 0
-                    expanded: false
+                    expanded: true
                     limitHeight: false
                     showHidden: audioControlCenter.showHiddenInputs
                     onToggleShowHidden: audioControlCenter.showHiddenInputs = !audioControlCenter.showHiddenInputs
