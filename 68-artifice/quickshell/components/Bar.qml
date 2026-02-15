@@ -54,6 +54,12 @@ Rectangle {
         }
         spacing: theme.spacingMedium
         
+        StatusTray {
+            onClicked: {
+                // To be implemented: expand to reveal background apps
+            }
+        }
+        
         ClipboardIcon {
             onClicked: {
                 clipboardManager.visible = !clipboardManager.visible
