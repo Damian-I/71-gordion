@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import ".." as Root
 import Quickshell.Services.SystemTray
 
@@ -45,9 +46,24 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            modelData.activate()
-                            // Close tray on activation if desired, or keep open
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: (mouse) => {
+                            if (mouse.button === Qt.RightButton) {
+                                if (modelData.menu) {
+                                    menuAnchor.open()
+                                }
+                            } else {
+                                modelData.activate()
+                            }
+                        }
+                    }
+                    
+                    QsMenuAnchor {
+                        id: menuAnchor
+                        menu: modelData.menu
+                        
+                        Component.onCompleted: {
+                            anchor.item = parent
                         }
                     }
                 }
