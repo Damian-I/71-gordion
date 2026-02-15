@@ -12,6 +12,7 @@ Column {
     property string title: ""
     property var model: null
     property bool expanded: true
+    property bool limitHeight: true
     
     signal itemVolumeSet(int id, int vol)
     signal itemMuteToggled(int id)
@@ -57,8 +58,8 @@ Column {
     // List
     ListView {
         width: parent.width
-        // ~4 items * (60 height + 5 spacing) = 260. Limit max height.
-        height: category.expanded ? Math.min(contentHeight, 260) : 0
+        // ~4 items * (60 height + 5 spacing) = 260. Limit max height if enabled.
+        height: category.expanded ? (category.limitHeight ? Math.min(contentHeight, 260) : contentHeight) : 0
         visible: height > 0
         clip: true
         model: category.model

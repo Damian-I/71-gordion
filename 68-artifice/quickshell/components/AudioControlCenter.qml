@@ -186,57 +186,84 @@ PanelWindow {
             onClicked: streamMoveMenu.visible = false
         }
         
-        Column {
+        Flickable {
+            id: contentFlickable
             anchors.fill: parent
-            anchors.margins: theme.spacingLarge
-            spacing: theme.spacingLarge
+            anchors.margins: 1
+            contentHeight: contentColumn.height + theme.spacingLarge * 2
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
             
-            // Header
-            Text {
-                text: "Audio Control"
-                color: theme.text
-                font.pixelSize: 24
-                font.bold: true
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
+            Column {
+                id: contentColumn
+                width: parent.width - theme.spacingLarge * 2
+                // Center horizontally with margins
+                x: theme.spacingLarge
+                y: theme.spacingLarge
+                spacing: theme.spacingLarge
+                
+                // Header
+                Text {
+                    text: "Audio Control"
+                    color: theme.text
+                    font.pixelSize: 24
+                    font.bold: true
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                }
+                
+                // Output Section
+                AudioCategory {
+                    title: "Output"
+                    model: sinkModel
+                    visible: sinkModel.count > 0
+                    expanded: true
+                    limitHeight: false
+                    onItemVolumeSet: (id, vol) => audioControlCenter.setSinkVolume(id, vol)
+                    onItemMuteToggled: (id) => audioControlCenter.toggleSinkMute(id)
+                    onItemSetDefault: (name) => audioControlCenter.setDefaultSink(name)
+                    onRequestTooltip: (text, x, y) => audioControlCenter.showTooltip(text, x, y)
+                    onHideTooltip: audioControlCenter.hideTooltip()
+                }
+                
+                // Input Section
+                AudioCategory {
+                    title: "Input"
+                    model: sourceModel
+                    visible: sourceModel.count > 0
+                    expanded: false
+                    limitHeight: false
+                    onItemVolumeSet: (id, vol) => audioControlCenter.setSourceVolume(id, vol)
+                    onItemSetDefault: (name) => audioControlCenter.setDefaultSource(name)
+                    onRequestTooltip: (text, x, y) => audioControlCenter.showTooltip(text, x, y)
+                    onHideTooltip: audioControlCenter.hideTooltip()
+                    // Input mute usually not exposed in basic UI, but can be added if needed
+                }
+                
+                // Mixer Section
+                AudioCategory {
+                    title: "Mixer"
+                    model: streamModel
+                    visible: streamModel.count > 0
+                    expanded: true
+                    limitHeight: false
+                    onItemVolumeSet: (id, vol) => audioControlCenter.setStreamVolume(id, vol)
+                    onItemMoveStream: (id, sinkId, mouseX, mouseY) => audioControlCenter.showMoveMenu(id, sinkId, mouseX, mouseY)
+                    onRequestTooltip: (text, x, y) => audioControlCenter.showTooltip(text, x, y)
+                    onHideTooltip: audioControlCenter.hideTooltip()
+                }
             }
             
-            // Output Section
-            AudioCategory {
-                title: "Output"
-                model: sinkModel
-                visible: sinkModel.count > 0
-                expanded: true
-                onItemVolumeSet: (id, vol) => audioControlCenter.setSinkVolume(id, vol)
-                onItemMuteToggled: (id) => audioControlCenter.toggleSinkMute(id)
-                onItemSetDefault: (name) => audioControlCenter.setDefaultSink(name)
-                onRequestTooltip: (text, x, y) => audioControlCenter.showTooltip(text, x, y)
-                onHideTooltip: audioControlCenter.hideTooltip()
-            }
-            
-            // Input Section
-            AudioCategory {
-                title: "Input"
-                model: sourceModel
-                visible: sourceModel.count > 0
-                expanded: false
-                onItemVolumeSet: (id, vol) => audioControlCenter.setSourceVolume(id, vol)
-                onItemSetDefault: (name) => audioControlCenter.setDefaultSource(name)
-                onRequestTooltip: (text, x, y) => audioControlCenter.showTooltip(text, x, y)
-                onHideTooltip: audioControlCenter.hideTooltip()
-                // Input mute usually not exposed in basic UI, but can be added if needed
-            }
-            
-            // Mixer Section
-            AudioCategory {
-                title: "Mixer"
-                model: streamModel
-                visible: streamModel.count > 0
-                expanded: true
-                onItemVolumeSet: (id, vol) => audioControlCenter.setStreamVolume(id, vol)
-                onItemMoveStream: (id, sinkId, mouseX, mouseY) => audioControlCenter.showMoveMenu(id, sinkId, mouseX, mouseY)
-                onRequestTooltip: (text, x, y) => audioControlCenter.showTooltip(text, x, y)
-                onHideTooltip: audioControlCenter.hideTooltip()
+            // ScrollBar (Basic visual indicator)
+            Rectangle {
+                visible: parent.contentHeight > parent.height
+                width: 4
+                height: Math.max(20, parent.visibleArea.heightRatio * parent.height)
+                y: parent.visibleArea.yPosition * parent.height
+                color: theme.surfaceVariant
+                radius: 2
+                anchors.right: parent.right
+                anchors.rightMargin: 4
             }
         }
         
