@@ -1,34 +1,84 @@
 import QtQuick
 import ".." as Root
+import Quickshell.Services.SystemTray
 
 Rectangle {
     Root.Theme { id: theme }
     
     id: statusTray
-    width: theme.barHeight
+    
+    // Width depends on content
+    width: contentRow.width
     height: theme.barHeight * 0.8
-    color: mouseArea.containsMouse ? theme.hover : "transparent"
-    radius: theme.radiusSmall
+    color: "transparent" // container is transparent
     
     property bool expanded: false
     signal clicked()
     
-    Text {
-        anchors.centerIn: parent
-        text: statusTray.expanded ? "󰅁" : "󰅀"
-        color: theme.text
-        font.pixelSize: theme.fontSizeLarge
-    }
-    
-    MouseArea {
-        id: mouseArea
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        acceptedButtons: Qt.LeftButton
-        onClicked: {
-            statusTray.expanded = !statusTray.expanded
-            statusTray.clicked()
+    Row {
+        id: contentRow
+        spacing: theme.spacingSmall
+        
+        // System Tray Items
+        Row {
+            visible: statusTray.expanded
+            spacing: theme.spacingSmall
+            
+            Repeater {
+                model: SystemTray.items
+                
+                delegate: Rectangle {
+                    width: theme.barHeight * 0.8
+                    height: theme.barHeight * 0.8
+                    radius: theme.radiusSmall
+                    color: itemMouseArea.containsMouse ? theme.hover : "transparent"
+                    
+                    Image {
+                        anchors.centerIn: parent
+                        width: theme.iconFontSize
+                        height: theme.iconFontSize
+                        source: modelData.icon
+                    }
+                    
+                    MouseArea {
+                        id: itemMouseArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            modelData.activate()
+                            // Close tray on activation if desired, or keep open
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Toggle Button
+        Rectangle {
+            width: theme.barHeight
+            height: theme.barHeight * 0.8
+            color: toggleMouseArea.containsMouse ? theme.hover : "transparent"
+            radius: theme.radiusSmall
+            
+            Text {
+                anchors.centerIn: parent
+                text: statusTray.expanded ? "󰅁" : "󰅀"
+                color: theme.text
+                font.pixelSize: theme.fontSizeLarge
+            }
+            
+            MouseArea {
+                id: toggleMouseArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                acceptedButtons: Qt.LeftButton
+                onClicked: {
+                    statusTray.expanded = !statusTray.expanded
+                    statusTray.clicked()
+                }
+            }
         }
     }
 }
