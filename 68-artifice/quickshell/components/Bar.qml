@@ -82,6 +82,8 @@ Rectangle {
             }
         }
         
+        VolumeIcon {}
+        
         UpdateIcon {
             id: updateIcon
             onClicked: (mouse) => {
