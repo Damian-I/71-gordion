@@ -65,6 +65,13 @@ Rectangle {
             }
         }
         
+        UpdateIcon {
+            onClicked: {
+                // Future: trigger update check or open update manager
+                console.log("Update icon clicked")
+            }
+        }
+        
         ClipboardIcon {
             onClicked: {
                 clipboardManager.visible = !clipboardManager.visible
