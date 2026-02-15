@@ -17,6 +17,7 @@ Rectangle {
     property bool muted: false
     property bool isDefault: false
     property int sinkId: -1 // For streams, which sink they are on
+    property bool isHidden: false
     
     // Internal state for smooth dragging
     property int displayVolume: volume
@@ -29,20 +30,23 @@ Rectangle {
     signal volumeSet(int vol)
     signal muteToggled()
     signal setDefault()
+    signal hideRequested()
+    signal unhideRequested()
     signal moveStream(int mouseX, int mouseY) // Request to move to next sink
     signal requestTooltip(string text, int x, int y)
     signal hideTooltip()
     
+    // Dim hidden items
+    opacity: delegate.isHidden ? 0.5 : 1.0
+    
     // Highlight default device
     border.color: delegate.isDefault ? theme.primary : "transparent"
+    border.width: delegate.isDefault ? 2 : 0
     function getOverdriveColor(level) {
         if (level <= 0) return theme.primary;
         // Peach/Orange: #fab387 (distinct from red/muted)
         var baseColor = "#fab387";
-        return Qt.lighter(baseColor, 1.0 + (level - 1) * 0.2); // Making it lighter/brighter instead of darker?
-        // User suggested "darker and darker or lighter and lighter". 
-        // Lighter/brighter might feel more like "intensity". 
-        // Let's stick with darker as it's often used for "depth" but maybe #fab387 darker is good.
+        return Qt.lighter(baseColor, 1.0 + (level - 1) * 0.2); 
     }
     
     // Adjusted level for logic: only > 100% is level 1+
@@ -82,8 +86,8 @@ Rectangle {
         
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            // Reserve space for action button (30px + 15px spacing) if visible (!isDefault)
-            width: parent.width - 32 - 15 - (!delegate.isDefault ? 45 : 0)
+            // Reserve space for action buttons (30px/60px + spacing)
+            width: parent.width - 32 - 15 - 80 
             spacing: 5
             
             Row {
@@ -91,6 +95,7 @@ Rectangle {
                 spacing: 5
                 
                 Text {
+                    id: deviceNameText
                     text: delegate.deviceName
                     color: theme.text
                     font.bold: true
@@ -163,11 +168,6 @@ Rectangle {
                     onCanceled: delegate.dragging = false
                     
                     function updateVol(mouse) {
-                        // Click/Drag limits to 100% (or 150%?)
-                        // "Standard" UI usually drags to 100%. Overdrive via scroll or special action?
-                        // User said "I can make the audio go past 100 by scrolling".
-                        // Use scroll for overdrive. Keep drag at 100 max for safety/standard behavior?
-                        // Let's keep drag to 100% for now to avoid accidental blasting.
                         var percent = Math.max(0, Math.min(1, mouse.x / width));
                         var newVol = Math.round(percent * 100);
                         delegate.displayVolume = newVol;
@@ -191,47 +191,80 @@ Rectangle {
             }
         }
         
-        // Context Action Button (Set Default or Move Stream)
-        // Hidden if already default
-        Rectangle {
-            visible: !delegate.isDefault
-            width: 30
-            height: 30
-            radius: 8
-            color: mouseAreaAction.containsMouse ? theme.surfaceVariant : "transparent"
+        // Actions Section
+        Row {
+            spacing: 5
             anchors.verticalCenter: parent.verticalCenter
             
-            Text {
-                anchors.centerIn: parent
-                // Icon: 'Check' for set default, 'Swap' for move stream
-                text: delegate.sinkId >= 0 ? "󰇙" : "󰄲" 
-                color: theme.textSecondary
-                font.pixelSize: 18
-            }
-            
-            MouseArea {
-                id: mouseAreaAction
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
+            // Hide/Unhide Button
+            Rectangle {
+                width: 30
+                height: 30
+                radius: 8
+                color: mouseAreaHide.containsMouse ? theme.surfaceVariant : "transparent"
                 
-                onEntered: {
-                    var tooltipText = delegate.sinkId >= 0 ? "Switch Output" : "Set Default";
-                    // Map local coordinates to global/parent.
-                    // We'll pass the center of the button relative to the delegate to make mapping easier upstream,
-                    // or just use mapToItem(null, ...) again.
-                    var globalPos = mouseAreaAction.mapToItem(null, mouseAreaAction.width/2, 0);
-                    delegate.requestTooltip(tooltipText, globalPos.x, globalPos.y);
+                Text {
+                    anchors.centerIn: parent
+                    text: delegate.isHidden ? "󰈈" : "󰈉" // Eye / Eye-off
+                    color: theme.textSecondary
+                    font.pixelSize: 18
                 }
                 
-                onExited: delegate.hideTooltip()
+                MouseArea {
+                    id: mouseAreaHide
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    
+                    onClicked: {
+                        if (delegate.isHidden) delegate.unhideRequested();
+                        else delegate.hideRequested();
+                    }
+                    
+                    onEntered: {
+                         var globalPos = mouseAreaHide.mapToItem(null, mouseAreaHide.width/2, 0);
+                         delegate.requestTooltip(delegate.isHidden ? "Unhide" : "Hide", globalPos.x, globalPos.y)
+                    }
+                    onExited: delegate.hideTooltip()
+                }
+            }
+
+            // Context Action Button (Set Default or Move Stream)
+            Rectangle {
+                visible: !delegate.isDefault
+                width: 30
+                height: 30
+                radius: 8
+                color: mouseAreaAction.containsMouse ? theme.surfaceVariant : "transparent"
                 
-                onClicked: (mouse) => {
-                    delegate.hideTooltip(); // Hide on click
-                    if (delegate.sinkId >= 0) {
-                        delegate.moveStream(mouseAreaAction.mapToItem(null, mouse.x, mouse.y).x, mouseAreaAction.mapToItem(null, mouse.x, mouse.y).y);
-                    } else {
-                        delegate.setDefault();
+                Text {
+                    anchors.centerIn: parent
+                    text: delegate.sinkId >= 0 ? "󰇙" : "󰄲" 
+                    color: theme.textSecondary
+                    font.pixelSize: 18
+                }
+                
+                MouseArea {
+                    id: mouseAreaAction
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    
+                    onEntered: {
+                        var tooltipText = delegate.sinkId >= 0 ? "Switch Output" : "Set Default";
+                        var globalPos = mouseAreaAction.mapToItem(null, mouseAreaAction.width/2, 0);
+                        delegate.requestTooltip(tooltipText, globalPos.x, globalPos.y);
+                    }
+                    
+                    onExited: delegate.hideTooltip()
+                    
+                    onClicked: (mouse) => {
+                        delegate.hideTooltip(); 
+                        if (delegate.sinkId >= 0) {
+                            delegate.moveStream(mouseAreaAction.mapToItem(null, mouse.x, mouse.y).x, mouseAreaAction.mapToItem(null, mouse.x, mouse.y).y);
+                        } else {
+                            delegate.setDefault();
+                        }
                     }
                 }
             }

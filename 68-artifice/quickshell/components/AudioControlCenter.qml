@@ -36,21 +36,54 @@ PanelWindow {
     ListModel { id: sourceModel }
     ListModel { id: streamModel }
     
-    // Script Path
-    property string scriptPath: Qt.resolvedUrl("../scripts/audio_manager.py").toString().replace("file://", "")
+    // Script Paths
+    property string managerPath: Qt.resolvedUrl("../scripts/audio_manager.py").toString().replace("file://", "")
+    property string settingsPath: Qt.resolvedUrl("../scripts/audio_settings.py").toString().replace("file://", "")
+    
+    property var hiddenDevices: []
+    property bool showHiddenOutputs: false
+    property bool showHiddenInputs: false
+    property bool showHiddenMixer: false
+    
+    Process {
+        id: settingsProcess
+        function load() {
+            command = ["python3", settingsPath];
+            running = true;
+        }
+        function hide(name) {
+            command = ["python3", settingsPath, "hide", name];
+            running = true;
+        }
+        function unhide(name) {
+            command = ["python3", settingsPath, "unhide", name];
+            running = true;
+        }
+        
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    var s = JSON.parse(data);
+                    audioControlCenter.hiddenDevices = s.hidden || [];
+                } catch(e) {}
+            }
+        }
+    }
+    
+    Component.onCompleted: settingsProcess.load()
     
     Process {
         id: audioMonitor
-        command: ["python3", scriptPath, "loop"]
+        command: ["python3", managerPath, "loop"]
         running: true
         
         stdout: SplitParser {
             onRead: data => {
                 try {
                     var state = JSON.parse(data);
-                    updateModel(sinkModel, state.sinks);
-                    updateModel(sourceModel, state.sources);
-                    updateModel(streamModel, state.streams);
+                    updateModel(sinkModel, state.sinks, audioControlCenter.showHiddenOutputs);
+                    updateModel(sourceModel, state.sources, audioControlCenter.showHiddenInputs);
+                    updateModel(streamModel, state.streams, audioControlCenter.showHiddenMixer);
                 } catch(e) {
                     console.log("Audio parse error: " + e);
                 }
@@ -62,39 +95,72 @@ PanelWindow {
         id: audioControl
     }
     
-    function updateModel(model, newData) {
-        // Create a map of current ID -> index
-        var currentMap = {};
-        for (var i = 0; i < model.count; i++) {
-            currentMap[model.get(i).id] = i;
-        }
+    function updateModel(model, newData, showHidden) {
+        if (!newData) return;
         
-        // Process new data
+        // 1. Sort: Default device at the top
+        newData.sort((a, b) => {
+            var aDef = a.isDefault || false;
+            var bDef = b.isDefault || false;
+            if (aDef && !bDef) return -1;
+            if (!aDef && bDef) return 1;
+            return 0;
+        });
+        
+        // 2. Filter: Skip hidden unless showHidden is true
+        var filteredData = [];
+        var processedIds = {};
         for (var i = 0; i < newData.length; i++) {
             var item = newData[i];
-            var id = item.id;
+            var isHidden = audioControlCenter.hiddenDevices.indexOf(item.raw_name || item.name) !== -1;
+            item.isHidden = isHidden; // Add flag for delegate styling
             
-            if (currentMap.hasOwnProperty(id)) {
-                // Update existing
-                var idx = currentMap[id];
-                model.set(idx, item);
-                delete currentMap[id]; // Mark as visited
-            } else {
-                // Add new
-                model.append(item);
+            if (!isHidden || showHidden) {
+                filteredData.push(item);
+                processedIds[item.id] = true;
             }
         }
         
-        // Remove items that were not visited (no longer in new data)
-        // We iterate backwards to avoid index shifting issues
-        var toRemove = [];
-        for (var id in currentMap) {
-            toRemove.push(currentMap[id]);
+        // 3. Update Model
+        for (var i = 0; i < filteredData.length; i++) {
+            var item = filteredData[i];
+            var id = item.id;
+            
+            // Find current position of this item
+            var foundIdx = -1;
+            for (var j = i; j < model.count; j++) { // Optimization: start from i
+                if (model.get(j).id === id) {
+                    foundIdx = j;
+                    break;
+                }
+            }
+            // If not found above i, check below i (unlikely but safe)
+            if (foundIdx === -1) {
+                for (var j = 0; j < i; j++) {
+                    if (model.get(j).id === id) {
+                        foundIdx = j;
+                        break;
+                    }
+                }
+            }
+            
+            if (foundIdx !== -1) {
+                model.set(foundIdx, item);
+                if (foundIdx !== i) {
+                    model.move(foundIdx, i, 1);
+                }
+            } else {
+                model.insert(i, item);
+            }
         }
-        toRemove.sort((a,b) => b-a); // Sort descending
         
-        for (var i = 0; i < toRemove.length; i++) {
-            model.remove(toRemove[i]);
+        // 4. Remove items that aren't in filteredData
+        // Go backwards to avoid index shift issues
+        for (var i = model.count - 1; i >= 0; i--) {
+            var itemId = model.get(i).id;
+            if (!processedIds.hasOwnProperty(itemId)) {
+                model.remove(i);
+            }
         }
     }
     
@@ -126,6 +192,14 @@ PanelWindow {
     function setDefaultSource(name) {
         audioControl.command = ["pactl", "set-default-source", name];
         audioControl.running = true;
+    }
+    
+    function hideDevice(name) {
+        settingsProcess.hide(name);
+    }
+    
+    function unhideDevice(name) {
+        settingsProcess.unhide(name);
     }
     
     function showMoveMenu(streamId, currentSinkId, globalX, globalY) {
@@ -219,6 +293,11 @@ PanelWindow {
                     visible: sinkModel.count > 0
                     expanded: true
                     limitHeight: false
+                    showHidden: audioControlCenter.showHiddenOutputs
+                    onToggleShowHidden: audioControlCenter.showHiddenOutputs = !audioControlCenter.showHiddenOutputs
+                    onItemHideRequested: (name) => audioControlCenter.hideDevice(name)
+                    onItemUnhideRequested: (name) => audioControlCenter.unhideDevice(name)
+                    
                     onItemVolumeSet: (id, vol) => audioControlCenter.setSinkVolume(id, vol)
                     onItemMuteToggled: (id) => audioControlCenter.toggleSinkMute(id)
                     onItemSetDefault: (name) => audioControlCenter.setDefaultSink(name)
@@ -233,11 +312,15 @@ PanelWindow {
                     visible: sourceModel.count > 0
                     expanded: false
                     limitHeight: false
+                    showHidden: audioControlCenter.showHiddenInputs
+                    onToggleShowHidden: audioControlCenter.showHiddenInputs = !audioControlCenter.showHiddenInputs
+                    onItemHideRequested: (name) => audioControlCenter.hideDevice(name)
+                    onItemUnhideRequested: (name) => audioControlCenter.unhideDevice(name)
+                    
                     onItemVolumeSet: (id, vol) => audioControlCenter.setSourceVolume(id, vol)
                     onItemSetDefault: (name) => audioControlCenter.setDefaultSource(name)
                     onRequestTooltip: (text, x, y) => audioControlCenter.showTooltip(text, x, y)
                     onHideTooltip: audioControlCenter.hideTooltip()
-                    // Input mute usually not exposed in basic UI, but can be added if needed
                 }
                 
                 // Mixer Section
@@ -247,6 +330,11 @@ PanelWindow {
                     visible: streamModel.count > 0
                     expanded: true
                     limitHeight: false
+                    showHidden: audioControlCenter.showHiddenMixer
+                    onToggleShowHidden: audioControlCenter.showHiddenMixer = !audioControlCenter.showHiddenMixer
+                    onItemHideRequested: (name) => audioControlCenter.hideDevice(name)
+                    onItemUnhideRequested: (name) => audioControlCenter.unhideDevice(name)
+                    
                     onItemVolumeSet: (id, vol) => audioControlCenter.setStreamVolume(id, vol)
                     onItemMoveStream: (id, sinkId, mouseX, mouseY) => audioControlCenter.showMoveMenu(id, sinkId, mouseX, mouseY)
                     onRequestTooltip: (text, x, y) => audioControlCenter.showTooltip(text, x, y)

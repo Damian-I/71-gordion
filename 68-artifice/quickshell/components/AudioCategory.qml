@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import ".." as Root
 
@@ -13,10 +14,14 @@ Column {
     property var model: null
     property bool expanded: true
     property bool limitHeight: true
+    property bool showHidden: false
+    signal toggleShowHidden()
     
     signal itemVolumeSet(int id, int vol)
     signal itemMuteToggled(int id)
     signal itemSetDefault(string name)
+    signal itemHideRequested(string name)
+    signal itemUnhideRequested(string name)
     signal itemMoveStream(int id, int currentSinkId, int mouseX, int mouseY)
     signal requestTooltip(string text, int x, int y)
     signal hideTooltip()
@@ -27,31 +32,67 @@ Column {
         height: 30
         color: "transparent"
         
-        Row {
+        RowLayout {
             anchors.fill: parent
             spacing: theme.spacingSmall
             
-            Text {
-                text: category.title
-                color: theme.textSecondary
-                font.bold: true
-                font.pixelSize: theme.fontSizeMedium
-                anchors.verticalCenter: parent.verticalCenter
+            // Expand Toggle (Text + Icon)
+            RowLayout {
+                spacing: theme.spacingSmall
+                Layout.fillHeight: true
+                
+                Text {
+                    text: category.title
+                    color: theme.textSecondary
+                    font.bold: true
+                    font.pixelSize: theme.fontSizeMedium
+                    Layout.alignment: Qt.AlignVCenter
+                }
+                
+                Text {
+                    text: category.expanded ? "󰅀" : "󰅂"
+                    color: theme.textMuted
+                    font.bold: true
+                    font.pixelSize: theme.fontSizeMedium
+                    Layout.alignment: Qt.AlignVCenter
+                }
+                
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: category.expanded = !category.expanded
+                }
             }
             
-            Text {
-                text: category.expanded ? "󰅀" : "󰅂" // Down / Right
-                color: theme.textMuted
-                font.bold: true
-                font.pixelSize: theme.fontSizeMedium
-                anchors.verticalCenter: parent.verticalCenter
+            Item { Layout.fillWidth: true } // Spacer
+            
+            // Show Hidden Toggle
+            Rectangle {
+                width: 24
+                height: 24
+                radius: 4
+                color: mouseAreaHidden.containsMouse ? theme.surfaceVariant : "transparent"
+                Layout.alignment: Qt.AlignVCenter
+                visible: category.expanded
+                
+                Text {
+                    anchors.centerIn: parent
+                    text: category.showHidden ? "󰈈" : "󰈉" // Eye / Eye-off
+                    color: category.showHidden ? theme.primary : theme.textMuted
+                    font.pixelSize: 16
+                }
+                
+                MouseArea {
+                    id: mouseAreaHidden
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: category.toggleShowHidden()
+                    
+                    onEntered: category.requestTooltip(category.showHidden ? "Hide Hidden Devices" : "Show Hidden Devices", 0, 0)
+                    onExited: category.hideTooltip()
+                }
             }
-        }
-        
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: category.expanded = !category.expanded
         }
     }
     
@@ -75,18 +116,14 @@ Column {
             muted: model.mute
             isDefault: model.isDefault !== undefined ? model.isDefault : false
             sinkId: model.sink !== undefined ? model.sink : -1
+            isHidden: model.isHidden !== undefined ? model.isHidden : false
             
             onVolumeSet: (vol) => category.itemVolumeSet(model.id, vol)
             onMuteToggled: category.itemMuteToggled(model.id)
             onSetDefault: category.itemSetDefault(model.raw_name || model.name)
-            // Map coordinates from delegate to category
-            onMoveStream: (mouseX, mouseY) => {
-                 // Map from delegate to category. 
-                 // Since we don't have direct mapping, we rely on the fact that AudioControlCenter handles it.
-                 // Actually, the coordinates passed up from delegate are already global-ish (mapped to mouseAreaAction).
-                 // Wait, I used mapToItem(null, ...) in delegate, so they ARE global (window relative).
-                 category.itemMoveStream(model.id, model.sink, mouseX, mouseY)
-            }
+            onHideRequested: category.itemHideRequested(model.raw_name || model.name)
+            onUnhideRequested: category.itemUnhideRequested(model.raw_name || model.name)
+            onMoveStream: (mouseX, mouseY) => category.itemMoveStream(model.id, model.sink, mouseX, mouseY)
             onRequestTooltip: (text, x, y) => category.requestTooltip(text, x, y)
             onHideTooltip: category.hideTooltip()
         }
