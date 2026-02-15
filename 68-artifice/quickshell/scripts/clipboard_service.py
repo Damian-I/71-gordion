@@ -1,4 +1,5 @@
 import sys
+import shlex
 import json
 import os
 import argparse
@@ -110,8 +111,7 @@ def handle_change():
                 }
                 if isinstance(history, list):
                     history.insert(0, entry)
-                    while len(history) > 100:
-                        history.pop()
+                    # No cap on history length
                     save_history(history)
                 log(f"Saved image via Smart Detection: {detected_file}")
                 print(f"Saved image: {detected_file}")
@@ -136,8 +136,7 @@ def handle_change():
                         }
                         if isinstance(history, list):
                             history.insert(0, entry)
-                            while len(history) > 100:
-                                history.pop()
+                            # No cap on history length
                             save_history(history)
                         log(f"Saved image via Fallback: {image_path} ({os.path.getsize(image_path)} bytes)")
                         print(f"Saved image: {image_path}")
@@ -176,8 +175,7 @@ def handle_change():
             
             if isinstance(history, list):
                 history.insert(0, entry)
-                while len(history) > 100:
-                    history.pop()
+                # No cap on history length
                 save_history(history)
                 
             display_text = text[:30] if isinstance(text, str) and len(text) > 30 else text
@@ -206,9 +204,21 @@ def copy_cmd(args):
         if entry.get("type") == "image":
             path = entry.get("imagePath")
             if isinstance(path, str) and os.path.exists(path):
-                with open(path, 'rb') as f:
-                    subprocess.run(["wl-copy", "--type", "image/png"], input=f.read())
-                print("Copied image")
+                log(f"Copying image from {path} (foreground)")
+                # Use --foreground to hold the clipboard
+                safe_path = shlex.quote(path)
+                cmd = f"wl-copy --foreground --type image/png < {safe_path}"
+                
+                # This will BLOCK until clipboard is lost
+                result = subprocess.run(cmd, shell=True)
+                
+                if result.returncode == 0:
+                    log("wl-copy lost clipboard ownership (normal exit)")
+                else:
+                    log(f"wl-copy failed with code {result.returncode}")
+            else:
+                log(f"Image path missing: {path}")
+                sys.stderr.write("Image path not found\n")
         else:
             text = entry.get("text")
             if isinstance(text, str):
@@ -221,6 +231,16 @@ def clear_cmd():
     history = get_history()
     # Keep only pinned items
     new_history = [item for item in history if item.get("pinned")]
+    
+    # Identify items being removed
+    removed_items = [item for item in history if not item.get("pinned")]
+    for item in removed_items:
+        if item.get("type") == "image":
+            path = item.get("imagePath")
+            if isinstance(path, str) and path.startswith(IMG_DIR) and os.path.exists(path):
+                try: os.remove(path)
+                except: pass
+                
     save_history(new_history)
     print(f"Cleared history (preserved {len(new_history)} pinned items)")
 

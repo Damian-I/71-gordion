@@ -63,23 +63,26 @@ ShellRoot {
     
     // Clipboard functions
     function copyClipboardItem(id) {
+        // Stop any existing copy process (this triggers onRunningChanged -> restart timer)
+        clipboardCopyProcess.running = false;
+        
         clipboardCopyProcess.command = ["python3", clipboardScriptPath, "copy", "--id", String(id)];
         clipboardCopyProcess.running = true;
     }
     
     function deleteClipboardItem(id) {
-        clipboardCopyProcess.command = ["python3", clipboardScriptPath, "delete", "--id", String(id)];
-        clipboardCopyProcess.running = true;
+        clipboardManageProcess.command = ["python3", clipboardScriptPath, "delete", "--id", String(id)];
+        clipboardManageProcess.running = true;
     }
     
     function clearClipboardHistory() {
-        clipboardCopyProcess.command = ["python3", clipboardScriptPath, "clear"];
-        clipboardCopyProcess.running = true;
+        clipboardManageProcess.command = ["python3", clipboardScriptPath, "clear"];
+        clipboardManageProcess.running = true;
     }
 
     function pinClipboardItem(id) {
-        clipboardPinProcess.command = ["python3", clipboardScriptPath, "pin", "--id", String(id)];
-        clipboardPinProcess.running = true;
+        clipboardManageProcess.command = ["python3", clipboardScriptPath, "pin", "--id", String(id)];
+        clipboardManageProcess.running = true;
     }
 
     function dismissActiveNotification(id) {
@@ -150,18 +153,45 @@ ShellRoot {
     
     Process {
         id: clipboardCopyProcess
-        onExited: {
-            clipboardLoadProcess.running = true;
+        stdout: SplitParser { onRead: data => console.log("Clipboard Copy Stdout:", data) }
+        stderr: SplitParser { onRead: data => console.log("Clipboard Copy Error:", data) }
+        
+        onRunningChanged: {
+            if (running) {
+                // Determine we are holding the clipboard
+                clipboardWatcherDelayTimer.stop();
+                clipboardWatchProcess.running = false;
+                console.log("Clipboard Copy started - Pausing watcher");
+            } else {
+                // We lost clipboard ownership
+                console.log("Clipboard Copy finished - Restarting watcher in 500ms");
+                clipboardWatcherDelayTimer.restart();
+            }
         }
     }
     
+    // Process for management actions (delete, clear, pin) that SHOULD trigger a reload
     Process {
-        id: clipboardPinProcess
+        id: clipboardManageProcess
         onExited: {
+            console.log("Clipboard management action finished, reloading...");
             clipboardLoadProcess.running = true;
         }
+        stdout: SplitParser { onRead: data => console.log("Clipboard Manage Stdout:", data) }
+        stderr: SplitParser { onRead: data => console.log("Clipboard Manage Error:", data) }
     }
     
+    // Timer to delay watcher restart after copy process exits
+    Timer {
+        id: clipboardWatcherDelayTimer
+        interval: 500
+        repeat: false
+        onTriggered: {
+            console.log("Restarting clipboard watcher...");
+            clipboardWatchProcess.running = true;
+        }
+    }
+
     Process {
         id: clipboardWatchProcess
         command: ["wl-paste", "--watch", "python3", clipboardScriptPath, "handle-change"]
