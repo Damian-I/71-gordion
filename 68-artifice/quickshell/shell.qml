@@ -286,6 +286,7 @@ ShellRoot {
             color: "transparent"
             
             Bar {
+                activeScreen: modelData
                 notificationCount: unreadCount
                 dndEnabled: root.dndEnabled
                 notifications: root.allNotifications

@@ -13,6 +13,7 @@ Rectangle {
     
     property int volume: 0
     property bool muted: false
+    property var activeScreen
     
     // Periodically check volume (every 2 seconds)
     Timer {
@@ -33,12 +34,14 @@ Rectangle {
                 var parts = data.trim().split(" ");
                 if (parts.length >= 2 && parts[0] === "Volume:") {
                     var vol = parseFloat(parts[1]);
-                    volumeIcon.volume = Math.round(vol * 100);
+                    var newVol = Math.round(vol * 100);
+                    if (volumeIcon.volume !== newVol) {
+                        volumeIcon.volume = newVol;
+                    }
                     
-                    if (data.includes("[MUTED]")) {
-                        volumeIcon.muted = true;
-                    } else {
-                        volumeIcon.muted = false;
+                    var isMuted = data.includes("[MUTED]");
+                    if (volumeIcon.muted !== isMuted) {
+                        volumeIcon.muted = isMuted;
                     }
                 }
             }
@@ -105,5 +108,11 @@ Rectangle {
             }
             volumeControl.running = true;
         }
+    }
+    
+    VolumeOSD {
+        volume: volumeIcon.volume
+        muted: volumeIcon.muted
+        screen: volumeIcon.activeScreen
     }
 }

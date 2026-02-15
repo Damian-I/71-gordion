@@ -13,6 +13,7 @@ Rectangle {
     property bool dndEnabled: false
     property var notifications: []
     property var clipboardItems: []
+    property var activeScreen
     signal notificationBellClicked()
     signal dndToggled()
     signal toggleRead(int id)
@@ -82,7 +83,9 @@ Rectangle {
             }
         }
         
-        VolumeIcon {}
+        VolumeIcon {
+            activeScreen: root.activeScreen
+        }
         
         UpdateIcon {
             id: updateIcon
