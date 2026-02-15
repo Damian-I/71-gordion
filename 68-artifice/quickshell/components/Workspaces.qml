@@ -23,6 +23,8 @@ Row {
             
             visible: {
                 if (!Hyprland.focusedWorkspace) return false;
+                // If windows is undefined, assume it should be visible (prevents hiding quirks)
+                if (modelData.windows === undefined) return true;
                 return modelData.windows.length > 0 || modelData.id === Hyprland.focusedWorkspace.id;
             }
             
