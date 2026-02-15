@@ -302,14 +302,24 @@ PanelWindow {
                             width: 32
                             height: 32
                             radius: 16
-                            color: pinMouseArea.containsMouse ? theme.surface : "transparent"
-                            visible: itemHover.hovered || modelData.pinned
+                            color: pinMouseArea.containsMouse ? (theme ? theme.surface : "white") : "transparent"
+                            // Use safe boolean coercion
+                            property bool isPinned: modelData && modelData.pinned === true
+                            visible: itemHover.hovered || isPinned
                             
+                            // Safe color resolution
+                            property color pinIconColor: {
+                                if (parent.isPinned) {
+                                    return (theme && theme.primary) ? theme.primary : "blue"
+                                }
+                                return (theme && theme.textMuted) ? theme.textMuted : "gray"
+                            }
+
                             Text {
                                 anchors.centerIn: parent
-                                text: modelData.pinned ? "󰐃" : "󰐄"
+                                text: parent.isPinned ? "󰐃" : "󰐄"
                                 font.pixelSize: 16
-                                color: modelData.pinned ? theme.primary : theme.textMuted
+                                color: parent.pinIconColor
                             }
                             
                             MouseArea {
@@ -325,14 +335,23 @@ PanelWindow {
                             width: 32
                             height: 32
                             radius: 16
-                            color: deleteMouseArea.containsMouse ? theme.error : "transparent"
-                            visible: itemHover.hovered && !modelData.pinned
+                            color: deleteMouseArea.containsMouse ? (theme ? theme.error : "red") : "transparent"
+                            // Check pinned status safely
+                            visible: itemHover.hovered && !(modelData && modelData.pinned === true)
+                            
+                            // Safe color resolution
+                            property color deleteIconColor: {
+                                if (deleteMouseArea.containsMouse) {
+                                    return (theme && theme.onError) ? theme.onError : "white"
+                                }
+                                return (theme && theme.textMuted) ? theme.textMuted : "gray"
+                            }
                             
                             Text {
                                 anchors.centerIn: parent
                                 text: "󰅖"
                                 font.pixelSize: 16
-                                color: deleteMouseArea.containsMouse ? theme.onError : theme.textMuted
+                                color: parent.deleteIconColor
                             }
                             
                             MouseArea {
