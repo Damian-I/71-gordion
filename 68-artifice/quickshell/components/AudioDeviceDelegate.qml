@@ -29,7 +29,9 @@ Rectangle {
     signal volumeSet(int vol)
     signal muteToggled()
     signal setDefault()
-    signal moveStream() // Request to move to next sink
+    signal moveStream(int mouseX, int mouseY) // Request to move to next sink
+    signal requestTooltip(string text, int x, int y)
+    signal hideTooltip()
     
     // Highlight default device
     border.color: delegate.isDefault ? theme.primary : "transparent"
@@ -161,8 +163,8 @@ Rectangle {
             
             Text {
                 anchors.centerIn: parent
-                // Icon: 'Check' for set default (sinks/sources), 'Exchange' for move stream (sinkId >= 0)
-                text: delegate.sinkId >= 0 ? "󰜉" : "󰄲" 
+                // Icon: 'Check' for set default, 'Swap' for move stream
+                text: delegate.sinkId >= 0 ? "󰇙" : "󰄲" 
                 color: theme.textSecondary
                 font.pixelSize: 18
             }
@@ -172,31 +174,24 @@ Rectangle {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (delegate.sinkId >= 0) {
-                        delegate.moveStream();
-                    } else {
-                        delegate.setDefault();
-                    }
+                
+                onEntered: {
+                    var tooltipText = delegate.sinkId >= 0 ? "Switch Output" : "Set Default";
+                    // Map local coordinates to global/parent.
+                    // We'll pass the center of the button relative to the delegate to make mapping easier upstream,
+                    // or just use mapToItem(null, ...) again.
+                    var globalPos = mouseAreaAction.mapToItem(null, mouseAreaAction.width/2, 0);
+                    delegate.requestTooltip(tooltipText, globalPos.x, globalPos.y);
                 }
                 
-                // Tooltip
-                Rectangle {
-                    visible: parent.containsMouse
-                    color: theme.text
-                    width: actionTooltip.width + 10
-                    height: 20
-                    radius: 4
-                    anchors.bottom: parent.top
-                    anchors.bottomMargin: 5
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    
-                    Text {
-                        id: actionTooltip
-                        anchors.centerIn: parent
-                        text: delegate.sinkId >= 0 ? "Switch Output" : "Set Default"
-                        color: theme.background
-                        font.pixelSize: 10
+                onExited: delegate.hideTooltip()
+                
+                onClicked: (mouse) => {
+                    delegate.hideTooltip(); // Hide on click
+                    if (delegate.sinkId >= 0) {
+                        delegate.moveStream(mouseAreaAction.mapToItem(null, mouse.x, mouse.y).x, mouseAreaAction.mapToItem(null, mouse.x, mouse.y).y);
+                    } else {
+                        delegate.setDefault();
                     }
                 }
             }

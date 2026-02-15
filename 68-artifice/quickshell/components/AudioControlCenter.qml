@@ -128,24 +128,27 @@ PanelWindow {
         audioControl.running = true;
     }
     
-    function moveStreamToNextSink(streamId, currentSinkId) {
-        // Find current sink index in our model
-        var currentIdx = -1;
-        var sinkIds = [];
+    function showMoveMenu(streamId, currentSinkId, globalX, globalY) {
+        // Map global coordinates to centerRect local coordinates
+        var localPos = centerRect.mapFromItem(null, globalX, globalY);
         
-        for (var i = 0; i < sinkModel.count; i++) {
-            var sId = sinkModel.get(i).id;
-            sinkIds.push(sId);
-            if (sId == currentSinkId) currentIdx = i;
-        }
+        // Align right side of menu with click x, or center? 
+        // Let's try to keep it under the mouse.
+        // Menu width is 250.
         
-        if (sinkIds.length < 2) return; // Nowhere to move
+        var targetX = localPos.x - 200; // Shift left so mouse is near right edge of menu
+        var targetY = localPos.y + 10;  // Slightly below cursor
         
-        // Next sink (wrap around)
-        var nextIdx = (currentIdx + 1) % sinkIds.length;
-        var nextSinkId = sinkIds[nextIdx];
+        streamMoveMenu.x = Math.min(Math.max(0, targetX), centerRect.width - 250);
+        streamMoveMenu.y = Math.min(Math.max(0, targetY), centerRect.height - streamMoveMenu.height);
         
-        audioControl.command = ["pactl", "move-sink-input", streamId, nextSinkId];
+        streamMoveMenu.targetStreamId = streamId;
+        streamMoveMenu.currentSinkId = currentSinkId;
+        streamMoveMenu.visible = true;
+    }
+    
+    function moveStreamToSink(streamId, sinkId) {
+        audioControl.command = ["pactl", "move-sink-input", streamId, sinkId];
         audioControl.running = true;
     }
 
@@ -163,6 +166,25 @@ PanelWindow {
         radius: theme.radiusLarge
         border.color: theme.border
         border.width: theme.borderWidth
+        
+        // Menu Overlay
+        StreamMoveMenu {
+            id: streamMoveMenu
+            visible: false
+            model: sinkModel
+            onSinkSelected: (streamId, sinkId) => audioControlCenter.moveStreamToSink(streamId, sinkId)
+            onCloseRequested: visible = false
+            
+            // Close when clicking outside (handled by a MouseArea below it or global)
+        }
+        
+        // Click blocker for menu
+        MouseArea {
+            anchors.fill: parent
+            visible: streamMoveMenu.visible
+            z: 99
+            onClicked: streamMoveMenu.visible = false
+        }
         
         Column {
             anchors.fill: parent
@@ -188,6 +210,8 @@ PanelWindow {
                 onItemVolumeSet: (id, vol) => audioControlCenter.setSinkVolume(id, vol)
                 onItemMuteToggled: (id) => audioControlCenter.toggleSinkMute(id)
                 onItemSetDefault: (name) => audioControlCenter.setDefaultSink(name)
+                onRequestTooltip: (text, x, y) => audioControlCenter.showTooltip(text, x, y)
+                onHideTooltip: audioControlCenter.hideTooltip()
             }
             
             // Input Section
@@ -198,6 +222,8 @@ PanelWindow {
                 expanded: false
                 onItemVolumeSet: (id, vol) => audioControlCenter.setSourceVolume(id, vol)
                 onItemSetDefault: (name) => audioControlCenter.setDefaultSource(name)
+                onRequestTooltip: (text, x, y) => audioControlCenter.showTooltip(text, x, y)
+                onHideTooltip: audioControlCenter.hideTooltip()
                 // Input mute usually not exposed in basic UI, but can be added if needed
             }
             
@@ -208,8 +234,60 @@ PanelWindow {
                 visible: streamModel.count > 0
                 expanded: true
                 onItemVolumeSet: (id, vol) => audioControlCenter.setStreamVolume(id, vol)
-                onItemMoveStream: (id, sinkId) => audioControlCenter.moveStreamToNextSink(id, sinkId)
+                onItemMoveStream: (id, sinkId, mouseX, mouseY) => audioControlCenter.showMoveMenu(id, sinkId, mouseX, mouseY)
+                onRequestTooltip: (text, x, y) => audioControlCenter.showTooltip(text, x, y)
+                onHideTooltip: audioControlCenter.hideTooltip()
             }
         }
+        
+        // Shared Tooltip
+        Rectangle {
+            id: sharedTooltip
+            visible: false
+            color: theme.text
+            height: 24
+            width: tooltipText.contentWidth + 16
+            radius: 4
+            z: 200 // Above everything
+            
+            property int targetX: 0
+            property int targetY: 0
+            
+            Text {
+                id: tooltipText
+                anchors.centerIn: parent
+                color: theme.background
+                font.pixelSize: 12
+            }
+        }
+    }
+    
+    function showTooltip(text, globalX, globalY) {
+        tooltipText.text = text;
+        
+        // Map global coordinates to local
+        var localPos = centerRect.mapFromItem(null, globalX, globalY);
+        
+        // Position centering horizontally on target
+        var tx = localPos.x - sharedTooltip.width / 2;
+        
+        // Position above by default
+        var ty = localPos.y - sharedTooltip.height - 8;
+        
+        // Smart flip: if not enough space on top, flip to bottom
+        if (ty < 0) {
+            ty = localPos.y + 20; // 20px gap/height of item approx
+        }
+        
+        // Constrain horizontally
+        tx = Math.max(theme.spacingSmall, Math.min(tx, centerRect.width - sharedTooltip.width - theme.spacingSmall));
+        
+        sharedTooltip.x = tx;
+        sharedTooltip.y = ty;
+        sharedTooltip.visible = true;
+    }
+    
+    function hideTooltip() {
+        sharedTooltip.visible = false;
     }
 }

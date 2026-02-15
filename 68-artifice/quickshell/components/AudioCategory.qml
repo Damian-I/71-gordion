@@ -16,7 +16,9 @@ Column {
     signal itemVolumeSet(int id, int vol)
     signal itemMuteToggled(int id)
     signal itemSetDefault(string name)
-    signal itemMoveStream(int id, int currentSinkId)
+    signal itemMoveStream(int id, int currentSinkId, int mouseX, int mouseY)
+    signal requestTooltip(string text, int x, int y)
+    signal hideTooltip()
     
     // Header
     Rectangle {
@@ -37,7 +39,7 @@ Column {
             }
             
             Text {
-                text: category.expanded ? "v" : ">"
+                text: category.expanded ? "󰅀" : "󰅂" // Down / Right
                 color: theme.textMuted
                 font.bold: true
                 font.pixelSize: theme.fontSizeMedium
@@ -76,7 +78,16 @@ Column {
             onVolumeSet: (vol) => category.itemVolumeSet(model.id, vol)
             onMuteToggled: category.itemMuteToggled(model.id)
             onSetDefault: category.itemSetDefault(model.raw_name || model.name)
-            onMoveStream: category.itemMoveStream(model.id, model.sink)
+            // Map coordinates from delegate to category
+            onMoveStream: (mouseX, mouseY) => {
+                 // Map from delegate to category. 
+                 // Since we don't have direct mapping, we rely on the fact that AudioControlCenter handles it.
+                 // Actually, the coordinates passed up from delegate are already global-ish (mapped to mouseAreaAction).
+                 // Wait, I used mapToItem(null, ...) in delegate, so they ARE global (window relative).
+                 category.itemMoveStream(model.id, model.sink, mouseX, mouseY)
+            }
+            onRequestTooltip: (text, x, y) => category.requestTooltip(text, x, y)
+            onHideTooltip: category.hideTooltip()
         }
         
         // ScrollBar (Basic visual indicator)
