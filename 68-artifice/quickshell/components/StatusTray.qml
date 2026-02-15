@@ -10,7 +10,7 @@ Rectangle {
     
     // Width depends on content
     width: contentRow.width
-    height: theme.barHeight * 0.8
+    height: theme.barItemHeight
     color: "transparent" // container is transparent
     
     property bool expanded: false
@@ -29,8 +29,8 @@ Rectangle {
                 model: SystemTray.items
                 
                 delegate: Rectangle {
-                    width: theme.barHeight * 0.8
-                    height: theme.barHeight * 0.8
+                    width: theme.systemTrayItemSize
+                    height: theme.barItemHeight
                     radius: theme.radiusSmall
                     color: itemMouseArea.containsMouse ? theme.hover : "transparent"
                     
@@ -72,8 +72,8 @@ Rectangle {
         
         // Toggle Button
         Rectangle {
-            width: theme.barHeight
-            height: theme.barHeight * 0.8
+            width: theme.barItemWidth
+            height: theme.barItemHeight
             color: toggleMouseArea.containsMouse ? theme.hover : "transparent"
             radius: theme.radiusSmall
             

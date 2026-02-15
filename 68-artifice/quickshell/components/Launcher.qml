@@ -69,7 +69,7 @@ PanelWindow {
         
         Column {
             anchors.fill: parent
-            anchors.margins: theme.spacingLarge + 5
+            anchors.margins: theme.launcherPadding
             spacing: theme.spacingLarge
             
             Rectangle {

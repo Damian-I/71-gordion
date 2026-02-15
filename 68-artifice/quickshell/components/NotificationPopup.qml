@@ -21,8 +21,8 @@ PanelWindow {
         right: true
     }
     
-    implicitWidth: theme.notificationWidth + 20
-    implicitHeight: Math.max(20, Math.min(notifications.count * (theme.notificationHeight + theme.spacingMedium) + 20, 800))
+    implicitWidth: theme.notificationPopupWidth
+    implicitHeight: Math.max(20, Math.min(notifications.count * (theme.notificationHeight + theme.spacingMedium) + 20, theme.notificationPopupMaxHeight))
     
     property bool stackHovered: stackHoverArea.containsMouse
     

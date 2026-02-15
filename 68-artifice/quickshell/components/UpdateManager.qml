@@ -75,10 +75,10 @@ PanelWindow {
         y: theme.spacingSmall
         
         // Match size with other popups
-        width: 500
-        height: 600
+        width: theme.popupWidth
+        height: theme.popupHeight
         
-        color: Qt.rgba(theme.background.r, theme.background.g, theme.background.b, 0.95)
+        color: theme.popupBackground
         radius: theme.radiusLarge
         border.color: theme.border
         border.width: theme.borderWidth

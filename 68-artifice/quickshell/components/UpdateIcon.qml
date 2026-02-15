@@ -6,8 +6,8 @@ Rectangle {
     Root.Theme { id: theme }
     
     id: updateIcon
-    width: theme.barHeight
-    height: theme.barHeight * 0.8
+    width: theme.barItemWidth
+    height: theme.barItemHeight
     color: mouseArea.containsMouse ? theme.hover : "transparent"
     radius: theme.radiusSmall
     
@@ -61,14 +61,14 @@ Rectangle {
     // Count Badge
     Rectangle {
         visible: hasUpdates
-        width: theme.unreadDotSize + 4
-        height: theme.unreadDotSize + 4
+        width: theme.badgeSize
+        height: theme.badgeSize
         radius: height / 2
         color: theme.error
         anchors.top: parent.top
-        anchors.topMargin: 2
+        anchors.topMargin: theme.badgeMargin
         anchors.right: parent.right
-        anchors.rightMargin: 2
+        anchors.rightMargin: theme.badgeMargin
         
         Text {
             anchors.centerIn: parent

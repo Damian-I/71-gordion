@@ -50,7 +50,7 @@ Rectangle {
         
         WindowTitle {
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, 400) // Limit max width
+            width: Math.min(implicitWidth, theme.windowTitleMaxWidth) // Limit max width
         }
     }
     

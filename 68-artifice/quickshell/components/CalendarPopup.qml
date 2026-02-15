@@ -38,7 +38,7 @@ PanelWindow {
         width: theme.calendarWidth
         height: theme.calendarHeight
         
-        color: Qt.rgba(theme.background.r, theme.background.g, theme.background.b, 0.95)
+        color: theme.popupBackground
         radius: theme.radiusLarge
         border.color: theme.border
         border.width: theme.borderWidth

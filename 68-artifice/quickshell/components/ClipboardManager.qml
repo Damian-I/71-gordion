@@ -44,10 +44,10 @@ PanelWindow {
         anchors.rightMargin: theme.spacingSmall
         y: theme.spacingSmall
         
-        width: 500 // Wider interface
-        height: 600 // Taller interface
+        width: theme.popupWidth // Wider interface
+        height: theme.popupHeight // Taller interface
         
-        color: Qt.rgba(theme.background.r, theme.background.g, theme.background.b, 0.95) // Slight transparency
+        color: theme.popupBackground // Slight transparency
         radius: theme.radiusLarge
         border.color: theme.border
         border.width: theme.borderWidth

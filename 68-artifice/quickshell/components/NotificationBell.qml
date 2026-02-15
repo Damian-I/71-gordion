@@ -5,8 +5,8 @@ Rectangle {
     Root.Theme { id: theme }
     
     id: bell
-    width: theme.barHeight
-    height: theme.barHeight * 0.8
+    width: theme.barItemWidth
+    height: theme.barItemHeight
     color: mouseArea.containsMouse ? theme.hover : "transparent"
     radius: theme.radiusSmall
     

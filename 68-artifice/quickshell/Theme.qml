@@ -72,4 +72,23 @@ QtObject {
     
     readonly property color overlayColor: "#80000000"
     readonly property int animationDuration: 150
+    
+    // Refactored Properties
+    readonly property int popupWidth: 500
+    readonly property int popupHeight: 600
+    readonly property real popupOpacity: 0.95
+    readonly property color popupBackground: Qt.rgba(background.r, background.g, background.b, popupOpacity)
+    
+    readonly property int barItemWidth: 30
+    readonly property int barItemHeight: 24 // 30 * 0.8
+    readonly property int systemTrayItemSize: 24
+    
+    readonly property int badgeSize: 14 // unreadDotSize + 4
+    readonly property int badgeMargin: 2
+    
+    readonly property int launcherPadding: 20 // spacingLarge + 5
+    readonly property int windowTitleMaxWidth: 400
+    
+    readonly property int notificationPopupWidth: 400 // notificationWidth + 20
+    readonly property int notificationPopupMaxHeight: 800
 }
