@@ -37,12 +37,6 @@ PanelWindow {
         onPressed: clipboardManager.visible = false
     }
     
-    Keys.onPressed: event => {
-        if (event.key === Qt.Key_Escape) {
-            clipboardManager.visible = false;
-        }
-    }
-    
     Rectangle {
         id: centerRect
         // Align to top right area, next to where the clipboard icon is
@@ -57,6 +51,13 @@ PanelWindow {
         radius: theme.radiusLarge
         border.color: theme.border
         border.width: theme.borderWidth
+        
+        focus: true
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Escape) {
+                clipboardManager.visible = false;
+            }
+        }
         
         // Prevent clicks from closing
         MouseArea {

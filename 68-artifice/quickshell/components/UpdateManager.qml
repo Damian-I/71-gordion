@@ -68,12 +68,6 @@ PanelWindow {
         onPressed: updateManager.visible = false
     }
     
-    Keys.onPressed: event => {
-        if (event.key === Qt.Key_Escape) {
-            updateManager.visible = false;
-        }
-    }
-    
     Rectangle {
         id: centerRect
         anchors.right: parent.right
@@ -87,6 +81,13 @@ PanelWindow {
         radius: theme.radiusLarge
         border.color: theme.border
         border.width: theme.borderWidth
+        
+        focus: true
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Escape) {
+                updateManager.visible = false;
+            }
+        }
         
         // Prevent clicks from closing
         MouseArea {

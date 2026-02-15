@@ -29,12 +29,6 @@ PanelWindow {
         onPressed: calendarPopup.visible = false
     }
     
-    Keys.onPressed: event => {
-        if (event.key === Qt.Key_Escape) {
-            calendarPopup.visible = false;
-        }
-    }
-    
     // Calendar positioned at top center
     Rectangle {
         id: calendarRect
@@ -48,6 +42,13 @@ PanelWindow {
         radius: theme.radiusLarge
         border.color: theme.border
         border.width: theme.borderWidth
+        
+        focus: true
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Escape) {
+                calendarPopup.visible = false;
+            }
+        }
         
         // Prevent clicks from closing
         MouseArea {

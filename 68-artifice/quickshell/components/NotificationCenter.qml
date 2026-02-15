@@ -35,12 +35,6 @@ PanelWindow {
         onPressed: notificationCenter.visible = false
     }
     
-    Keys.onPressed: event => {
-        if (event.key === Qt.Key_Escape) {
-            notificationCenter.visible = false;
-        }
-    }
-    
     property var notifications: []
     property string activeFilter: "All" // "All", "Unread"
     
@@ -58,6 +52,13 @@ PanelWindow {
         radius: theme.radiusLarge
         border.color: theme.border
         border.width: theme.borderWidth
+        
+        focus: true
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Escape) {
+                notificationCenter.visible = false;
+            }
+        }
         
         // Prevent clicks from closing
         MouseArea {
