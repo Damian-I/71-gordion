@@ -22,9 +22,21 @@ def ensure_dirs():
 def load_notifications():
     ensure_dirs()
     try:
+        if not os.path.exists(DATA_FILE):
+             print(json.dumps([]))
+             return
+
         with open(DATA_FILE, 'r') as f:
-            print(f.read())
+            content = f.read().strip()
+            if not content:
+                print(json.dumps([]))
+                return
+            
+            # Verify valid JSON before outputting
+            json.loads(content) 
+            print(content)
     except Exception as e:
+        # Fallback to empty list on any error
         print(json.dumps([]))
 
 def save_notification(args):

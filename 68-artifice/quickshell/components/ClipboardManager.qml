@@ -41,7 +41,7 @@ PanelWindow {
         id: centerRect
         // Align to top right area, next to where the clipboard icon is
         anchors.right: parent.right
-        anchors.rightMargin: theme.spacingLarge
+        anchors.rightMargin: theme.spacingSmall
         y: theme.spacingSmall
         
         width: 500 // Wider interface

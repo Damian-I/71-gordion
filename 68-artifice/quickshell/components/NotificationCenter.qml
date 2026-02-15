@@ -8,8 +8,6 @@ PanelWindow {
 
     id: notificationCenter
     
-
-    
     visible: false
     
     signal toggleRead(int id)
@@ -19,6 +17,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "quickshell-notification-center"
+    WlrLayershell.exclusiveZone: -1
     
     anchors {
         top: true
@@ -29,24 +28,26 @@ PanelWindow {
     
     color: "transparent"
     
-    // Close on click outside or escape
+    // Close on click outside
     MouseArea {
         anchors.fill: parent
         onPressed: notificationCenter.visible = false
+        z: -1
     }
     
     property var notifications: []
-    property string activeFilter: "All" // "All", "Unread"
+    property string activeFilter: "All"
     
     Rectangle {
         id: centerRect
-        // Align to top right area where bell is.
+        // Center on screen for        // Align to top right area where bell is.
         anchors.right: parent.right
-        anchors.rightMargin: theme.spacingLarge
-        y: theme.spacingSmall
+        anchors.rightMargin: theme.spacingSmall
+        y: theme.barHeight + theme.spacingSmall
         
-        width: theme.calendarWidth // Use same width as calendar for consistency
-        height: theme.calendarHeight // Same height
+        // Increased size
+        width: 500
+        height: 600
         
         color: theme.background
         radius: theme.radiusLarge
@@ -63,87 +64,86 @@ PanelWindow {
         // Prevent clicks from closing
         MouseArea {
             anchors.fill: parent
-            onClicked: {}
+            hoverEnabled: true 
+            // no onClicked needed, just blocking propagation
         }
         
         Item {
             anchors.fill: parent
             anchors.margins: theme.spacingLarge
             
-            // Header: Title + Search + Filters
+            // Header
             Column {
                 id: header
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
                 spacing: theme.spacingSmall
+                z: 10
                 
                 Text {
                     text: "Notifications"
                     color: theme.text
-                    font.pixelSize: theme.fontSizeLarge
+                    font.pixelSize: 24
                     font.bold: true
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                 }
                 
-                Rectangle {
+                // Search & Filter Row
+                Row {
                     width: parent.width
-                    height: theme.buttonHeight
-                    color: theme.surface
-                    radius: theme.radiusMedium
+                    spacing: theme.spacingSmall
                     
-                    TextInput {
-                        id: searchInput
-                        anchors.fill: parent
-                        anchors.margins: 5
-                        color: theme.text
-                        font.pixelSize: theme.fontSizeNormal
-                        verticalAlignment: TextInput.AlignVCenter
+                    // Search Box
+                    Rectangle {
+                        height: 36
+                        width: parent.width - unreadFilter.width - theme.spacingSmall
+                        color: theme.surface
+                        radius: 8
                         
-                        property string placeholder: "Search..."
-                        
-                        Text {
-                            text: parent.placeholder
-                            color: theme.textMuted
-                            visible: !parent.text && !parent.activeFocus
-                            anchors.verticalCenter: parent.verticalCenter
+                        TextInput {
+                            id: searchInput
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            color: theme.text
+                            font.pixelSize: theme.fontSizeNormal
+                            verticalAlignment: TextInput.AlignVCenter
+                            clip: true
+                            
+                            property string placeholder: "Search..."
+                            
+                            Text {
+                                text: parent.placeholder
+                                color: theme.textMuted
+                                visible: !parent.text && !parent.activeFocus
+                                anchors.verticalCenter: parent.verticalCenter
+                                leftPadding: 8
+                            }
                         }
                     }
-                }
-                
-                // Filter Buttons
-                Row {
-                    spacing: 5
                     
-                    component FilterButton: Rectangle {
-                        property string label
-                        signal clicked()
-                        
-                        property bool isActive: notificationCenter.activeFilter === label
-                        
-                        width: labelText.contentWidth + 20
-                        height: theme.filterButtonHeight
-                        color: isActive ? theme.primary : theme.surface
-                        radius: theme.radiusSmall
+                    // Unread Only Toggle
+                    Rectangle {
+                        id: unreadFilter
+                        width: 80
+                        height: 36
+                        color: notificationCenter.activeFilter === "Unread" ? theme.primary : theme.surface
+                        radius: 8
                         
                         Text {
-                            id: labelText
                             anchors.centerIn: parent
-                            text: parent.label
-                            color: parent.isActive ? theme.primaryText : theme.text
-                            font.pixelSize: theme.fontSizeSmall
-                            font.bold: parent.isActive
+                            text: "Unread"
+                            color: notificationCenter.activeFilter === "Unread" ? theme.primaryText : theme.text
+                            font.bold: true
                         }
                         
                         MouseArea {
                             anchors.fill: parent
-                            onClicked: parent.clicked()
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: notificationCenter.activeFilter = (notificationCenter.activeFilter === "Unread" ? "All" : "Unread")
                         }
                     }
-                    
-                    FilterButton { label: "All"; onClicked: notificationCenter.activeFilter = "All" }
-                    FilterButton { label: "Unread"; onClicked: notificationCenter.activeFilter = "Unread" }
                 }
             }
             
@@ -157,44 +157,60 @@ PanelWindow {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 clip: true
-                spacing: theme.spacingMedium
-                focus: true
+                spacing: 8
+                
+                // Animations
+                add: Transition {
+                    NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200 }
+                    NumberAnimation { property: "scale"; from: 0.9; to: 1; duration: 200 }
+                }
+                
+                remove: Transition {
+                    NumberAnimation { property: "opacity"; to: 0; duration: 200 }
+                    NumberAnimation { property: "scale"; to: 0.9; duration: 200 }
+                }
+
+                displaced: Transition {
+                    NumberAnimation { property: "y"; duration: 200; easing.type: Easing.OutQuad }
+                }
                 
                 model: {
-                    var all = notificationCenter.notifications;
-                    var filtered = all;
+                    var all = notificationCenter.notifications || [];
+                    var filtered = [];
                     
-                    if (notificationCenter.activeFilter === "Unread") {
-                        filtered = filtered.filter(n => !n.read);
-                    }
-                    
-                    if (searchInput.text !== "") {
-                        var query = searchInput.text.toLowerCase();
-                        filtered = filtered.filter(n => 
-                            (n.summary && n.summary.toLowerCase().includes(query)) ||
-                            (n.body && n.body.toLowerCase().includes(query)) ||
-                            (n.appName && n.appName.toLowerCase().includes(query))
-                        );
+                    // Filter logic
+                    for(var i=0; i<all.length; i++) {
+                        var n = all[i];
+                        var include = true;
+                        
+                        if (notificationCenter.activeFilter === "Unread" && n.read) include = false;
+                        
+                        if (searchInput.text !== "") {
+                            var query = searchInput.text.toLowerCase();
+                            var matches = (n.summary && n.summary.toLowerCase().includes(query)) ||
+                                          (n.body && n.body.toLowerCase().includes(query)) ||
+                                          (n.appName && n.appName.toLowerCase().includes(query));
+                            if (!matches) include = false;
+                        }
+                        
+                        if(include) filtered.push(n);
                     }
                     
                     return filtered;
                 }
                 
-                Keys.onReturnPressed: {
-                    if (currentItem) {
-                        var item = notificationList.model[currentIndex];
-                        if (item) {
-                             notificationCenter.toggleRead(item.id);
-                        }
-                    }
-                }
-                
                 delegate: Rectangle {
                     width: ListView.view.width
-                    height: theme.notificationHeight
-                    color: ListView.isCurrentItem ? theme.surfaceVariant : theme.surface
-                    radius: theme.radiusMedium
-                    opacity: modelData.read ? 0.7 : 1.0
+                    height: contentCol.height + 24 // Dynamic height
+                    color: itemHover.hovered ? theme.surfaceVariant : theme.surface
+                    radius: 12
+                    opacity: (modelData && modelData.read) ? 0.6 : 1.0
+                    
+                    Behavior on color { ColorAnimation { duration: 100 } }
+                    
+                    HoverHandler {
+                        id: itemHover
+                    }
                     
                     MouseArea {
                         id: delegateMouseArea
@@ -202,96 +218,149 @@ PanelWindow {
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         onClicked: (mouse) => {
-                            if (mouse.button === Qt.RightButton) {
-                                notificationCenter.toggleRead(modelData.id);
-                            }
+                           // Toggle read on click
+                           notificationCenter.toggleRead(modelData.id);
                         }
                     }
                     
                     Row {
-                        anchors.fill: parent
-                        anchors.margins: theme.spacingMedium
-                        spacing: theme.spacingMedium
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.margins: 12
+                        spacing: 12
                         
-                        // App Icon
+                        // Icon Area
                         Rectangle {
-                            width: theme.iconSize
-                            height: theme.iconSize
+                            width: 48
+                            height: 48
                             color: theme.surfaceVariant
-                            radius: theme.radiusSmall
+                            radius: 12
+                            anchors.verticalCenter: parent.verticalCenter
                             
+                            // Unread Dot
                             Rectangle {
-                                visible: !modelData.read
-                                width: theme.unreadDotSize
-                                height: theme.unreadDotSize
-                                radius: theme.unreadDotSize / 2
+                                visible: modelData && !modelData.read
+                                width: 10
+                                height: 10
+                                radius: 5
                                 color: theme.accent
                                 anchors.top: parent.top
                                 anchors.right: parent.right
-                                anchors.margins: theme.unreadDotMargin
+                                anchors.margins: -2
                                 z: 1
+                                border.width: 2
+                                border.color: theme.surface
                             }
                             
                             Text {
                                 anchors.centerIn: parent
-                                text: modelData.appName ? modelData.appName.charAt(0).toUpperCase() : "N"
+                                text: (modelData && modelData.appName) ? modelData.appName.charAt(0).toUpperCase() : "N"
                                 color: theme.text
-                                font.pixelSize: theme.iconFontSize
+                                font.pixelSize: 20
                                 font.bold: true
                             }
                         }
                         
+                        // Text Content
                         Column {
-                            width: parent.width - 68
-                            spacing: theme.spacingSmall
+                            id: contentCol
+                            width: parent.width - 60 - 40 // icon + spacing + actions
+                            spacing: 4
                             anchors.verticalCenter: parent.verticalCenter
                             
+                            Row {
+                                spacing: 8
+                                Text {
+                                    text: (modelData && modelData.appName) ? modelData.appName : "System"
+                                    color: theme.textMuted
+                                    font.pixelSize: 11
+                                    font.capitalization: Font.AllUppercase
+                                }
+                                Text {
+                                    text: {
+                                         if (!modelData || !modelData.timestamp) return "";
+                                         var date = new Date(modelData.timestamp);
+                                         var now = new Date();
+                                         var diff = (now - date) / 1000;
+                                         if (diff < 60) return "Just now";
+                                         if (diff < 3600) return Math.floor(diff / 60) + "m ago";
+                                         return date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                                    }
+                                    color: theme.textMuted
+                                    font.pixelSize: 11
+                                }
+                            }
+                            
                             Text {
-                                text: modelData.summary || "Notification"
+                                text: (modelData && modelData.summary) ? modelData.summary : "Notification"
                                 color: theme.text
-                                font.pixelSize: theme.fontSizeMedium
+                                font.pixelSize: 15
                                 font.bold: true
                                 elide: Text.ElideRight
                                 width: parent.width
                             }
                             
                             Text {
-                                text: modelData.body || ""
+                                text: (modelData && modelData.body) ? modelData.body : ""
                                 color: theme.textSecondary
-                                font.pixelSize: theme.fontSizeNormal
+                                font.pixelSize: 13
                                 wrapMode: Text.WordWrap
                                 width: parent.width
-                                maximumLineCount: 2
+                                maximumLineCount: 3
                                 elide: Text.ElideRight
                             }
                         }
                     }
                     
-                    // Hover Copy Button
-                    Rectangle {
-                        id: copyButton
-                        visible: delegateMouseArea.containsMouse
+                    // Action Buttons (Appear on Hover)
+                    Row {
                         anchors.right: parent.right
                         anchors.top: parent.top
-                        anchors.margins: theme.spacingSmall / 2
-                        width: theme.copyButtonSize
-                        height: theme.copyButtonSize
-                        color: theme.surfaceVariant
-                        radius: theme.radiusSmall
-                        border.color: theme.border
-                        z: 10
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: ""
-                            font.pixelSize: 14
+                        anchors.margins: 8
+                        spacing: 4
+                        visible: itemHover.hovered
+                        
+                        // Copy Button
+                        Rectangle {
+                            width: 28
+                            height: 28
+                            radius: 14
+                            color: copyBtnHover.hovered ? theme.surfaceVariant : "transparent"
+                            
+                            Text {
+                                anchors.centerIn: parent
+                                text: ""
+                                font.pixelSize: 12
+                                color: theme.text
+                            }
+                            HoverHandler { id: copyBtnHover }
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: {
+                                    var txt = (modelData.summary || "") + "\n" + (modelData.body || "");
+                                    notificationCenter.copyNotifications(txt);
+                                }
+                            }
                         }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: {
-                                var text = modelData.body || modelData.summary || "";
-                                notificationCenter.copyNotifications(text);
+                        
+                        // Dismiss/Delete (Mark Read) Button
+                        Rectangle {
+                            width: 28
+                            height: 28
+                            radius: 14
+                            color: dismissBtnHover.hovered ? theme.surfaceVariant : "transparent"
+                            
+                            Text {
+                                anchors.centerIn: parent
+                                text: "✕"
+                                font.pixelSize: 12
+                                color: theme.text
+                            }
+                            HoverHandler { id: dismissBtnHover }
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: notificationCenter.toggleRead(modelData.id) 
                             }
                         }
                     }
@@ -300,36 +369,40 @@ PanelWindow {
                 Text {
                     visible: notificationList.count === 0
                     anchors.centerIn: parent
-                    text: "No notifications found"
+                    text: searchInput.text !== "" ? "No matches found" : "No notifications"
                     color: theme.textMuted
-                    font.pixelSize: theme.fontSizeMedium
+                    font.pixelSize: 18
                 }
             }
             
-            // Footer Actions
-            Row {
+            // Footer
+            Rectangle {
                 id: footer
                 anchors.bottom: parent.bottom
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: theme.spacingMedium
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 48
+                color: "transparent"
                 
                 Rectangle {
-                    width: centerRect.width - theme.spacingLarge * 2
-                    height: theme.buttonHeight
-                    color: theme.surface
-                    radius: theme.radiusSmall
+                    anchors.fill: parent
+                    anchors.topMargin: 8
+                    color: clearAllHover.hovered ? theme.surfaceVariant : theme.surface
+                    radius: 12
                     
                     Text {
                         anchors.centerIn: parent
                         text: "Clear All"
+                        font.bold: true
                         color: theme.text
                     }
                     
+                    HoverHandler { id: clearAllHover }
+                    
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: {
-                            notificationCenter.clearAll()
-                        }
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: notificationCenter.clearAll()
                     }
                 }
             }
