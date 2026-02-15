@@ -44,14 +44,12 @@ Rectangle {
         }
     }
     
-    UpdateManager {
-        id: updateManager
-        updates: updateIcon.updateList
-        onUpdateFinished: {
-            console.log("Refreshing updates...");
-            checkUpdates.running = true;
-        }
+    // Expose refresh for external manager
+    function refresh() {
+        checkUpdates.running = true;
     }
+
+    signal clicked(var mouse)
     
     Text {
         anchors.centerIn: parent
@@ -87,12 +85,6 @@ Rectangle {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: (mouse) => {
-            if (mouse.button === Qt.LeftButton) {
-                updateManager.visible = !updateManager.visible;
-            } else if (mouse.button === Qt.RightButton) {
-                checkUpdates.running = true; // Manual refresh
-            }
-        }
+        onClicked: (mouse) => updateIcon.clicked(mouse)
     }
 }

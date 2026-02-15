@@ -18,7 +18,7 @@ PanelWindow {
     signal pinItem(string id)
     signal clearAll()
     
-    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "quickshell-clipboard-manager"
     

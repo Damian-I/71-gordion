@@ -23,6 +23,20 @@ Rectangle {
     signal pinClipboardItem(string id)
     signal clearClipboardHistory()
     
+    function closePopups(except) {
+        if (except !== notificationCenter) notificationCenter.visible = false
+        if (except !== clipboardManager) clipboardManager.visible = false
+        if (except !== updateManager) updateManager.visible = false
+        if (except !== calendarPopup) calendarPopup.visible = false
+    }
+
+    // Dismiss popups on bar click (background)
+    MouseArea {
+        anchors.fill: parent
+        onClicked: closePopups(null)
+        z: -1
+    }
+    
     // Left side
     Row {
         anchors {
@@ -47,7 +61,10 @@ Rectangle {
         
         DateTime {
             id: dateTime
-            onClicked: calendarPopup.visible = !calendarPopup.visible
+            onClicked: {
+                if (!calendarPopup.visible) closePopups(calendarPopup)
+                calendarPopup.visible = !calendarPopup.visible
+            }
         }
     }
     
@@ -65,10 +82,21 @@ Rectangle {
             }
         }
         
-        UpdateIcon {}
+        UpdateIcon {
+            id: updateIcon
+            onClicked: (mouse) => {
+                if (mouse.button === Qt.RightButton) {
+                    updateIcon.refresh()
+                } else {
+                    if (!updateManager.visible) closePopups(updateManager)
+                    updateManager.visible = !updateManager.visible
+                }
+            }
+        }
         
         ClipboardIcon {
             onClicked: {
+                if (!clipboardManager.visible) closePopups(clipboardManager)
                 clipboardManager.visible = !clipboardManager.visible
             }
         }
@@ -77,6 +105,7 @@ Rectangle {
             count: notificationCount
             dndEnabled: root.dndEnabled
             onClicked: {
+                if (!notificationCenter.visible) closePopups(notificationCenter)
                 notificationCenter.visible = !notificationCenter.visible
                 notificationBellClicked()
             }
@@ -108,4 +137,13 @@ Rectangle {
         onCopyNotifications: text => root.copyNotifications(text)
     }
     
+    // Update Manager
+    UpdateManager {
+        id: updateManager
+        updates: updateIcon ? updateIcon.updateList : []
+        onUpdateFinished: {
+            if(updateIcon) updateIcon.refresh()
+        }
+    }
+
 }

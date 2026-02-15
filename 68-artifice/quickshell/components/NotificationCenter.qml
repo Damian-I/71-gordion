@@ -14,10 +14,9 @@ PanelWindow {
     signal clearAll()
     signal copyNotifications(string text)
     
-    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "quickshell-notification-center"
-    WlrLayershell.exclusiveZone: -1
     
     anchors {
         top: true
@@ -43,13 +42,13 @@ PanelWindow {
         // Center on screen for        // Align to top right area where bell is.
         anchors.right: parent.right
         anchors.rightMargin: theme.spacingSmall
-        y: theme.barHeight + theme.spacingSmall
+        y: theme.spacingSmall
         
         // Increased size
         width: 500
         height: 600
         
-        color: theme.background
+        color: Qt.rgba(theme.background.r, theme.background.g, theme.background.b, 0.95)
         radius: theme.radiusLarge
         border.color: theme.border
         border.width: theme.borderWidth

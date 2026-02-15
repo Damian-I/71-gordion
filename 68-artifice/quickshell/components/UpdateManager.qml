@@ -49,7 +49,7 @@ PanelWindow {
         }
     }
     
-    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "quickshell-update-manager"
     
@@ -78,7 +78,7 @@ PanelWindow {
         width: 500
         height: 600
         
-        color: theme.background
+        color: Qt.rgba(theme.background.r, theme.background.g, theme.background.b, 0.95)
         radius: theme.radiusLarge
         border.color: theme.border
         border.width: theme.borderWidth
