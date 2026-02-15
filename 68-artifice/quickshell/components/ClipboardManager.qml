@@ -44,10 +44,10 @@ PanelWindow {
         anchors.rightMargin: theme.spacingLarge
         y: theme.spacingSmall
         
-        width: theme.calendarWidth
-        height: theme.calendarHeight
+        width: 500 // Wider interface
+        height: 600 // Taller interface
         
-        color: theme.background
+        color: Qt.rgba(theme.background.r, theme.background.g, theme.background.b, 0.95) // Slight transparency
         radius: theme.radiusLarge
         border.color: theme.border
         border.width: theme.borderWidth
@@ -75,54 +75,60 @@ PanelWindow {
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
-                spacing: theme.spacingSmall
+                spacing: theme.spacingMedium
                 
                 Text {
                     text: "Clipboard History"
                     color: theme.text
-                    font.pixelSize: theme.fontSizeLarge
+                    font.pixelSize: 24 // Larger title
                     font.bold: true
                     width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
                 }
                 
-                Rectangle {
+                Row {
                     width: parent.width
-                    height: theme.buttonHeight
-                    color: theme.surface
-                    radius: theme.radiusMedium
+                    spacing: theme.spacingMedium
                     
-                    TextInput {
-                        id: searchInput
-                        anchors.fill: parent
-                        anchors.margins: 5
-                        color: theme.text
-                        font.pixelSize: theme.fontSizeNormal
-                        verticalAlignment: TextInput.AlignVCenter
+                    // Search Box
+                    Rectangle {
+                        width: parent.width - (pinnedTab.width + recentTab.width + theme.spacingMedium * 2)
+                        height: theme.buttonHeight
+                        color: theme.surface
+                        radius: theme.radiusMedium
+                        border.color: theme.border
+                        border.width: 1
                         
-                        property string placeholder: "Search..."
-                        
-                        Text {
-                            text: parent.placeholder
-                            color: theme.textMuted
-                            visible: !parent.text && !parent.activeFocus
-                            anchors.verticalCenter: parent.verticalCenter
+                        TextInput {
+                            id: searchInput
+                            anchors.fill: parent
+                            anchors.margins: 10
+                            color: theme.text
+                            font.pixelSize: theme.fontSizeNormal
+                            verticalAlignment: TextInput.AlignVCenter
+                            clip: true
+                            
+                            property string placeholder: "Search..."
+                            
+                            Text {
+                                text: parent.placeholder
+                                color: theme.textMuted
+                                visible: !parent.text && !parent.activeFocus
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
                         }
                     }
-                }
-                
-                // Tabs
-                Row {
-                    spacing: 5
                     
+                    // Tabs
                     component TabButton: Rectangle {
                         property string label
                         property bool isActive: clipboardManager.activeTab === label
                         
-                        width: (header.width - 5) / 2
-                        height: theme.filterButtonHeight
-                        color: isActive ? theme.primary : theme.surface
-                        radius: theme.radiusSmall
+                        width: 80
+                        height: theme.buttonHeight
+                        color: isActive ? theme.primary : "transparent"
+                        radius: theme.radiusMedium
+                        border.color: isActive ? theme.primary : theme.border
+                        border.width: 1
                         
                         Text {
                             anchors.centerIn: parent
@@ -134,12 +140,13 @@ PanelWindow {
                         
                         MouseArea {
                             anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
                             onClicked: clipboardManager.activeTab = parent.label
                         }
                     }
                     
-                    TabButton { label: "Recent" }
-                    TabButton { label: "Pinned" }
+                    TabButton { id: recentTab; label: "Recent" }
+                    TabButton { id: pinnedTab; label: "Pinned" }
                 }
             }
             
@@ -148,12 +155,27 @@ PanelWindow {
                 id: clipboardList
                 anchors.top: header.bottom
                 anchors.bottom: footer.top
-                anchors.topMargin: theme.spacingMedium
-                anchors.bottomMargin: theme.spacingMedium
+                anchors.topMargin: theme.spacingLarge
+                anchors.bottomMargin: theme.spacingLarge
                 anchors.left: parent.left
                 anchors.right: parent.right
                 clip: true
-                spacing: theme.spacingSmall
+                spacing: theme.spacingMedium
+                
+                // Animations
+                add: Transition {
+                    NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200 }
+                    NumberAnimation { property: "scale"; from: 0.9; to: 1; duration: 200 }
+                }
+                
+                remove: Transition {
+                    NumberAnimation { property: "opacity"; to: 0; duration: 200 }
+                    NumberAnimation { property: "scale"; to: 0.9; duration: 200 }
+                }
+                
+                displaced: Transition {
+                    NumberAnimation { property: "y"; duration: 200; easing.type: Easing.OutQuad }
+                }
                 
                 model: {
                     var all = clipboardManager.clipboardItems;
@@ -175,9 +197,17 @@ PanelWindow {
                 
                 delegate: Rectangle {
                     width: ListView.view.width
-                    height: modelData.type === "image" ? 120 : 60
+                    height: modelData.type === "image" ? 160 : Math.min(contentCol.height + theme.spacingMedium * 2, 120)
                     color: delegateMouseArea.containsMouse ? theme.surfaceVariant : theme.surface
                     radius: theme.radiusMedium
+                    border.color: theme.border
+                    border.width: 1
+                    
+                    Behavior on color { ColorAnimation { duration: 100 } }
+                    
+                    HoverHandler {
+                        id: itemHover
+                    }
                     
                     MouseArea {
                         id: delegateMouseArea
@@ -186,20 +216,22 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             clipboardManager.copyItem(modelData.id);
+                            clipboardManager.visible = false;
                         }
                     }
                     
+                    // Main Content
                     Row {
                         anchors.fill: parent
                         anchors.margins: theme.spacingMedium
                         spacing: theme.spacingMedium
                         
-                        // Image thumbnail or text content
+                        // Image Preview or Icon
                         Item {
-                            width: modelData.type === "image" ? 90 : parent.width - 80
+                            width: modelData.type === "image" ? 140 : 40
                             height: parent.height
+                            anchors.verticalCenter: parent.verticalCenter
                             
-                            // Image thumbnail
                             Image {
                                 visible: modelData.type === "image"
                                 anchors.fill: parent
@@ -207,99 +239,107 @@ PanelWindow {
                                 fillMode: Image.PreserveAspectFit
                                 cache: false
                                 smooth: true
+                                mipmap: true
                             }
                             
-                            // Text content
-                            Column {
-                                visible: modelData.type === "text" || !modelData.type
+                            Text {
+                                visible: modelData.type !== "image"
+                                anchors.centerIn: parent
+                                text: "󰅍" // text icon
+                                font.pixelSize: 24
+                                color: theme.primary
+                            }
+                        }
+                        
+                        // Text Content
+                        Column {
+                            id: contentCol
+                            width: parent.width - (modelData.type === "image" ? 140 : 40) - theme.spacingMedium - 80 // reserved for actions
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 4
+                            
+                            Text {
+                                text: {
+                                    if (modelData.type === "image") return "Image Capture";
+                                    return (modelData.text && modelData.text.trim() !== "") ? modelData.text : "(empty)";
+                                }
+                                color: theme.text
+                                font.pixelSize: theme.fontSizeNormal
+                                elide: Text.ElideRight
+                                width: parent.width
+                                maximumLineCount: 4
+                                wrapMode: Text.WordWrap
+                                lineHeight: 1.2
+                            }
+                            
+                            Text {
+                                text: {
+                                    if (!modelData.timestamp) return "";
+                                    var date = new Date(modelData.timestamp);
+                                    // Use relative time if recent, else full date
+                                    var now = new Date();
+                                    var diff = (now - date) / 1000;
+                                    if (diff < 60) return "Just now";
+                                    if (diff < 3600) return Math.floor(diff / 60) + "m ago";
+                                    if (diff < 86400) return Math.floor(diff / 3600) + "h ago";
+                                    return date.toLocaleDateString() + " " + date.toLocaleTimeString();
+                                }
+                                color: theme.textMuted
+                                font.pixelSize: theme.fontSizeSmall
+                            }
+                        }
+                    }
+                    
+                    // Floating Actions (Top Right)
+                    Row {
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 8
+                        spacing: 8
+                        
+                        // Pin Button
+                        Rectangle {
+                            width: 32
+                            height: 32
+                            radius: 16
+                            color: pinMouseArea.containsMouse ? theme.surface : "transparent"
+                            visible: itemHover.hovered || modelData.pinned
+                            
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData.pinned ? "󰐃" : "󰐄"
+                                font.pixelSize: 16
+                                color: modelData.pinned ? theme.primary : theme.textMuted
+                            }
+                            
+                            MouseArea {
+                                id: pinMouseArea
                                 anchors.fill: parent
-                                spacing: theme.spacingSmall
-                                
-                                Text {
-                                    text: (modelData.text && modelData.text.trim() !== "") ? modelData.text : "(empty)"
-                                    color: (modelData.text && modelData.text.trim() !== "") ? theme.text : theme.textMuted
-                                    font.pixelSize: theme.fontSizeNormal
-                                    elide: Text.ElideRight
-                                    width: parent.width
-                                    maximumLineCount: 2
-                                    wrapMode: Text.WordWrap
-                                }
-                                
-                                Text {
-                                    text: {
-                                        if (!modelData.timestamp) return "";
-                                        var date = new Date(modelData.timestamp);
-                                        return date.toLocaleString();
-                                    }
-                                    color: theme.textMuted
-                                    font.pixelSize: theme.fontSizeSmall
-                                }
+                                hoverEnabled: true
+                                onClicked: clipboardManager.pinItem(modelData.id)
                             }
                         }
                         
-                        // Timestamp for images (shown next to thumbnail)
-                        Text {
-                            visible: modelData.type === "image"
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 100
-                            text: {
-                                var date = new Date(modelData.timestamp);
-                                return "Image\n" + date.toLocaleString();
-                            }
-                            color: theme.text
-                            font.pixelSize: theme.fontSizeSmall
-                        }
-                        
-                        // Actions Row
-                        Row {
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: theme.spacingSmall
-                            visible: delegateMouseArea.containsMouse || modelData.pinned
+                        // Delete Button
+                        Rectangle {
+                            width: 32
+                            height: 32
+                            radius: 16
+                            color: deleteMouseArea.containsMouse ? theme.error : "transparent"
+                            visible: itemHover.hovered && !modelData.pinned
                             
-                            // Pin button
-                            Item {
-                                width: 30
-                                height: 30
-                                
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: modelData.pinned ? "󰐃" : "󰐄" // pinned/unpinned icons
-                                    font.pixelSize: 20
-                                    color: pinMouseArea.containsMouse ? theme.primary : (modelData.pinned ? theme.primary : theme.textMuted)
-                                }
-                                
-                                MouseArea {
-                                    id: pinMouseArea
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    onClicked: {
-                                        clipboardManager.pinItem(modelData.id);
-                                    }
-                                }
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󰅖"
+                                font.pixelSize: 16
+                                color: deleteMouseArea.containsMouse ? theme.onError : theme.textMuted
                             }
                             
-                            // Delete button
-                            Item {
-                                width: 30
-                                height: 30
-                                visible: !modelData.pinned
-                                
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "󰅖" // close/delete icon
-                                    font.pixelSize: 20
-                                    color: deleteMouseArea.containsMouse ? theme.error : theme.textMuted
-                                }
-                                
-                                MouseArea {
-                                    id: deleteMouseArea
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    onReleased: {
-                                        console.log("Delete item:", modelData.id);
-                                        clipboardManager.deleteItem(modelData.id);
-                                    }
-                                }
+                            MouseArea {
+                                id: deleteMouseArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                onClicked: clipboardManager.deleteItem(modelData.id)
                             }
                         }
                     }
@@ -308,37 +348,40 @@ PanelWindow {
                 Text {
                     visible: clipboardList.count === 0
                     anchors.centerIn: parent
-                    text: searchInput.text !== "" ? "No matches found" : "No clipboard history"
+                    text: searchInput.text !== "" ? "No matches found" : "Clipboard empty"
                     color: theme.textMuted
-                    font.pixelSize: theme.fontSizeMedium
+                    font.pixelSize: theme.fontSizeLarge
                 }
             }
             
-            // Footer Actions
+            // Footer
             Row {
                 id: footer
                 anchors.bottom: parent.bottom
-                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.right: parent.right
                 spacing: theme.spacingMedium
                 
                 Rectangle {
-                    width: centerRect.width - theme.spacingLarge * 2
+                    width: 120
                     height: theme.buttonHeight
-                    color: theme.surface
-                    radius: theme.radiusSmall
-                    visible: clipboardManager.activeTab === "Recent"
+                    color: clearMouseArea.containsMouse ? theme.error : "transparent"
+                    radius: theme.radiusMedium
+                    border.color: theme.error
+                    border.width: 1
+                    visible: clipboardManager.activeTab === "Recent" && clipboardManager.clipboardItems.length > 0
                     
                     Text {
                         anchors.centerIn: parent
                         text: "Clear All"
-                        color: theme.text
+                        color: clearMouseArea.containsMouse ? theme.onError : theme.error
+                        font.bold: true
                     }
                     
                     MouseArea {
+                        id: clearMouseArea
                         anchors.fill: parent
-                        onClicked: {
-                            clipboardManager.clearAll()
-                        }
+                        hoverEnabled: true
+                        onClicked: clipboardManager.clearAll()
                     }
                 }
             }
