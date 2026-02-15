@@ -12,6 +12,25 @@ PanelWindow {
     
     property var updates: []
     
+    // Internal model to handle selection state
+    ListModel {
+        id: updateModel
+    }
+    
+    onUpdatesChanged: {
+        updateModel.clear();
+        for (var i = 0; i < updates.length; i++) {
+            var item = updates[i];
+            updateModel.append({
+                "name": item.name,
+                "old_ver": item.old_ver,
+                "new_ver": item.new_ver,
+                "repo": item.repo,
+                "selected": false // Default to unselected
+            });
+        }
+    }
+    
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "quickshell-update-manager"
@@ -40,7 +59,7 @@ PanelWindow {
     Rectangle {
         id: centerRect
         anchors.right: parent.right
-        anchors.rightMargin: theme.spacingLarge * 5 // Positioned left of clipboard/tray area
+        anchors.rightMargin: theme.spacingLarge * 5
         y: theme.spacingSmall
         
         width: 400
@@ -57,6 +76,9 @@ PanelWindow {
             onClicked: {}
         }
         
+        // Hack to force binding update
+        property int _selectionKey: 0
+
         Column {
             anchors.fill: parent
             anchors.margins: theme.spacingMedium
@@ -80,7 +102,7 @@ PanelWindow {
                 clip: true
                 spacing: theme.spacingSmall
                 
-                model: updateManager.updates
+                model: updateModel
                 
                 delegate: Rectangle {
                     width: ListView.view.width
@@ -92,12 +114,36 @@ PanelWindow {
                         id: delegateMouseArea
                         anchors.fill: parent
                         hoverEnabled: true
+                        onClicked: {
+                            model.selected = !model.selected
+                            centerRect._selectionKey++
+                        }
                     }
                     
                     Row {
                         anchors.fill: parent
                         anchors.margins: theme.spacingSmall
                         spacing: theme.spacingMedium
+                        
+                        // Checkbox
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 20
+                            height: 20
+                            radius: 4
+                            color: "transparent"
+                            border.color: model.selected ? theme.primary : theme.textMuted
+                            border.width: 1
+                            
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: 12
+                                height: 12
+                                radius: 2
+                                color: theme.primary
+                                visible: model.selected
+                            }
+                        }
                         
                         // Package Icon
                         Text {
@@ -109,17 +155,17 @@ PanelWindow {
                         
                         Column {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 40
+                            width: parent.width - 40 - 20 - theme.spacingMedium
                             
                             Text {
-                                text: modelData.name
+                                text: model.name
                                 color: theme.text
                                 font.pixelSize: theme.fontSizeNormal
                                 font.bold: true
                             }
                             
                             Text {
-                                text: modelData.old_ver + " -> " + modelData.new_ver
+                                text: model.old_ver + " -> " + model.new_ver
                                 color: theme.textMuted
                                 font.pixelSize: theme.fontSizeSmall
                             }
@@ -140,23 +186,48 @@ PanelWindow {
             Rectangle {
                 width: parent.width
                 height: theme.buttonHeight
-                color: updateManager.updates.length > 0 ? theme.primary : theme.surfaceVariant
+                
+                property int selectedCount: {
+                    var _ = centerRect._selectionKey; // Force update
+                    var count = 0;
+                    for(var i = 0; i < updateModel.count; i++) {
+                        if(updateModel.get(i).selected) count++;
+                    }
+                    return count;
+                }
+                
+                color: theme.primary
                 radius: theme.radiusMedium
                 
                 Text {
                     anchors.centerIn: parent
-                    text: "Update All"
-                    color: updateManager.updates.length > 0 ? theme.primaryText : theme.textMuted
+                    text: parent.selectedCount > 0 ? "Update Selected (" + parent.selectedCount + ")" : "Update All"
+                    color: theme.primaryText
                     font.bold: true
                 }
                 
                 MouseArea {
                     anchors.fill: parent
-                    enabled: updateManager.updates.length > 0
-                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    enabled: true
+                    cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        // Future: trigger update in terminal
-                        console.log("Update all clicked")
+                        var packages = [];
+                        var mode = parent.selectedCount > 0 ? "selected" : "all";
+                        
+                        if (mode === "selected") {
+                            for(var i = 0; i < updateModel.count; i++) {
+                                if(updateModel.get(i).selected) {
+                                    packages.push(updateModel.get(i).name);
+                                }
+                            }
+                        } else {
+                            for(var i = 0; i < updateModel.count; i++) {
+                                packages.push(updateModel.get(i).name);
+                            }
+                        }
+                        
+                        console.log("Updating (" + mode + "):", packages.join(", "));
+                        // Todo: trigger update command
                     }
                 }
             }
