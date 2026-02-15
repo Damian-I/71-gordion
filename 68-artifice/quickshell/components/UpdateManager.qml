@@ -71,11 +71,12 @@ PanelWindow {
     Rectangle {
         id: centerRect
         anchors.right: parent.right
-        anchors.rightMargin: theme.spacingLarge * 5
+        anchors.rightMargin: theme.spacingSmall
         y: theme.spacingSmall
         
-        width: 400
-        height: 500
+        // Match size with other popups
+        width: 500
+        height: 600
         
         color: theme.background
         radius: theme.radiusLarge
@@ -92,7 +93,7 @@ PanelWindow {
         // Prevent clicks from closing
         MouseArea {
             anchors.fill: parent
-            onClicked: {}
+            hoverEnabled: true
         }
         
         // Hack to force binding update
@@ -107,7 +108,7 @@ PanelWindow {
             Text {
                 text: "Available Updates (" + updateManager.updates.length + ")"
                 color: theme.text
-                font.pixelSize: theme.fontSizeLarge
+                font.pixelSize: 24
                 font.bold: true
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
@@ -177,14 +178,14 @@ PanelWindow {
                             width: parent.width - 40 - 20 - theme.spacingMedium
                             
                             Text {
-                                text: model.name
+                                text: model.name || ""
                                 color: theme.text
                                 font.pixelSize: theme.fontSizeNormal
                                 font.bold: true
                             }
                             
                             Text {
-                                text: model.old_ver + " -> " + model.new_ver
+                                text: (model.old_ver || "") + " -> " + (model.new_ver || "")
                                 color: theme.textMuted
                                 font.pixelSize: theme.fontSizeSmall
                             }
@@ -197,7 +198,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     text: "System is up to date"
                     color: theme.textMuted
-                    font.pixelSize: theme.fontSizeMedium
+                    font.pixelSize: 18
                 }
             }
             
@@ -216,25 +217,30 @@ PanelWindow {
                     return count;
                 }
                 
-                color: theme.primary
+                property bool hasUpdates: updateModel.count > 0
+                
+                color: hasUpdates ? theme.primary : theme.surfaceVariant
                 radius: theme.radiusMedium
                 
                 Text {
                     anchors.centerIn: parent
-                    text: parent.selectedCount > 0 ? "Update Selected (" + parent.selectedCount + ")" : "Update All"
-                    color: theme.primaryText
+                    text: !parent.hasUpdates ? "No Updates Available" :
+                          (parent.selectedCount > 0 ? "Update Selected (" + parent.selectedCount + ")" : "Update All")
+                    color: parent.hasUpdates ? theme.primaryText : theme.textMuted
                     font.bold: true
                 }
                 
                 MouseArea {
                     anchors.fill: parent
-                    enabled: true
-                    cursorShape: Qt.PointingHandCursor
+                    enabled: parent.hasUpdates
+                    cursorShape: parent.hasUpdates ? Qt.PointingHandCursor : Qt.ArrowCursor
                     onClicked: {
                         var args = ["python3", updateManager.scriptPath, "update"];
                         var mode = parent.selectedCount > 0 ? "selected" : "all";
                         
                         if (mode === "selected") {
+                            // Collect selected items
+                            var selectedItems = [];
                             for(var i = 0; i < updateModel.count; i++) {
                                 if(updateModel.get(i).selected) {
                                     args.push(updateModel.get(i).name);
