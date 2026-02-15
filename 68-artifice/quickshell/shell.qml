@@ -251,7 +251,8 @@ ShellRoot {
             }
 
             WlrLayershell.exclusiveZone: theme.barHeight
-            height: theme.barHeight
+            WlrLayershell.layer: WlrLayer.Top
+            implicitHeight: theme.barHeight
             color: "transparent"
             
             Bar {
