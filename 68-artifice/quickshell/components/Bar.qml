@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Hyprland
 import ".." as Root
 
 Rectangle {
@@ -32,6 +33,11 @@ Rectangle {
         spacing: theme.spacingMedium
         
         Workspaces {}
+        
+        WindowTitle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, 400) // Limit max width
+        }
     }
     
     // Center
@@ -99,4 +105,5 @@ Rectangle {
         onClearAll: root.clearAll()
         onCopyNotifications: text => root.copyNotifications(text)
     }
+    
 }
