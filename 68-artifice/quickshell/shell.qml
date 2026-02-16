@@ -19,6 +19,19 @@ ShellRoot {
 
     property string scriptPath: Qt.resolvedUrl("scripts/notification_manager.py").toString().replace("file://", "")
     property string clipboardScriptPath: Qt.resolvedUrl("scripts/clipboard_service.py").toString().replace("file://", "")
+    property string currentWallpaper: ""
+
+    Process {
+        id: wallpaperInitProcess
+        command: ["python3", Qt.resolvedUrl("scripts/wallpaper_manager.py").toString().replace("file://", ""), "get"]
+        stdout: SplitParser {
+            onRead: data => {
+                var path = data.trim();
+                if (path) root.currentWallpaper = path;
+            }
+        }
+        Component.onCompleted: running = true
+    }
 
     function toggleRead(id) {
         var list = root.allNotifications;
@@ -265,6 +278,7 @@ ShellRoot {
 
 
 
+
     // Create a bar for each monitor
     Variants {
         model: Quickshell.screens
@@ -304,7 +318,19 @@ ShellRoot {
                 onDeleteClipboardItem: id => root.deleteClipboardItem(id)
                 onPinClipboardItem: id => root.pinClipboardItem(id)
                 onClearClipboardHistory: root.clearClipboardHistory()
+                onOpenWallpaperPicker: root.openWallpaperPicker()
             }
+        }
+    }
+    
+    // Create wallpaper window for each monitor
+    Variants {
+        model: Quickshell.screens
+        
+        WallpaperWindow {
+            property var modelData
+            screen: modelData
+            wallpaperPath: root.currentWallpaper
         }
     }
     
@@ -312,6 +338,15 @@ ShellRoot {
         id: notificationPopup
         notifications: activeNotifications
         onDismiss: id => root.dismissActiveNotification(id)
+    }
+
+    WallpaperPicker {
+        id: wallpaperPicker
+        onWallpaperSelected: path => root.currentWallpaper = path
+    }
+
+    function openWallpaperPicker() {
+        wallpaperPicker.visible = true;
     }
 
     Launcher {

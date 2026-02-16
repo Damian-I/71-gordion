@@ -23,6 +23,7 @@ Rectangle {
     signal deleteClipboardItem(string id)
     signal pinClipboardItem(string id)
     signal clearClipboardHistory()
+    signal openWallpaperPicker()
     
     function closePopups(except) {
         if (except !== notificationCenter) notificationCenter.visible = false
@@ -63,9 +64,13 @@ Rectangle {
         
         DateTime {
             id: dateTime
-            onClicked: {
-                if (!calendarPopup.visible) closePopups(calendarPopup)
-                calendarPopup.visible = !calendarPopup.visible
+            onClicked: (mouse) => {
+                if (mouse.button === Qt.RightButton) {
+                    openWallpaperPicker()
+                } else {
+                    if (!calendarPopup.visible) closePopups(calendarPopup)
+                    calendarPopup.visible = !calendarPopup.visible
+                }
             }
         }
     }

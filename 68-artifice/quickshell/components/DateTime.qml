@@ -8,7 +8,10 @@ Text {
     
     color: theme.text
     font.pixelSize: theme.fontSizeNormal
-    signal clicked()
+    signal clicked(var mouse)
+    
+    // ... existing functions ...
+    // Note: I will replace the signal line and MouseArea block
     
     function updateTime() {
         var now = new Date();
@@ -32,7 +35,8 @@ Text {
     
     MouseArea {
         anchors.fill: parent
-        onClicked: root.clicked()
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: (mouse) => root.clicked(mouse)
         cursorShape: Qt.PointingHandCursor
     }
 }
