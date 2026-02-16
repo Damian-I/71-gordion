@@ -43,8 +43,8 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         y: theme.spacingSmall
         
-        width: 600
-        height: 600
+        width: theme.dashboardWidth
+        height: theme.dashboardHeight
         
         color: theme.background
         radius: theme.radiusLarge
@@ -135,7 +135,7 @@ PanelWindow {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: Qt.formatTime(new Date(), "hh:mm")
                                     color: theme.text
-                                    font.pixelSize: 48
+                                    font.pixelSize: theme.fontSizeClock
                                     font.bold: true
                                 }
                                 
@@ -143,7 +143,7 @@ PanelWindow {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: Qt.formatDate(new Date(), "dddd, MMMM d")
                                     color: theme.textSecondary
-                                    font.pixelSize: 18
+                                    font.pixelSize: theme.fontSizeDate
                                 }
                             }
                         }

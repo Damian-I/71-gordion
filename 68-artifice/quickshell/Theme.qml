@@ -34,6 +34,10 @@ QtObject {
     readonly property int fontSizeMedium: 14
     readonly property int fontSizeLarge: 16
     
+    readonly property int fontSizeHeader: 24
+    readonly property int fontSizeClock: 48
+    readonly property int fontSizeDate: 18
+    
     readonly property int barPadding: 10
     readonly property int workspaceHeight: 24
     readonly property int workspacePadding: 16
@@ -43,6 +47,10 @@ QtObject {
     readonly property int launcherHeight: 500
     readonly property int launcherSearchHeight: 50
     readonly property int launcherItemHeight: 60
+    
+    readonly property int dashboardWidth: 600
+    readonly property int dashboardHeight: 600
+
 
     readonly property int calendarWidth: 300
     readonly property int calendarHeight: 340

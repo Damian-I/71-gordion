@@ -234,7 +234,7 @@ PanelWindow {
         y: theme.spacingSmall 
         
         width: theme.popupWidth
-        height: 600
+        height: theme.popupHeight
         
         color: theme.popupBackground
         radius: theme.radiusLarge
@@ -280,7 +280,7 @@ PanelWindow {
                 Text {
                     text: "Audio Control"
                     color: theme.text
-                    font.pixelSize: 24
+                    font.pixelSize: theme.fontSizeHeader
                     font.bold: true
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter

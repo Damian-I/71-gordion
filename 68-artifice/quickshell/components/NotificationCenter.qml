@@ -86,7 +86,7 @@ PanelWindow {
                 Text {
                     text: "Notifications"
                     color: theme.text
-                    font.pixelSize: 24
+                    font.pixelSize: theme.fontSizeHeader
                     font.bold: true
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
@@ -99,7 +99,7 @@ PanelWindow {
                     
                     // Search Box
                     Rectangle {
-                        height: 36
+                        height: 36 // Standard input height
                         width: parent.width - unreadFilter.width - theme.spacingSmall
                         color: theme.surface
                         radius: 8
@@ -235,8 +235,8 @@ PanelWindow {
                         
                         // Icon Area
                         Rectangle {
-                            width: 48
-                            height: 48
+                            width: theme.iconSize
+                            height: theme.iconSize
                             color: theme.surfaceVariant
                             radius: 12
                             anchors.verticalCenter: parent.verticalCenter
@@ -260,7 +260,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: (modelData && modelData.appName) ? modelData.appName.charAt(0).toUpperCase() : "N"
                                 color: theme.text
-                                font.pixelSize: 20
+                                font.pixelSize: theme.iconFontSize
                                 font.bold: true
                             }
                         }
