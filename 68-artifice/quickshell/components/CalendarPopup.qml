@@ -139,7 +139,7 @@ PanelWindow {
             Grid {
                 width: parent.width
                 columns: 7
-                spacing: 2
+                spacing: theme.spacingTiny
                 
                 Repeater {
                     model: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]

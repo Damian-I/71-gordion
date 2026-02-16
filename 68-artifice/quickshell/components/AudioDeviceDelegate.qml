@@ -59,9 +59,9 @@ Rectangle {
         
         // Icon / Mute Button
         Rectangle {
-            width: 32
-            height: 32
-            radius: 8
+            width: theme.iconButtonSize
+            height: theme.iconButtonSize
+            radius: theme.iconButtonRadius
             color: mouseAreaMute.containsMouse ? theme.surfaceVariant : "transparent"
             anchors.verticalCenter: parent.verticalCenter
             
@@ -198,9 +198,9 @@ Rectangle {
             
             // Hide/Unhide Button
             Rectangle {
-                width: 30
-                height: 30
-                radius: 8
+                width: theme.iconButtonSize
+                height: theme.iconButtonSize
+                radius: theme.iconButtonRadius
                 color: mouseAreaHide.containsMouse ? theme.surfaceVariant : "transparent"
                 
                 Text {
@@ -232,9 +232,9 @@ Rectangle {
             // Context Action Button (Set Default or Move Stream)
             Rectangle {
                 visible: !delegate.isDefault
-                width: 30
-                height: 30
-                radius: 8
+                width: theme.iconButtonSize
+                height: theme.iconButtonSize
+                radius: theme.iconButtonRadius
                 color: mouseAreaAction.containsMouse ? theme.surfaceVariant : "transparent"
                 
                 Text {

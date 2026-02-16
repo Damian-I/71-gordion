@@ -72,7 +72,7 @@ PanelWindow {
                     
                     Rectangle {
                         Layout.fillWidth: true
-                        height: 40
+                        height: theme.headerHeight
                         color: stackLayout.currentIndex === index ? theme.surfaceVariant : "transparent"
                         radius: theme.radiusMedium
                         border.color: hoverHandler.hovered ? theme.surfaceVariant : "transparent"

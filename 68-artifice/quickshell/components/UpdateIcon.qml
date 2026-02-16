@@ -74,7 +74,7 @@ Rectangle {
             anchors.centerIn: parent
             text: updateIcon.updateCount > 99 ? "99+" : updateIcon.updateCount
             color: theme.primaryText
-            font.pixelSize: 8
+            font.pixelSize: theme.badgeFontSize
             font.bold: true
         }
     }

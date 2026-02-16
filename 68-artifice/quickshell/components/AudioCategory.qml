@@ -29,7 +29,7 @@ Column {
     // Header
     Rectangle {
         width: parent.width
-        height: 30
+        height: theme.buttonHeight
         color: "transparent"
         
         RowLayout {
@@ -74,9 +74,9 @@ Column {
             
             // Show Hidden Toggle
             Rectangle {
-                width: 24
-                height: 24
-                radius: 4
+                width: theme.iconButtonSize
+                height: theme.iconButtonSize
+                radius: theme.radiusMedium
                 color: mouseAreaHidden.containsMouse ? theme.surfaceVariant : "transparent"
                 Layout.alignment: Qt.AlignVCenter
                 visible: category.expanded

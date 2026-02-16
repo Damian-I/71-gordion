@@ -75,33 +75,34 @@ PanelWindow {
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
-                spacing: theme.spacingMedium
+                spacing: theme.spacingSmall
                 
                 Text {
                     text: "Clipboard History"
                     color: theme.text
-                    font.pixelSize: 24 // Larger title
+                    font.pixelSize: theme.fontSizeHeader // Larger title
                     font.bold: true
                     width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
                 }
                 
                 Row {
                     width: parent.width
-                    spacing: theme.spacingMedium
+                    spacing: theme.spacingSmall
                     
                     // Search Box
                     Rectangle {
-                        width: parent.width - (pinnedTab.width + recentTab.width + theme.spacingMedium * 2)
-                        height: theme.buttonHeight
+                        width: parent.width - (pinnedTab.width + recentTab.width + theme.spacingSmall * 2)
+                        height: theme.inputHeight
                         color: theme.surface
-                        radius: theme.radiusMedium
+                        radius: theme.inputRadius
                         border.color: theme.border
-                        border.width: 1
+                        border.width: theme.borderWidth
                         
                         TextInput {
                             id: searchInput
                             anchors.fill: parent
-                            anchors.margins: 10
+                            anchors.margins: 8
                             color: theme.text
                             font.pixelSize: theme.fontSizeNormal
                             verticalAlignment: TextInput.AlignVCenter
@@ -114,6 +115,7 @@ PanelWindow {
                                 color: theme.textMuted
                                 visible: !parent.text && !parent.activeFocus
                                 anchors.verticalCenter: parent.verticalCenter
+                                leftPadding: 8
                             }
                         }
                     }
@@ -124,18 +126,15 @@ PanelWindow {
                         property bool isActive: clipboardManager.activeTab === label
                         
                         width: 80
-                        height: theme.buttonHeight
-                        color: isActive ? theme.primary : "transparent"
-                        radius: theme.radiusMedium
-                        border.color: isActive ? theme.primary : theme.border
-                        border.width: 1
+                        height: theme.inputHeight
+                        color: isActive ? theme.primary : theme.surface
+                        radius: theme.inputRadius
                         
                         Text {
                             anchors.centerIn: parent
                             text: parent.label
                             color: parent.isActive ? theme.primaryText : theme.text
-                            font.pixelSize: theme.fontSizeSmall
-                            font.bold: parent.isActive
+                            font.bold: true
                         }
                         
                         MouseArea {
@@ -201,7 +200,7 @@ PanelWindow {
                     color: delegateMouseArea.containsMouse ? theme.surfaceVariant : theme.surface
                     radius: theme.radiusMedium
                     border.color: theme.border
-                    border.width: 1
+                    border.width: theme.borderWidth
                     
                     Behavior on color { ColorAnimation { duration: 100 } }
                     
@@ -299,9 +298,9 @@ PanelWindow {
                         
                         // Pin Button
                         Rectangle {
-                            width: 32
-                            height: 32
-                            radius: 16
+                            width: theme.iconButtonSize
+                            height: theme.iconButtonSize
+                            radius: theme.iconButtonRadius
                             color: pinMouseArea.containsMouse ? (theme ? theme.surface : "white") : "transparent"
                             // Use safe boolean coercion
                             property bool isPinned: modelData && modelData.pinned === true
@@ -332,9 +331,9 @@ PanelWindow {
                         
                         // Delete Button
                         Rectangle {
-                            width: 32
-                            height: 32
-                            radius: 16
+                            width: theme.iconButtonSize
+                            height: theme.iconButtonSize
+                            radius: theme.iconButtonRadius
                             color: deleteMouseArea.containsMouse ? (theme ? theme.error : "red") : "transparent"
                             // Check pinned status safely
                             visible: itemHover.hovered && !(modelData && modelData.pinned === true)
@@ -386,7 +385,7 @@ PanelWindow {
                     color: clearMouseArea.containsMouse ? theme.error : "transparent"
                     radius: theme.radiusMedium
                     border.color: theme.error
-                    border.width: 1
+                    border.width: theme.borderWidth
                     visible: clipboardManager.activeTab === "Recent" && clipboardManager.clipboardItems.length > 0
                     
                     Text {

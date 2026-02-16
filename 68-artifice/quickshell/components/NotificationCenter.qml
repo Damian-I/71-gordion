@@ -99,10 +99,10 @@ PanelWindow {
                     
                     // Search Box
                     Rectangle {
-                        height: 36 // Standard input height
+                        height: theme.inputHeight
                         width: parent.width - unreadFilter.width - theme.spacingSmall
                         color: theme.surface
-                        radius: 8
+                        radius: theme.inputRadius
                         
                         TextInput {
                             id: searchInput
@@ -129,9 +129,9 @@ PanelWindow {
                     Rectangle {
                         id: unreadFilter
                         width: 80
-                        height: 36
+                        height: theme.inputHeight
                         color: notificationCenter.activeFilter === "Unread" ? theme.primary : theme.surface
-                        radius: 8
+                        radius: theme.inputRadius
                         
                         Text {
                             anchors.centerIn: parent
@@ -205,7 +205,7 @@ PanelWindow {
                     width: ListView.view.width
                     height: contentCol.height + 24 // Dynamic height
                     color: itemHover.hovered ? theme.surfaceVariant : theme.surface
-                    radius: 12
+                    radius: theme.radiusXLarge
                     opacity: (modelData && modelData.read) ? 0.6 : 1.0
                     
                     Behavior on color { ColorAnimation { duration: 100 } }
@@ -238,7 +238,7 @@ PanelWindow {
                             width: theme.iconSize
                             height: theme.iconSize
                             color: theme.surfaceVariant
-                            radius: 12
+                            radius: theme.radiusXLarge
                             anchors.verticalCenter: parent.verticalCenter
                             
                             // Unread Dot
@@ -326,9 +326,9 @@ PanelWindow {
                         
                         // Mark Read/Unread Button
                         Rectangle {
-                            width: 32
-                            height: 32
-                            radius: 16
+                            width: theme.iconButtonSize
+                            height: theme.iconButtonSize
+                            radius: theme.iconButtonRadius
                             color: readMouseArea.containsMouse ? theme.surfaceVariant : "transparent"
                             
                             Text {
@@ -348,9 +348,9 @@ PanelWindow {
 
                         // Copy Button
                         Rectangle {
-                            width: 32
-                            height: 32
-                            radius: 16
+                            width: theme.iconButtonSize
+                            height: theme.iconButtonSize
+                            radius: theme.iconButtonRadius
                             color: copyMouseArea.containsMouse ? theme.surfaceVariant : "transparent"
                             
                             Text {
@@ -373,9 +373,9 @@ PanelWindow {
                         
                         // Delete Button
                         Rectangle {
-                            width: 32
-                            height: 32
-                            radius: 16
+                            width: theme.iconButtonSize
+                            height: theme.iconButtonSize
+                            radius: theme.iconButtonRadius
                             color: deleteMouseArea.containsMouse ? theme.error : "transparent"
                             
                             Text {
@@ -417,7 +417,7 @@ PanelWindow {
                     anchors.fill: parent
                     anchors.topMargin: 8
                     color: clearAllHover.hovered ? theme.surfaceVariant : theme.surface
-                    radius: 12
+                    radius: theme.radiusXLarge
                     
                     Text {
                         anchors.centerIn: parent

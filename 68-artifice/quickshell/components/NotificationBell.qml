@@ -26,16 +26,16 @@ Rectangle {
         visible: bell.count > 0 && !bell.dndEnabled
         anchors.right: parent.right
         anchors.top: parent.top
-        width: theme.bellBadgeSize
-        height: theme.bellBadgeSize
-        radius: theme.bellBadgeSize / 2
+        width: theme.badgeSize
+        height: theme.badgeSize
+        radius: theme.badgeSize / 2
         color: theme.accent
         
         Text {
             anchors.centerIn: parent
             text: bell.count > 9 ? "9+" : bell.count
             color: theme.primaryText
-            font.pixelSize: theme.bellBadgeFontSize
+            font.pixelSize: theme.badgeFontSize
             font.bold: true
         }
     }

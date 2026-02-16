@@ -91,7 +91,8 @@ QtObject {
     readonly property int barItemHeight: 24 // 30 * 0.8
     readonly property int systemTrayItemSize: 24
     
-    readonly property int badgeSize: 14 // unreadDotSize + 4
+    readonly property int badgeSize: 16 // unreadDotSize + 4
+    readonly property int badgeFontSize: 8
     readonly property int badgeMargin: 2
     
     readonly property int launcherPadding: 20 // spacingLarge + 5
@@ -99,4 +100,12 @@ QtObject {
     
     readonly property int notificationPopupWidth: 400 // notificationWidth + 20
     readonly property int notificationPopupMaxHeight: 800
+
+    // Standardized UI Properties
+    readonly property int inputHeight: 36
+    readonly property int inputRadius: 8
+    readonly property int iconButtonSize: 32
+    readonly property int iconButtonRadius: 16
+    readonly property int headerHeight: 40
+    readonly property int popupPadding: spacingLarge
 }
