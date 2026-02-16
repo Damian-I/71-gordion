@@ -318,7 +318,7 @@ ShellRoot {
                 onDeleteClipboardItem: id => root.deleteClipboardItem(id)
                 onPinClipboardItem: id => root.pinClipboardItem(id)
                 onClearClipboardHistory: root.clearClipboardHistory()
-                onOpenWallpaperPicker: root.openWallpaperPicker()
+                onToggleDashboard: root.toggleDashboard()
             }
         }
     }
@@ -340,13 +340,13 @@ ShellRoot {
         onDismiss: id => root.dismissActiveNotification(id)
     }
 
-    WallpaperPicker {
-        id: wallpaperPicker
+    DashboardPopup {
+        id: dashboardPopup
         onWallpaperSelected: path => root.currentWallpaper = path
     }
 
-    function openWallpaperPicker() {
-        wallpaperPicker.visible = true;
+    function toggleDashboard() {
+        dashboardPopup.visible = !dashboardPopup.visible;
     }
 
     Launcher {

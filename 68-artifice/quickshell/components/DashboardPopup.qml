@@ -1,0 +1,378 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Io
+import ".." as Root
+
+PanelWindow {
+    id: dashboardPopup
+    
+    // Signals
+    signal wallpaperSelected(string path)
+
+    Root.Theme { id: theme }
+    
+    visible: false
+    
+    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.namespace: "quickshell-dashboard"
+    
+    // Position: Top Center, below bar
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
+    
+    color: "transparent"
+    
+    // Close on click outside
+    MouseArea {
+        anchors.fill: parent
+        onPressed: dashboardPopup.visible = false
+        z: -1
+    }
+    
+    // Main Dashboard Rectangle
+    Rectangle {
+        id: dashboardRect
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: theme.spacingSmall
+        
+        width: 600
+        height: 500
+        
+        color: theme.background
+        radius: theme.radiusLarge
+        border.color: theme.border
+        border.width: theme.borderWidth
+        
+        // Prevent clicks from closing
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {}
+        }
+        
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: theme.spacingLarge
+            spacing: theme.spacingMedium
+            
+            // Tab Bar
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: theme.spacingMedium
+                
+                Repeater {
+                    model: ["Overview", "Wallpapers"]
+                    
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: 40
+                        color: stackLayout.currentIndex === index ? theme.surfaceVariant : "transparent"
+                        radius: theme.radiusMedium
+                        border.color: hoverHandler.hovered ? theme.surfaceVariant : "transparent"
+                        
+                        HoverHandler { id: hoverHandler }
+                        
+                        Text {
+                            anchors.centerIn: parent
+                            text: modelData
+                            color: stackLayout.currentIndex === index ? theme.primary : theme.text
+                            font.bold: stackLayout.currentIndex === index
+                            font.pixelSize: theme.fontSizeMedium
+                        }
+                        
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: stackLayout.currentIndex = index
+                        }
+                    }
+                }
+            }
+            
+            // Content Area
+            StackLayout {
+                id: stackLayout
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                currentIndex: 0
+                
+                // Index 0: Overview (Calendar)
+                Item {
+                    id: overviewTab
+                    
+                    Column {
+                        anchors.centerIn: parent
+                        width: theme.calendarWidth
+                        spacing: theme.spacingMedium
+                        
+                        // Time display
+                         Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: Qt.formatTime(new Date(), "hh:mm")
+                            color: theme.text
+                            font.pixelSize: 48
+                            font.bold: true
+                        }
+                        
+                         Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: Qt.formatDate(new Date(), "dddd, MMMM d")
+                            color: theme.textSecondary
+                            font.pixelSize: 18
+                        }
+                        
+                        Item { height: 20; width: 1 } // Spacer
+                        
+                        // Calendar
+                        Row {
+                            id: headerRow
+                            width: parent.width
+                            height: theme.calendarHeaderHeight
+
+                            property date currentDate: new Date()
+                            
+                            Rectangle {
+                                width: theme.calendarHeaderWidth
+                                height: theme.calendarHeaderHeight
+                                radius: theme.radiusSmall
+                                color: prevMouseArea.containsMouse ? theme.hover : "transparent"
+                                
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "‹"
+                                    color: theme.text
+                                    font.pixelSize: theme.fontSizeLarge
+                                }
+                                
+                                MouseArea {
+                                    id: prevMouseArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    onClicked: {
+                                        var newDate = new Date(headerRow.currentDate);
+                                        newDate.setMonth(newDate.getMonth() - 1);
+                                        headerRow.currentDate = newDate;
+                                    }
+                                }
+                            }
+                            
+                            Text {
+                                width: parent.width - theme.calendarHeaderHeight * 2
+                                height: theme.calendarHeaderHeight
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                
+                                color: theme.text
+                                font.pixelSize: theme.fontSizeLarge
+                                font.bold: true
+                                
+                                text: {
+                                    var months = ["January", "February", "March", "April", "May", "June",
+                                                 "July", "August", "September", "October", "November", "December"];
+                                    return months[headerRow.currentDate.getMonth()] + " " + headerRow.currentDate.getFullYear();
+                                }
+                            }
+                            
+                            Rectangle {
+                                width: theme.calendarHeaderWidth
+                                height: theme.calendarHeaderHeight
+                                radius: theme.radiusSmall
+                                color: nextMouseArea.containsMouse ? theme.hover : "transparent"
+                                
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "›"
+                                    color: theme.text
+                                    font.pixelSize: theme.fontSizeLarge
+                                }
+                                
+                                MouseArea {
+                                    id: nextMouseArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    onClicked: {
+                                        var newDate = new Date(headerRow.currentDate);
+                                        newDate.setMonth(newDate.getMonth() + 1);
+                                        headerRow.currentDate = newDate;
+                                    }
+                                }
+                            }
+                        }
+                        
+                        Grid {
+                            width: parent.width
+                            columns: 7
+                            spacing: 2
+                            
+                            Repeater {
+                                model: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+                                
+                                Text {
+                                    width: theme.calendarDayWidth
+                                    height: theme.calendarDayHeight
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                    
+                                    text: modelData
+                                    color: theme.textMuted
+                                    font.pixelSize: theme.fontSizeSmall
+                                }
+                            }
+                        }
+                        
+                        Grid {
+                            id: calendarGrid
+                            width: parent.width
+                            columns: 7
+                            spacing: theme.calendarGridSpacing
+                            
+                            Repeater {
+                                model: 42
+                                
+                                Rectangle {
+                                    property var dateInfo: {
+                                        var firstDay = new Date(headerRow.currentDate.getFullYear(), 
+                                                               headerRow.currentDate.getMonth(), 1);
+                                        var startDay = firstDay.getDay();
+                                        // Adjust for Monday start: 0 (Sun) becomes 6, 1 (Mon) becomes 0, etc.
+                                        startDay = (startDay + 6) % 7;
+                                        var day = index - startDay + 1;
+                                        var daysInMonth = new Date(headerRow.currentDate.getFullYear(), 
+                                                                   headerRow.currentDate.getMonth() + 1, 0).getDate();
+                                        var today = new Date();
+                                        
+                                        return {
+                                            day: day,
+                                            valid: day > 0 && day <= daysInMonth,
+                                            isToday: day === today.getDate() && 
+                                                    headerRow.currentDate.getMonth() === today.getMonth() &&
+                                                    headerRow.currentDate.getFullYear() === today.getFullYear()
+                                        };
+                                    }
+                                    
+                                    width: theme.calendarDayWidth
+                                    height: theme.calendarDayHeight
+                                    radius: theme.radiusSmall
+                                    
+                                    color: dateInfo.isToday ? theme.primary : 
+                                           (dayMouseArea.containsMouse && dateInfo.valid ? theme.hover : "transparent")
+                                    
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: dateInfo.valid ? dateInfo.day : ""
+                                        color: dateInfo.isToday ? theme.primaryText : 
+                                               (dateInfo.valid ? theme.text : theme.textMuted)
+                                        font.pixelSize: theme.fontSizeNormal
+                                        font.bold: dateInfo.isToday
+                                    }
+                                    
+                                    MouseArea {
+                                        id: dayMouseArea
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        enabled: dateInfo.valid
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                // Index 1: Wallpapers
+                Item {
+                    id: wallpaperTab
+                    
+                    Text {
+                        text: "Select Wallpaper"
+                        font.pixelSize: theme.fontSizeLarge
+                        font.bold: true
+                        color: theme.text
+                        anchors.top: parent.top
+                        anchors.horizontalCenter: parent.horizontalCenter
+                    }
+                    
+                    GridView {
+                        id: wallpaperGrid
+                        anchors.top: parent.top
+                        anchors.topMargin: 40
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        
+                        clip: true
+                        cellWidth: 140
+                        cellHeight: 140
+                        
+                        model: ListModel { id: wallpaperModel }
+                        
+                        delegate: Item {
+                            width: wallpaperGrid.cellWidth
+                            height: wallpaperGrid.cellHeight
+                            
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: 5
+                                color: "transparent"
+                                border.color: hoverHandler.hovered ? theme.primary : "transparent"
+                                border.width: 2
+                                radius: theme.radiusMedium
+                                
+                                HoverHandler { id: hoverHandler }
+                                
+                                Image {
+                                    anchors.fill: parent
+                                    anchors.margins: 2
+                                    source: "file://" + modelData
+                                    fillMode: Image.PreserveAspectCrop
+                                    sourceSize.width: 200
+                                    sourceSize.height: 200
+                                    
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        onClicked: {
+                                            setWallpaperProcess.command = ["python3", Qt.resolvedUrl("../scripts/wallpaper_manager.py").toString().replace("file://", ""), "set", modelData];
+                                            setWallpaperProcess.running = true;
+                                            dashboardPopup.wallpaperSelected(modelData);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    
+                    Process {
+                        id: listProcess
+                        command: ["python3", Qt.resolvedUrl("../scripts/wallpaper_manager.py").toString().replace("file://", ""), "list"]
+                        stdout: SplitParser {
+                            onRead: data => {
+                                try {
+                                    var items = JSON.parse(data);
+                                    wallpaperModel.clear();
+                                    items.forEach(item => wallpaperModel.append({modelData: item}));
+                                } catch(e) {
+                                    console.log("Error parsing wallpaper list:", e);
+                                }
+                            }
+                        }
+                    }
+                    
+                    Process {
+                        id: setWallpaperProcess
+                    }
+                }
+            }
+        }
+    }
+    
+    onVisibleChanged: {
+        if (visible && stackLayout.currentIndex === 1) {
+             listProcess.running = true;
+        }
+    }
+}

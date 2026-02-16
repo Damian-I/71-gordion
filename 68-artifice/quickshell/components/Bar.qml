@@ -23,13 +23,12 @@ Rectangle {
     signal deleteClipboardItem(string id)
     signal pinClipboardItem(string id)
     signal clearClipboardHistory()
-    signal openWallpaperPicker()
+    signal toggleDashboard()
     
     function closePopups(except) {
         if (except !== notificationCenter) notificationCenter.visible = false
         if (except !== clipboardManager) clipboardManager.visible = false
         if (except !== updateManager) updateManager.visible = false
-        if (except !== calendarPopup) calendarPopup.visible = false
         if (except !== audioControlCenter) audioControlCenter.visible = false
     }
 
@@ -64,14 +63,7 @@ Rectangle {
         
         DateTime {
             id: dateTime
-            onClicked: (mouse) => {
-                if (mouse.button === Qt.RightButton) {
-                    openWallpaperPicker()
-                } else {
-                    if (!calendarPopup.visible) closePopups(calendarPopup)
-                    calendarPopup.visible = !calendarPopup.visible
-                }
-            }
+            onClicked: (mouse) => root.toggleDashboard()
         }
     }
     
@@ -133,10 +125,6 @@ Rectangle {
         } 
     }
     
-    // Calendar popup
-    CalendarPopup {
-        id: calendarPopup
-    }
     
     // Clipboard Manager
     ClipboardManager {
