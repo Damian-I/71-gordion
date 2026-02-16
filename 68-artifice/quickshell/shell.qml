@@ -40,7 +40,7 @@ ShellRoot {
         
         for (var i = 0; i < list.length; i++) {
             var item = list[i];
-            if (item.id === id) {
+            if (item.id == id) {
                 // Toggle read status
                 // Create copy to ensure reactivity if needed, though replacing array does it
                 var newItem = Object.assign({}, item);
@@ -65,7 +65,7 @@ ShellRoot {
         var changed = false;
         
         for (var i = 0; i < list.length; i++) {
-            if (list[i].id !== id) {
+            if (list[i].id != id) {
                 newList.push(list[i]);
             } else {
                 changed = true;

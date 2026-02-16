@@ -9,10 +9,10 @@ PanelWindow {
     id: notificationCenter
     
     
-    signal toggleRead(int id)
+    signal toggleRead(var id)
     signal clearAll()
     signal copyNotifications(string text)
-    signal deleteNotification(int id)
+    signal deleteNotification(var id)
     
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
@@ -218,6 +218,7 @@ PanelWindow {
                         id: delegateMouseArea
                         anchors.fill: parent
                         hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         onClicked: (mouse) => {
                            // Toggle read on click
@@ -323,6 +324,28 @@ PanelWindow {
                         spacing: 8
                         visible: itemHover.hovered
                         
+                        // Mark Read/Unread Button
+                        Rectangle {
+                            width: 32
+                            height: 32
+                            radius: 16
+                            color: readMouseArea.containsMouse ? theme.surfaceVariant : "transparent"
+                            
+                            Text {
+                                anchors.centerIn: parent
+                                text: (modelData && modelData.read) ? "" : ""
+                                font.pixelSize: 16
+                                color: readMouseArea.containsMouse ? theme.text : theme.textMuted
+                            }
+                            
+                            MouseArea {
+                                id: readMouseArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                onClicked: notificationCenter.toggleRead(modelData.id)
+                            }
+                        }
+
                         // Copy Button
                         Rectangle {
                             width: 32

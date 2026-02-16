@@ -16,8 +16,8 @@ Rectangle {
     property var activeScreen
     signal notificationBellClicked()
     signal dndToggled()
-    signal toggleRead(int id)
-    signal deleteNotification(int id)
+    signal toggleRead(var id)
+    signal deleteNotification(var id)
     signal clearAll()
     signal copyNotifications(string text)
     signal copyClipboardItem(string text)
