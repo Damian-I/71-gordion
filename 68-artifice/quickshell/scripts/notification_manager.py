@@ -97,6 +97,66 @@ def copy_notifications(args):
     except Exception as e:
         print(f"Error copying: {e}")
 
+def mark_read(args):
+    ensure_dirs()
+    try:
+        with open(DATA_FILE, 'r') as f:
+            data = json.load(f)
+            
+        target_id = None
+        # Handle string/int mismatch by trying both if needed, but arg is string from parser
+        try:
+            target_id = int(args.id)
+        except:
+            target_id = args.id
+            
+        found = False
+        for n in data:
+            if n.get('id') == target_id or str(n.get('id')) == str(target_id):
+                n['read'] = not n.get('read', False) # Toggle
+                found = True
+                break
+        
+        if found:
+            with open(DATA_FILE, 'w') as f:
+                json.dump(data, f, indent=2)
+            print("Marked read/unread")
+        else:
+            print("Notification not found")
+            
+    except Exception as e:
+        print(f"Error marking read: {e}")
+
+def delete_notification(args):
+    ensure_dirs()
+    try:
+        with open(DATA_FILE, 'r') as f:
+            data = json.load(f)
+            
+        target_id = None
+        try:
+            target_id = int(args.id)
+        except:
+            target_id = args.id
+            
+        new_data = [n for n in data if str(n.get('id')) != str(target_id)]
+        
+        with open(DATA_FILE, 'w') as f:
+            json.dump(new_data, f, indent=2)
+        print("Deleted")
+            
+    except Exception as e:
+        print(f"Error deleting: {e}")
+
+def clear_notifications():
+    ensure_dirs()
+    try:
+        with open(DATA_FILE, 'w') as f:
+            json.dump([], f)
+        print("Cleared")
+    except Exception as e:
+        print(f"Error clearing: {e}")
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     subparsers = parser.add_subparsers(dest="command")
@@ -116,6 +176,14 @@ if __name__ == "__main__":
     copy_parser = subparsers.add_parser("copy")
     copy_parser.add_argument("--text", help="Text to copy")
     
+    mark_read_parser = subparsers.add_parser("mark_read")
+    mark_read_parser.add_argument("--id", help="Notification ID")
+    
+    delete_parser = subparsers.add_parser("delete")
+    delete_parser.add_argument("--id", help="Notification ID")
+    
+    clear_parser = subparsers.add_parser("clear")
+    
     args = parser.parse_args()
     
     if args.command == "load":
@@ -124,5 +192,12 @@ if __name__ == "__main__":
         save_notification(args)
     elif args.command == "dump":
         dump_notifications(args)
+    
+    elif args.command == "mark_read":
+        mark_read(args)
+    elif args.command == "delete":
+        delete_notification(args)
+    elif args.command == "clear":
+        clear_notifications()
     elif args.command == "copy":
         copy_notifications(args)

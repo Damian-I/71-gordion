@@ -54,7 +54,9 @@ ShellRoot {
         
         if (changed) {
             root.allNotifications = newList;
-            saveDump();
+            // Optimised save: just toggle read on backend
+            saveProcess.command = ["python3", scriptPath, "mark_read", "--id", String(id)];
+            saveProcess.running = true;
         }
     }
     
@@ -82,14 +84,17 @@ ShellRoot {
             }
             root.unreadCount = unread;
             
-            saveDump();
+            // Optimised save: just delete on backend
+            saveProcess.command = ["python3", scriptPath, "delete", "--id", String(id)];
+            saveProcess.running = true;
         }
     }
     
     function clearAll() {
         root.allNotifications = [];
         root.unreadCount = 0;
-        saveDump();
+        saveProcess.command = ["python3", scriptPath, "clear"];
+        saveProcess.running = true;
     }
     
     function copyNotifications(text) {
@@ -97,10 +102,7 @@ ShellRoot {
         saveProcess.running = true;
     }
     
-    function saveDump() {
-        saveProcess.command = ["python3", scriptPath, "dump", "--data", JSON.stringify(root.allNotifications)];
-        saveProcess.running = true;
-    }
+
     
     // Clipboard functions
     function copyClipboardItem(id) {
