@@ -130,6 +130,7 @@ Rectangle {
     // Clipboard Manager
     ClipboardManager {
         id: clipboardManager
+        screen: root.activeScreen
         clipboardItems: root.clipboardItems
         onCopyItem: text => root.copyClipboardItem(text)
         onDeleteItem: id => root.deleteClipboardItem(id)
@@ -140,6 +141,7 @@ Rectangle {
     // Notification Center
     NotificationCenter {
         id: notificationCenter
+        screen: root.activeScreen
         notifications: root.notifications
         onToggleRead: (id) => root.toggleRead(id)
         onDeleteNotification: (id) => root.deleteNotification(id)
@@ -150,6 +152,7 @@ Rectangle {
     // Update Manager
     UpdateManager {
         id: updateManager
+        screen: root.activeScreen
         updates: updateIcon ? updateIcon.updateList : []
         onUpdateFinished: {
             if(updateIcon) updateIcon.refresh()

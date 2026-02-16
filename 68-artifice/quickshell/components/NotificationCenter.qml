@@ -25,7 +25,9 @@ PanelWindow {
         right: true
     }
     
+    
     color: "transparent"
+    visible: false
     
     // Close on click outside
     MouseArea {

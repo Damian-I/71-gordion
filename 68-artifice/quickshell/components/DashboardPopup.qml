@@ -103,7 +103,7 @@ PanelWindow {
                 currentIndex: 0
                 
                 onCurrentIndexChanged: {
-                    if (currentIndex === 1) {
+                    if (currentIndex === 1 && wallpaperModel.count === 0) {
                          listProcess.running = true;
                          getConfigProcess.running = true;
                     }
@@ -524,7 +524,7 @@ PanelWindow {
     }
     
     onVisibleChanged: {
-        if (visible && stackLayout.currentIndex === 1) {
+        if (visible && stackLayout.currentIndex === 1 && wallpaperModel.count === 0) {
              listProcess.running = true;
              getConfigProcess.running = true;
         }

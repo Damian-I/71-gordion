@@ -369,13 +369,22 @@ ShellRoot {
         onDismiss: id => root.dismissActiveNotification(id)
     }
 
-    DashboardPopup {
-        id: dashboardPopup
-        onWallpaperSelected: path => root.currentWallpaper = path
+    Loader {
+        id: dashboardLoader
+        active: false
+        source: "components/DashboardPopup.qml"
+        onLoaded: {
+            item.wallpaperSelected.connect(path => root.currentWallpaper = path);
+            item.visible = true;
+        }
     }
 
     function toggleDashboard() {
-        dashboardPopup.visible = !dashboardPopup.visible;
+        if (!dashboardLoader.active) {
+            dashboardLoader.active = true;
+        } else {
+            dashboardLoader.item.visible = !dashboardLoader.item.visible;
+        }
     }
 
     Launcher {
