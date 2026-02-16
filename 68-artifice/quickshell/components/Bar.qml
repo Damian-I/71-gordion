@@ -27,10 +27,10 @@ Rectangle {
     signal toggleDashboard()
     
     function closePopups(except) {
-        if (except !== notificationCenter) notificationCenter.visible = false
-        if (except !== clipboardManager) clipboardManager.visible = false
-        if (except !== updateManager) updateManager.visible = false
-        if (except !== audioControlCenter) audioControlCenter.visible = false
+        if (except !== notificationCenterLoader && notificationCenterLoader.active) notificationCenterLoader.item.visible = false
+        if (except !== clipboardManagerLoader && clipboardManagerLoader.active) clipboardManagerLoader.item.visible = false
+        if (except !== updateManagerLoader && updateManagerLoader.active) updateManagerLoader.item.visible = false
+        if (except !== audioControlCenterLoader && audioControlCenterLoader.active) audioControlCenterLoader.item.visible = false
     }
 
     // Dismiss popups on bar click (background)
@@ -87,8 +87,12 @@ Rectangle {
             activeScreen: root.activeScreen
             onClicked: (mouse) => {
                 if (mouse.button === Qt.LeftButton) {
-                    if (!audioControlCenter.visible) closePopups(audioControlCenter)
-                    audioControlCenter.visible = !audioControlCenter.visible
+                    if (!audioControlCenterLoader.active) {
+                        audioControlCenterLoader.active = true;
+                    } else {
+                        if (!audioControlCenterLoader.item.visible) closePopups(audioControlCenterLoader)
+                        audioControlCenterLoader.item.visible = !audioControlCenterLoader.item.visible
+                    }
                 } else {
                     volumeIcon.toggleMute()
                 }
@@ -101,16 +105,24 @@ Rectangle {
                 if (mouse.button === Qt.RightButton) {
                     updateIcon.refresh()
                 } else {
-                    if (!updateManager.visible) closePopups(updateManager)
-                    updateManager.visible = !updateManager.visible
+                    if (!updateManagerLoader.active) {
+                         updateManagerLoader.active = true;
+                    } else {
+                        if (!updateManagerLoader.item.visible) closePopups(updateManagerLoader)
+                        updateManagerLoader.item.visible = !updateManagerLoader.item.visible
+                    }
                 }
             }
         }
         
         ClipboardIcon {
             onClicked: {
-                if (!clipboardManager.visible) closePopups(clipboardManager)
-                clipboardManager.visible = !clipboardManager.visible
+                if (!clipboardManagerLoader.active) {
+                    clipboardManagerLoader.active = true;
+                } else {
+                    if (!clipboardManagerLoader.item.visible) closePopups(clipboardManagerLoader)
+                    clipboardManagerLoader.item.visible = !clipboardManagerLoader.item.visible
+                }
             }
         }
         
@@ -118,8 +130,12 @@ Rectangle {
             count: notificationCount
             dndEnabled: root.dndEnabled
             onClicked: {
-                if (!notificationCenter.visible) closePopups(notificationCenter)
-                notificationCenter.visible = !notificationCenter.visible
+                if (!notificationCenterLoader.active) {
+                     notificationCenterLoader.active = true;
+                } else {
+                    if (!notificationCenterLoader.item.visible) closePopups(notificationCenterLoader)
+                    notificationCenterLoader.item.visible = !notificationCenterLoader.item.visible
+                }
                 notificationBellClicked()
             }
             onDndToggled: root.dndToggled()
@@ -127,42 +143,68 @@ Rectangle {
     }
     
     
-    // Clipboard Manager
-    ClipboardManager {
-        id: clipboardManager
-        screen: root.activeScreen
-        clipboardItems: root.clipboardItems
-        onCopyItem: text => root.copyClipboardItem(text)
-        onDeleteItem: id => root.deleteClipboardItem(id)
-        onPinItem: id => root.pinClipboardItem(id)
-        onClearAll: root.clearClipboardHistory()
-    }
-    
-    // Notification Center
-    NotificationCenter {
-        id: notificationCenter
-        screen: root.activeScreen
-        notifications: root.notifications
-        onToggleRead: (id) => root.toggleRead(id)
-        onDeleteNotification: (id) => root.deleteNotification(id)
-        onClearAll: root.clearAll()
-        onCopyNotifications: text => root.copyNotifications(text)
-    }
-    
-    // Update Manager
-    UpdateManager {
-        id: updateManager
-        screen: root.activeScreen
-        updates: updateIcon ? updateIcon.updateList : []
-        onUpdateFinished: {
-            if(updateIcon) updateIcon.refresh()
+    // Clipboard Manager Loader
+    Loader {
+        id: clipboardManagerLoader
+        active: false
+        source: "ClipboardManager.qml"
+        onLoaded: {
+            item.screen = Qt.binding(() => root.activeScreen)
+            item.clipboardItems = Qt.binding(() => root.clipboardItems)
+            item.copyItem.connect(text => root.copyClipboardItem(text))
+            item.deleteItem.connect(id => root.deleteClipboardItem(id))
+            item.pinItem.connect(id => root.pinClipboardItem(id))
+            item.clearAll.connect(() => root.clearClipboardHistory())
+            
+            closePopups(clipboardManagerLoader)
+            item.visible = true
         }
     }
     
-    // Audio Control Center
-    AudioControlCenter {
-        id: audioControlCenter
-        screen: root.activeScreen
+    // Notification Center Loader
+    Loader {
+        id: notificationCenterLoader
+        active: false
+        source: "NotificationCenter.qml"
+        onLoaded: {
+            item.screen = Qt.binding(() => root.activeScreen)
+            item.notifications = Qt.binding(() => root.notifications)
+            item.toggleRead.connect(id => root.toggleRead(id))
+            item.deleteNotification.connect(id => root.deleteNotification(id))
+            item.clearAll.connect(() => root.clearAll())
+            item.copyNotifications.connect(text => root.copyNotifications(text))
+            
+            closePopups(notificationCenterLoader)
+            item.visible = true
+        }
+    }
+    
+    // Update Manager Loader
+    Loader {
+        id: updateManagerLoader
+        active: false
+        source: "UpdateManager.qml"
+        onLoaded: {
+            item.screen = Qt.binding(() => root.activeScreen)
+            item.updates = Qt.binding(() => updateIcon ? updateIcon.updateList : [])
+            item.updateFinished.connect(() => { if(updateIcon) updateIcon.refresh() })
+            
+            closePopups(updateManagerLoader)
+            item.visible = true
+        }
+    }
+    
+    // Audio Control Center Loader
+    Loader {
+        id: audioControlCenterLoader
+        active: false
+        source: "AudioControlCenter.qml"
+        onLoaded: {
+             item.screen = Qt.binding(() => root.activeScreen)
+             
+             closePopups(audioControlCenterLoader)
+             item.visible = true
+        }
     }
 
 }
