@@ -50,7 +50,7 @@ PanelWindow {
         right: true
     }
     
-    height: 140 // 40px content + 100px offset
+    implicitHeight: 140 // 40px content + 100px offset
     
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-volume-osd"

@@ -344,10 +344,10 @@ PanelWindow {
             
             // ScrollBar (Basic visual indicator)
             Rectangle {
-                visible: parent.contentHeight > parent.height
+                visible: contentFlickable.contentHeight > contentFlickable.height
                 width: 4
-                height: Math.max(20, parent.visibleArea.heightRatio * parent.height)
-                y: parent.visibleArea.yPosition * parent.height
+                height: Math.max(20, contentFlickable.visibleArea.heightRatio * contentFlickable.height)
+                y: contentFlickable.visibleArea.yPosition * contentFlickable.height
                 color: theme.surfaceVariant
                 radius: 2
                 anchors.right: parent.right
