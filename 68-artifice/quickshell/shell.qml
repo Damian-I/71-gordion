@@ -58,6 +58,34 @@ ShellRoot {
         }
     }
     
+    
+    function deleteNotification(id) {
+        var list = root.allNotifications;
+        var newList = [];
+        var changed = false;
+        
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].id !== id) {
+                newList.push(list[i]);
+            } else {
+                changed = true;
+            }
+        }
+        
+        if (changed) {
+            root.allNotifications = newList;
+            
+            // Recalculate unread count
+            var unread = 0;
+            for (var i = 0; i < newList.length; i++) {
+                if (!newList[i].read) unread++;
+            }
+            root.unreadCount = unread;
+            
+            saveDump();
+        }
+    }
+    
     function clearAll() {
         root.allNotifications = [];
         root.unreadCount = 0;
@@ -312,6 +340,7 @@ ShellRoot {
                     root.dndEnabled = !root.dndEnabled;
                 }
                 onToggleRead: id => root.toggleRead(id)
+                onDeleteNotification: id => root.deleteNotification(id)
                 onClearAll: root.clearAll()
                 onCopyNotifications: text => root.copyNotifications(text)
                 onCopyClipboardItem: id => root.copyClipboardItem(id)

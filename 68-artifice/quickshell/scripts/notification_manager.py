@@ -33,8 +33,8 @@ def load_notifications():
                 return
             
             # Verify valid JSON before outputting
-            json.loads(content) 
-            print(content)
+            data = json.loads(content) 
+            print(json.dumps(data))
     except Exception as e:
         # Fallback to empty list on any error
         print(json.dumps([]))

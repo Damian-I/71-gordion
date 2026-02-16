@@ -8,11 +8,11 @@ PanelWindow {
 
     id: notificationCenter
     
-    visible: false
     
     signal toggleRead(int id)
     signal clearAll()
     signal copyNotifications(string text)
+    signal deleteNotification(int id)
     
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
@@ -318,25 +318,27 @@ PanelWindow {
                         anchors.right: parent.right
                         anchors.top: parent.top
                         anchors.margins: 8
-                        spacing: 4
+                        spacing: 8
                         visible: itemHover.hovered
                         
                         // Copy Button
                         Rectangle {
-                            width: 28
-                            height: 28
-                            radius: 14
-                            color: copyBtnHover.hovered ? theme.surfaceVariant : "transparent"
+                            width: 32
+                            height: 32
+                            radius: 16
+                            color: copyMouseArea.containsMouse ? theme.surfaceVariant : "transparent"
                             
                             Text {
                                 anchors.centerIn: parent
                                 text: ""
-                                font.pixelSize: 12
-                                color: theme.text
+                                font.pixelSize: 16
+                                color: copyMouseArea.containsMouse ? theme.text : theme.textMuted
                             }
-                            HoverHandler { id: copyBtnHover }
+                            
                             MouseArea {
+                                id: copyMouseArea
                                 anchors.fill: parent
+                                hoverEnabled: true
                                 onClicked: {
                                     var txt = (modelData.summary || "") + "\n" + (modelData.body || "");
                                     notificationCenter.copyNotifications(txt);
@@ -344,23 +346,25 @@ PanelWindow {
                             }
                         }
                         
-                        // Dismiss/Delete (Mark Read) Button
+                        // Delete Button
                         Rectangle {
-                            width: 28
-                            height: 28
-                            radius: 14
-                            color: dismissBtnHover.hovered ? theme.surfaceVariant : "transparent"
+                            width: 32
+                            height: 32
+                            radius: 16
+                            color: deleteMouseArea.containsMouse ? theme.error : "transparent"
                             
                             Text {
                                 anchors.centerIn: parent
-                                text: "✕"
-                                font.pixelSize: 12
-                                color: theme.text
+                                text: "󰅖"
+                                font.pixelSize: 16
+                                color: deleteMouseArea.containsMouse ? theme.onError : theme.textMuted
                             }
-                            HoverHandler { id: dismissBtnHover }
+                            
                             MouseArea {
+                                id: deleteMouseArea
                                 anchors.fill: parent
-                                onClicked: notificationCenter.toggleRead(modelData.id) 
+                                hoverEnabled: true
+                                onClicked: notificationCenter.deleteNotification(modelData.id) 
                             }
                         }
                     }

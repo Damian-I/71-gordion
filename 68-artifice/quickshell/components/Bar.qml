@@ -17,6 +17,7 @@ Rectangle {
     signal notificationBellClicked()
     signal dndToggled()
     signal toggleRead(int id)
+    signal deleteNotification(int id)
     signal clearAll()
     signal copyNotifications(string text)
     signal copyClipboardItem(string text)
@@ -141,6 +142,7 @@ Rectangle {
         id: notificationCenter
         notifications: root.notifications
         onToggleRead: (id) => root.toggleRead(id)
+        onDeleteNotification: (id) => root.deleteNotification(id)
         onClearAll: root.clearAll()
         onCopyNotifications: text => root.copyNotifications(text)
     }
