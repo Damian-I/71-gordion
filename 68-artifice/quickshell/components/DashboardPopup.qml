@@ -334,19 +334,72 @@ PanelWindow {
                 Item {
                     id: wallpaperTab
                     
+                    // Shuffle Controls
+                    RowLayout {
+                        id: shuffleControls
+                        anchors.top: parent.top
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: theme.spacingMedium
+                        
+                        Text {
+                            text: "Shuffle:"
+                            color: theme.text
+                            font.pixelSize: theme.fontSizeMedium
+                            verticalAlignment: Text.AlignVCenter
+                        }
+
+                        CheckBox {
+                            id: shuffleSwitch
+                            checked: false
+                            onCheckedChanged: {
+                                if (checked !== dashboardPopup.shuffleEnabled) { // Avoid loop
+                                    setConfigProcess.command = ["python3", Qt.resolvedUrl("../scripts/wallpaper_manager.py").toString().replace("file://", ""), "config", "--set-shuffle", checked ? "true" : "false"]
+                                    setConfigProcess.running = true
+                                    dashboardPopup.shuffleEnabled = checked
+                                }
+                            }
+                        }
+                        
+                        Item { width: theme.spacingLarge; height: 1 }
+
+                        Text {
+                            text: "Interval (min):"
+                            color: theme.text
+                            font.pixelSize: theme.fontSizeMedium
+                            verticalAlignment: Text.AlignVCenter
+                        }
+
+                        SpinBox {
+                            id: intervalSpinBox
+                            from: 1
+                            to: 60 * 24 // Max 24 hours
+                            value: 15
+                            stepSize: 1
+                            editable: true
+                            onValueChanged: {
+                                if (value !== dashboardPopup.shuffleInterval) { // Avoid loop
+                                    setConfigProcess.command = ["python3", Qt.resolvedUrl("../scripts/wallpaper_manager.py").toString().replace("file://", ""), "config", "--set-interval", value]
+                                    setConfigProcess.running = true
+                                    dashboardPopup.shuffleInterval = value
+                                }
+                            }
+                        }
+                    }
+
                     Text {
                         text: "Select Wallpaper"
                         font.pixelSize: theme.fontSizeLarge
                         font.bold: true
                         color: theme.text
-                        anchors.top: parent.top
+                        anchors.top: shuffleControls.bottom
+                        anchors.topMargin: theme.spacingMedium
                         anchors.horizontalCenter: parent.horizontalCenter
                     }
                     
                     GridView {
                         id: wallpaperGrid
-                        anchors.top: parent.top
-                        anchors.topMargin: 40
+                        anchors.top: shuffleControls.bottom
+                        anchors.topMargin: 50
                         anchors.bottom: parent.bottom
                         anchors.left: parent.left
                         anchors.right: parent.right
@@ -407,11 +460,58 @@ PanelWindow {
                             }
                         }
                     }
+
+                    Process {
+                        id: getConfigProcess
+                        command: ["python3", Qt.resolvedUrl("../scripts/wallpaper_manager.py").toString().replace("file://", ""), "config", "--get"]
+                        stdout: SplitParser {
+                            onRead: data => {
+                                try {
+                                    var config = JSON.parse(data);
+                                    dashboardPopup.shuffleEnabled = config.shuffle;
+                                    dashboardPopup.shuffleInterval = config.shuffle_interval;
+                                    
+                                    // Update UI WITHOUT triggering onCheckedChanged loop
+                                    shuffleSwitch.checked = config.shuffle;
+                                    intervalSpinBox.value = config.shuffle_interval;
+                                    
+                                } catch(e) {
+                                    console.log("Error parsing config:", e);
+                                }
+                            }
+                        }
+                    }
                     
                     Process {
                         id: setWallpaperProcess
                     }
+
+                    Process {
+                        id: setConfigProcess
+                    }
                 }
+            }
+        }
+    }
+    
+    property bool shuffleEnabled: false
+    property int shuffleInterval: 15
+    
+    Timer {
+        id: shuffleTimer
+        interval: dashboardPopup.shuffleInterval * 60 * 1000 // minutes to ms
+        running: dashboardPopup.shuffleEnabled
+        repeat: true
+        triggeredOnStart: false
+        onTriggered: {
+            if (wallpaperModel.count > 0) {
+                var randomIndex = Math.floor(Math.random() * wallpaperModel.count);
+                var randomWallpaper = wallpaperModel.get(randomIndex).modelData;
+                
+                setWallpaperProcess.command = ["python3", Qt.resolvedUrl("../scripts/wallpaper_manager.py").toString().replace("file://", ""), "set", randomWallpaper];
+                setWallpaperProcess.running = true;
+                dashboardPopup.wallpaperSelected(randomWallpaper);
+                console.log("Shuffle: Set random wallpaper: " + randomWallpaper);
             }
         }
     }
@@ -419,6 +519,7 @@ PanelWindow {
     onVisibleChanged: {
         if (visible && stackLayout.currentIndex === 1) {
              listProcess.running = true;
+             getConfigProcess.running = true;
         }
     }
 }

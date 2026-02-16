@@ -16,11 +16,23 @@ def ensure_config():
 
 def load_config():
     ensure_config()
+    defaults = {
+        "current_wallpaper": "",
+        "shuffle": False,
+        "shuffle_interval": 15
+    }
     try:
-        with open(WALLPAPER_CONFIG, "r") as f:
-            return json.load(f)
-    except json.JSONDecodeError:
-        return {"current_wallpaper": ""}
+        if WALLPAPER_CONFIG.exists():
+            with open(WALLPAPER_CONFIG, "r") as f:
+                data = json.load(f)
+                # Merge with defaults to ensure all keys exist
+                if isinstance(data, dict):
+                    defaults.update(data)
+                    return defaults
+    except (json.JSONDecodeError, OSError):
+        pass
+    
+    return defaults
 
 def save_config(config):
     with open(WALLPAPER_CONFIG, "w") as f:
@@ -42,7 +54,8 @@ def list_wallpapers():
 def get_current_wallpaper():
     config = load_config()
     current = config.get("current_wallpaper", "")
-    if current and Path(current).exists():
+    # Ensure current is a string before passing to Path
+    if isinstance(current, str) and current and Path(current).exists():
         return current
     
     # Fallback to first available if not set or missing
@@ -71,6 +84,11 @@ if __name__ == "__main__":
     set_parser = subparsers.add_parser("set")
     set_parser.add_argument("path", help="Path to the wallpaper image")
 
+    config_parser = subparsers.add_parser("config")
+    config_parser.add_argument("--get", action="store_true", help="Get full configuration")
+    config_parser.add_argument("--set-shuffle", type=str, choices=["true", "false"], help="Enable/disable shuffle")
+    config_parser.add_argument("--set-interval", type=int, help="Shuffle interval in minutes")
+
     args = parser.parse_args()
 
     if args.command == "list":
@@ -83,5 +101,21 @@ if __name__ == "__main__":
         else:
             print(f"Error: File not found: {args.path}", file=sys.stderr)
             sys.exit(1)
+    elif args.command == "config":
+        if args.get:
+            print(json.dumps(load_config()))
+        else:
+            current_config = load_config()
+            changed = False
+            if args.set_shuffle:
+                current_config["shuffle"] = (args.set_shuffle == "true")
+                changed = True
+            if args.set_interval:
+                current_config["shuffle_interval"] = args.set_interval
+                changed = True
+            
+            if changed:
+                save_config(current_config)
+                print(json.dumps(current_config))
     else:
         parser.print_help()
