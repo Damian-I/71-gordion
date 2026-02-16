@@ -365,6 +365,26 @@ PanelWindow {
                                     dashboardPopup.shuffleEnabled = checked
                                 }
                             }
+                            
+                            indicator: Rectangle {
+                                implicitWidth: 20
+                                implicitHeight: 20
+                                x: shuffleSwitch.leftPadding
+                                y: parent.height / 2 - height / 2
+                                radius: 4
+                                color: shuffleSwitch.down ? theme.surfaceVariant : theme.surface
+                                border.color: shuffleSwitch.checked ? theme.primary : theme.border
+                                border.width: 1
+                                
+                                Rectangle {
+                                    width: 10
+                                    height: 10
+                                    anchors.centerIn: parent
+                                    radius: 2
+                                    color: theme.primary
+                                    visible: shuffleSwitch.checked
+                                }
+                            }
                         }
                         
                         Item { width: theme.spacingLarge; height: 1 }
@@ -390,6 +410,29 @@ PanelWindow {
                                     dashboardPopup.shuffleInterval = value
                                 }
                             }
+
+                            contentItem: TextInput {
+                                z: 2
+                                text: intervalSpinBox.textFromValue(intervalSpinBox.value, intervalSpinBox.locale)
+                                font: intervalSpinBox.font
+                                color: theme.text
+                                selectionColor: theme.primary
+                                selectedTextColor: theme.text
+                                horizontalAlignment: Qt.AlignHCenter
+                                verticalAlignment: Qt.AlignVCenter
+                                readOnly: !intervalSpinBox.editable
+                                validator: intervalSpinBox.validator
+                                inputMethodHints: Qt.ImhDigitsOnly
+                            }
+
+                            background: Rectangle {
+                                implicitWidth: 100
+                                implicitHeight: 30
+                                color: theme.surface
+                                border.color: theme.border
+                                border.width: 1
+                                radius: theme.radiusSmall
+                            }
                         }
                     }
 
@@ -412,8 +455,8 @@ PanelWindow {
                         anchors.right: parent.right
                         
                         clip: true
-                        cellWidth: 140
-                        cellHeight: 140
+                        cellWidth: theme.wallpaperGridSize
+                        cellHeight: theme.wallpaperGridSize
                         
                         model: ListModel { id: wallpaperModel }
                         
@@ -423,17 +466,17 @@ PanelWindow {
                             
                             Rectangle {
                                 anchors.fill: parent
-                                anchors.margins: 5
+                                anchors.margins: theme.spacingSmall
                                 color: "transparent"
                                 border.color: hoverHandler.hovered ? theme.primary : "transparent"
-                                border.width: 2
+                                border.width: 2 // Highlight should be visible
                                 radius: theme.radiusMedium
                                 
                                 HoverHandler { id: hoverHandler }
                                 
                                 Image {
                                     anchors.fill: parent
-                                    anchors.margins: 2
+                                    anchors.margins: 2 // Inner padding
                                     source: "file://" + modelData
                                     fillMode: Image.PreserveAspectCrop
                                     sourceSize.width: 200

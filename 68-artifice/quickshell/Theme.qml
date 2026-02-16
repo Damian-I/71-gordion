@@ -107,5 +107,5 @@ QtObject {
     readonly property int iconButtonSize: 32
     readonly property int iconButtonRadius: 16
     readonly property int headerHeight: 40
-    readonly property int popupPadding: spacingLarge
+    readonly property int wallpaperGridSize: 140
 }

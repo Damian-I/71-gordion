@@ -58,8 +58,9 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
-                cellWidth: 140
-                cellHeight: 140
+                clip: true
+                cellWidth: theme.wallpaperGridSize
+                cellHeight: theme.wallpaperGridSize
                 
                 model: ListModel { id: wallpaperModel }
                 
@@ -69,7 +70,7 @@ PanelWindow {
                     
                     Rectangle {
                         anchors.fill: parent
-                        anchors.margins: 5
+                        anchors.margins: theme.spacingSmall
                         color: "transparent"
                         border.color: hoverHandler.hovered ? theme.primary : "transparent"
                         border.width: 2
