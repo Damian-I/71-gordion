@@ -102,6 +102,13 @@ PanelWindow {
                 Layout.fillHeight: true
                 currentIndex: 0
                 
+                onCurrentIndexChanged: {
+                    if (currentIndex === 1) {
+                         listProcess.running = true;
+                         getConfigProcess.running = true;
+                    }
+                }
+                
                 // Index 0: Overview (Calendar)
                 Item {
                     id: overviewTab
