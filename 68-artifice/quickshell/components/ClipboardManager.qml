@@ -20,7 +20,7 @@ PanelWindow {
     
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
-    WlrLayershell.namespace: "quickshell-clipboard-manager"
+    WlrLayershell.namespace: "quickshell-clipboard"
     
     anchors {
         top: true
