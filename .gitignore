@@ -20,4 +20,4 @@ node_modules/
 # Ignore vim/nvim swap files
 *.swp
 *.swo
-/68-artifice/quickshell/Colors.qml
+/68-artifice/quickshell/theme_colors.json
