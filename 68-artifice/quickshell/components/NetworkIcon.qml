@@ -15,6 +15,7 @@ Rectangle {
     // State properties
     property bool ethernetConnected: false
     property bool wifiConnected: false
+    property bool vpnConnected: false
     property int wifiSignal: 0 // 0-100
     
     // Constants for icons
@@ -25,6 +26,7 @@ Rectangle {
     readonly property string iconWifiLow: "󰤟"
     readonly property string iconWifiNone: "󰤯"
     readonly property string iconDisconnected: "󰤮"
+    readonly property string iconVpn: "󰌾"
     
     // Check Ethernet Status
     Process {
@@ -103,6 +105,20 @@ Rectangle {
         }
     }
 
+    // Check VPN Status
+    Process {
+        id: vpnCheck
+        command: ["sh", "-c", "grep -q 'tun\\|wg\\|pia' /proc/net/dev && echo up || echo down"]
+        stdout: SplitParser {
+            onRead: data => {
+                const connected = data.trim() === 'up';
+                if (networkIcon.vpnConnected !== connected) {
+                    networkIcon.vpnConnected = connected;
+                }
+            }
+        }
+    }
+
     // Checking Timer
     Timer {
         interval: 3000 // Check every 3 seconds
@@ -111,6 +127,7 @@ Rectangle {
         onTriggered: {
             ethCheck.running = true;
             wifiCheck.running = true;
+            vpnCheck.running = true;
             // wifiSignalCheck is triggered by wifiCheck if connected
         }
     }
@@ -137,6 +154,17 @@ Rectangle {
         font.pixelSize: theme.fontSizeLarge
     }
 
+    Text {
+        visible: networkIcon.vpnConnected
+        text: networkIcon.iconVpn
+        color: theme.text
+        font.pixelSize: 10
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.rightMargin: 2
+        anchors.bottomMargin: 2
+    }
+
     // Tooltip
     Rectangle {
         visible: mouseArea.containsMouse
@@ -154,6 +182,7 @@ Rectangle {
             id: statusText
             anchors.centerIn: parent
             text: {
+                if (networkIcon.vpnConnected) return "VPN: Connected";
                 if (networkIcon.ethernetConnected) return "Ethernet: Connected";
                 if (networkIcon.wifiConnected) return "WiFi: " + networkIcon.wifiSignal + "%";
                 return "Disconnected";
