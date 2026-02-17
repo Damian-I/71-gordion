@@ -1,0 +1,172 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import ".." as Root
+
+Rectangle {
+    id: networkIcon
+    Root.Theme { id: theme }
+    
+    width: theme.barItemWidth
+    height: theme.barItemHeight
+    color: mouseArea.containsMouse ? theme.hover : "transparent"
+    radius: theme.radiusSmall
+    
+    // State properties
+    property bool ethernetConnected: false
+    property bool wifiConnected: false
+    property int wifiSignal: 0 // 0-100
+    
+    // Constants for icons
+    readonly property string iconEthernet: "󰈀"
+    readonly property string iconWifiFull: "󰤨"
+    readonly property string iconWifiHigh: "󰤥"
+    readonly property string iconWifiMed: "󰤢"
+    readonly property string iconWifiLow: "󰤟"
+    readonly property string iconWifiNone: "󰤯"
+    readonly property string iconDisconnected: "󰤮"
+    
+    // Check Ethernet Status
+    Process {
+        id: ethCheck
+        // Check if any enp* interface is up using grep
+        command: ["sh", "-c", "grep -q up /sys/class/net/enp*/operstate 2>/dev/null && echo up || echo down"]
+        running: true
+        stdout: SplitParser {
+            onRead: data => {
+                const connected = data.trim() === 'up';
+                if (networkIcon.ethernetConnected !== connected) {
+                    networkIcon.ethernetConnected = connected;
+                }
+            }
+        }
+    }
+
+    // Check WiFi Status
+    Process {
+        id: wifiCheck
+        command: ["sh", "-c", "cat /sys/class/net/wlan0/operstate 2>/dev/null || echo down"]
+        running: true
+        stdout: SplitParser {
+             onRead: data => {
+                const connected = data.trim() === 'up';
+                 if (networkIcon.wifiConnected !== connected) {
+                    networkIcon.wifiConnected = connected;
+                }
+                
+                // If wifi is up, check signal strength
+                if (connected) {
+                    wifiSignalCheck.running = true;
+                } else {
+                    networkIcon.wifiSignal = 0;
+                }
+            }
+        }
+    }
+    
+    // Check WiFi Signal Strength
+    Process {
+        id: wifiSignalCheck
+        command: ["cat", "/proc/net/wireless"]
+        stdout: SplitParser {
+            onRead: data => {
+                // Parse /proc/net/wireless
+                // Example line:  wlan0: 0000   50.  -60.  -256        0      0      0      0      0        0
+                // The link quality is usually the 3rd field (index 2 after split) or parsed by finding the colon
+                
+                const lines = data.trim().split('\n');
+                for (let line of lines) {
+                    if (line.includes("wlan0:")) {
+                        // primitive parsing
+                        // remove reliable-but-messy whitespace
+                        const parts = line.trim().split(/\s+/);
+                         // parts[0] is "wlan0:"
+                         // parts[1] is status
+                         // parts[2] is link quality (often formatted like "50.")
+                         
+                         let qualityStr = parts[2];
+                         if (qualityStr) {
+                             // Remove trailing dot if present
+                             qualityStr = qualityStr.replace('.', '');
+                             let quality = parseInt(qualityStr);
+                             if (!isNaN(quality)) {
+                                 // Usually out of 70 or 100, but let's assume raw value for now or map it
+                                 // If it's link quality (0-70), map to %
+                                 // Let's assume it's roughly 0-70 based on common drivers
+                                 let percent = Math.min(100, Math.round((quality / 70.0) * 100));
+                                 networkIcon.wifiSignal = percent;
+                             }
+                         }
+                    }
+                }
+            }
+        }
+    }
+
+    // Checking Timer
+    Timer {
+        interval: 3000 // Check every 3 seconds
+        running: true
+        repeat: true
+        onTriggered: {
+            ethCheck.running = true;
+            wifiCheck.running = true;
+            // wifiSignalCheck is triggered by wifiCheck if connected
+        }
+    }
+
+    Text {
+        anchors.centerIn: parent
+        text: {
+            if (networkIcon.ethernetConnected) return networkIcon.iconEthernet;
+            
+            if (networkIcon.wifiConnected) {
+                if (networkIcon.wifiSignal >= 80) return networkIcon.iconWifiFull;
+                if (networkIcon.wifiSignal >= 60) return networkIcon.iconWifiHigh;
+                if (networkIcon.wifiSignal >= 40) return networkIcon.iconWifiMed;
+                if (networkIcon.wifiSignal >= 20) return networkIcon.iconWifiLow;
+                return networkIcon.iconWifiNone;
+            }
+            
+            return networkIcon.iconDisconnected;
+        }
+        color: {
+            if (networkIcon.ethernetConnected || networkIcon.wifiConnected) return theme.text;
+            return theme.textMuted; 
+        }
+        font.pixelSize: theme.fontSizeLarge
+    }
+
+    // Tooltip
+    Rectangle {
+        visible: mouseArea.containsMouse
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 5
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: statusText.width + 20
+        height: 24
+        color: theme.surface
+        radius: theme.radiusSmall
+        border.color: theme.border
+        border.width: 1
+        
+        Text {
+            id: statusText
+            anchors.centerIn: parent
+            text: {
+                if (networkIcon.ethernetConnected) return "Ethernet: Connected";
+                if (networkIcon.wifiConnected) return "WiFi: " + networkIcon.wifiSignal + "%";
+                return "Disconnected";
+            }
+            color: theme.text
+            font.pixelSize: theme.fontSizeSmall
+        }
+    }
+    
+    MouseArea {
+        id: mouseArea
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+    }
+}

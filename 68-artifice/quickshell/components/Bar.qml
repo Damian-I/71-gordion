@@ -81,6 +81,8 @@ Rectangle {
             onClicked: {
             }
         }
+
+        NetworkIcon {}
         
         VolumeIcon {
             id: volumeIcon
