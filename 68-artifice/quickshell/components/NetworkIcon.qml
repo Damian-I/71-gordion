@@ -156,7 +156,7 @@ Rectangle {
              vpnToggle.command = ["/opt/piavpn/bin/pia-client"]; // Try standard path
              // Or just "pia-client" if in path, but usually it's in /opt/piavpn/bin/
              // Let's try running it as a detached process or via sh to avoid blocking
-             vpnToggle.command = ["sh", "-c", "nohup /opt/piavpn/bin/pia-client > /dev/null 2>&1 &"];
+             vpnToggle.command = ["sh", "-c", "nohup /opt/piavpn/bin/pia-client --quiet > /dev/null 2>&1 &"];
         } else {
             if (networkIcon.vpnConnected) {
                 vpnToggle.command = ["piactl", "disconnect"];
