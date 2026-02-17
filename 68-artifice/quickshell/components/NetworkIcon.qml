@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import ".." as Root
@@ -12,13 +13,25 @@ Rectangle {
     color: mouseArea.containsMouse ? theme.hover : "transparent"
     radius: theme.radiusSmall
     
+    ToolTip.visible: mouseArea.containsMouse
+    ToolTip.delay: 500
+    ToolTip.text: {
+            if (!networkIcon.piaRunning) return "Private Internet Access (Right click to open)";
+            if (networkIcon.vpnConnected) return "VPN: Connected (Right click to disconnect)";
+            if (networkIcon.ethernetConnected) return "Ethernet: Connected (Right click to connect VPN)";
+            if (networkIcon.wifiConnected) return "WiFi: " + networkIcon.wifiSignal + "% (Right click to connect VPN)";
+            return "Disconnected (Right click to connect VPN)";
+    }
+
     signal clicked(var mouse)
+    
     
     
     // State properties
     property bool ethernetConnected: false
     property bool wifiConnected: false
     property bool vpnConnected: false
+    property bool piaRunning: false
     property int wifiSignal: 0 // 0-100
     
     // Constants for icons
@@ -127,11 +140,29 @@ Rectangle {
         id: vpnToggle
     }
     
+    // PIA Check Process
+    Process {
+        id: piaCheck
+        command: ["sh", "-c", "pgrep -x pia-client > /dev/null && echo running || echo stopped"]
+        stdout: SplitParser {
+            onRead: data => {
+                networkIcon.piaRunning = data.trim() === 'running';
+            }
+        }
+    }
+    
     function toggleVpn() {
-        if (networkIcon.vpnConnected) {
-            vpnToggle.command = ["piactl", "disconnect"];
+        if (!networkIcon.piaRunning) {
+             vpnToggle.command = ["/opt/piavpn/bin/pia-client"]; // Try standard path
+             // Or just "pia-client" if in path, but usually it's in /opt/piavpn/bin/
+             // Let's try running it as a detached process or via sh to avoid blocking
+             vpnToggle.command = ["sh", "-c", "nohup /opt/piavpn/bin/pia-client > /dev/null 2>&1 &"];
         } else {
-            vpnToggle.command = ["piactl", "connect"];
+            if (networkIcon.vpnConnected) {
+                vpnToggle.command = ["piactl", "disconnect"];
+            } else {
+                vpnToggle.command = ["piactl", "connect"];
+            }
         }
         vpnToggle.running = true;
     }
@@ -145,6 +176,7 @@ Rectangle {
             ethCheck.running = true;
             wifiCheck.running = true;
             vpnCheck.running = true;
+            piaCheck.running = true;
             // wifiSignalCheck is triggered by wifiCheck if connected
         }
     }
@@ -182,33 +214,6 @@ Rectangle {
         anchors.bottomMargin: 2
     }
 
-    // Tooltip
-    Rectangle {
-        visible: mouseArea.containsMouse
-        anchors.bottom: parent.top
-        anchors.bottomMargin: 5
-        anchors.horizontalCenter: parent.horizontalCenter
-        width: statusText.width + 20
-        height: 24
-        color: theme.surface
-        radius: theme.radiusSmall
-        border.color: theme.border
-        border.width: 1
-        
-        Text {
-            id: statusText
-            anchors.centerIn: parent
-            text: {
-                if (networkIcon.vpnConnected) return "VPN: Connected (Right click to disconnect)";
-                if (networkIcon.ethernetConnected) return "Ethernet: Connected (Right click to connect VPN)";
-                if (networkIcon.wifiConnected) return "WiFi: " + networkIcon.wifiSignal + "% (Right click to connect VPN)";
-                return "Disconnected (Right click to connect VPN)";
-
-            }
-            color: theme.text
-            font.pixelSize: theme.fontSizeSmall
-        }
-    }
     
     MouseArea {
         id: mouseArea
