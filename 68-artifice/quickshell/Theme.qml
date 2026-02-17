@@ -100,6 +100,8 @@ QtObject {
     
     readonly property int notificationPopupWidth: 400 // notificationWidth + 20
     readonly property int notificationPopupMaxHeight: 800
+    
+    readonly property int networkWidth: 360
 
     // Standardized UI Properties
     readonly property int inputHeight: 36

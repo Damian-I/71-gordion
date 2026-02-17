@@ -71,13 +71,13 @@ PanelWindow {
         id: centerRect
         // Align near the network icon (right side)
         anchors.right: parent.right
-        anchors.rightMargin: theme.spacingSmall + 40 // Offset to not cover the bar completely if needed, or align with icon
+        anchors.rightMargin: theme.spacingSmall
         y: theme.spacingSmall 
         
-        width: 300
+        width: theme.networkWidth
         height: contentColumn.height + theme.spacingLarge * 2
         
-        color: theme.surface
+        color: theme.popupBackground
         radius: theme.radiusLarge
         border.color: theme.border
         border.width: theme.borderWidth
