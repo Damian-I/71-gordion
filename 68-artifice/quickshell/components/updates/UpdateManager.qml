@@ -13,6 +13,34 @@ PanelWindow {
     
     property var updates: []
     
+    property var lastCheckTime: new Date()
+    property string timeSinceCheck: "Just now"
+    
+    function updateTimeSinceCheck() {
+        var now = new Date();
+        var diff = Math.floor((now - lastCheckTime) / 1000); // seconds
+        
+        if (diff < 60) {
+            timeSinceCheck = "Just now";
+        } else if (diff < 3600) {
+            var mins = Math.floor(diff / 60);
+            timeSinceCheck = mins + (mins === 1 ? " minute ago" : " minutes ago");
+        } else {
+            var hours = Math.floor(diff / 3600);
+            timeSinceCheck = hours + (hours === 1 ? " hour ago" : " hours ago");
+        }
+    }
+    
+    Timer {
+        interval: 60000 // Update every minute
+        running: updateManager.visible
+        repeat: true
+        onTriggered: updateTimeSinceCheck()
+    }
+    
+    onLastCheckTimeChanged: updateTimeSinceCheck()
+    onVisibleChanged: if(visible) updateTimeSinceCheck()
+
     // Internal model to handle selection state
     ListModel {
         id: updateModel
@@ -110,6 +138,14 @@ PanelWindow {
                 color: theme.text
                 font.pixelSize: 24
                 font.bold: true
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+            }
+            
+            Text {
+                text: "Last checked: " + updateManager.timeSinceCheck
+                color: theme.textMuted
+                font.pixelSize: theme.fontSizeSmall
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
             }

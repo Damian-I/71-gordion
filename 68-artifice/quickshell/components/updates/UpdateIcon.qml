@@ -29,6 +29,8 @@ Rectangle {
         onTriggered: checkUpdates.running = true
     }
     
+    property var lastCheckTime: new Date()
+
     Process {
         id: checkUpdates
         command: ["python3", scriptPath, "check"]
@@ -37,6 +39,7 @@ Rectangle {
                 try {
                     var updates = JSON.parse(data);
                     updateIcon.updateList = updates;
+                    updateIcon.lastCheckTime = new Date();
                 } catch (e) {
                     console.log("Failed to parse updates:", e);
                 }

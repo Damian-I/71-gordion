@@ -206,6 +206,7 @@ Rectangle {
         onLoaded: {
             item.screen = Qt.binding(() => root.activeScreen)
             item.updates = Qt.binding(() => updateIcon ? updateIcon.updateList : [])
+            item.lastCheckTime = Qt.binding(() => updateIcon ? updateIcon.lastCheckTime : new Date())
             item.updateFinished.connect(() => { if(updateIcon) updateIcon.refresh() })
             
             closePopups(updateManagerLoader)
