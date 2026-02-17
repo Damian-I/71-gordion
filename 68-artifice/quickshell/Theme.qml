@@ -1,22 +1,24 @@
 import QtQuick
 
 QtObject {
+    property var palette: Colors {}
+
     // Colors
-    readonly property color background: "#1e1e2e"
-    readonly property color surface: "#313244"
-    readonly property color surfaceVariant: "#45475a"
+    readonly property color background: palette.background
+    readonly property color surface: palette.surface
+    readonly property color surfaceVariant: palette.surfaceVariant
     
-    readonly property color primary: "#89b4fa"
-    readonly property color primaryText: "#1e1e2e"
+    readonly property color primary: palette.primary
+    readonly property color primaryText: palette.textOnPrimary
     
-    readonly property color text: "#cdd6f4"
-    readonly property color textMuted: "#6c7086"
-    readonly property color textSecondary: "#a6adc8"
+    readonly property color text: palette.textOnBackground // map to textOnBackground
+    readonly property color textMuted: palette.textOnSurfaceVariant // map to textOnSurfaceVariant
+    readonly property color textSecondary: palette.textSecondary
     
-    readonly property color accent: "#f38ba8"
-    readonly property color error: "#f38ba8"
-    readonly property color border: "#313244"
-    readonly property color hover: "#313244"
+    readonly property color accent: palette.accent
+    readonly property color error: palette.errorColor
+    readonly property color border: palette.outline
+    readonly property color hover: palette.hover
     
     // Spacing
     readonly property int spacingSmall: 5

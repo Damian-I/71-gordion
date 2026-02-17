@@ -20,6 +20,24 @@ ShellRoot {
     property string scriptPath: Qt.resolvedUrl("scripts/notification_manager.py").toString().replace("file://", "")
     property string clipboardScriptPath: Qt.resolvedUrl("scripts/clipboard_service.py").toString().replace("file://", "")
     property string currentWallpaper: ""
+    
+    // Shuffle Properties
+    property bool shuffleEnabled: false
+    property int shuffleInterval: 15
+    property var wallpapers: []
+    
+    // Initialize
+    Component.onCompleted: {
+        loadConfigProcess.running = true;
+        loadWallpapersProcess.running = true;
+        
+        // Initial load of current wallpaper if not set by config? 
+        // Actually wallpaperInitProcess handles 'get' which might return current
+        wallpaperInitProcess.running = true
+        
+        loadProcess.running = true;
+        clipboardLoadProcess.running = true;
+    }
 
     Process {
         id: wallpaperInitProcess
@@ -30,7 +48,88 @@ ShellRoot {
                 if (path) root.currentWallpaper = path;
             }
         }
-        Component.onCompleted: running = true
+    }
+    
+    Process {
+        id: loadConfigProcess
+        command: ["python3", Qt.resolvedUrl("scripts/wallpaper_manager.py").toString().replace("file://", ""), "config", "--get"]
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    var config = JSON.parse(data);
+                    root.shuffleEnabled = config.shuffle;
+                    root.shuffleInterval = config.shuffle_interval;
+                } catch(e) {
+                    console.log("Error parsing wallpaper config:", e);
+                }
+            }
+        }
+    }
+    
+    Process {
+        id: loadWallpapersProcess
+        command: ["python3", Qt.resolvedUrl("scripts/wallpaper_manager.py").toString().replace("file://", ""), "list"]
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    root.wallpapers = JSON.parse(data);
+                } catch(e) {
+                    console.log("Error parsing wallpaper list:", e);
+                }
+            }
+        }
+    }
+    
+    Process {
+        id: setWallpaperProcess
+    }
+    
+    Process {
+        id: saveConfigProcess
+    }
+    
+    Timer {
+        id: shuffleTimer
+        interval: root.shuffleInterval * 60 * 1000 // minutes to ms
+        running: root.shuffleEnabled
+        repeat: true
+        triggeredOnStart: false // Don't change immediately on load
+        onTriggered: {
+            if (root.wallpapers.length > 0) {
+                var randomIndex = Math.floor(Math.random() * root.wallpapers.length);
+                var randomWallpaper = root.wallpapers[randomIndex];
+                
+                setWallpaperProcess.command = ["python3", Qt.resolvedUrl("scripts/wallpaper_manager.py").toString().replace("file://", ""), "set", randomWallpaper];
+                setWallpaperProcess.running = true;
+                root.currentWallpaper = randomWallpaper;
+                console.log("Shuffle: Set random wallpaper: " + randomWallpaper);
+            } else {
+                // Retry loading wallpapers if empty
+                loadWallpapersProcess.running = true;
+            }
+        }
+    }
+    
+    function setShuffle(enabled) {
+        if (enabled !== root.shuffleEnabled) {
+            root.shuffleEnabled = enabled;
+            saveConfigProcess.command = ["python3", Qt.resolvedUrl("scripts/wallpaper_manager.py").toString().replace("file://", ""), "config", "--set-shuffle", enabled ? "true" : "false"];
+            saveConfigProcess.running = true;
+        }
+    }
+    
+    function setShuffleInterval(interval) {
+        if (interval !== root.shuffleInterval) {
+            root.shuffleInterval = interval;
+            saveConfigProcess.command = ["python3", Qt.resolvedUrl("scripts/wallpaper_manager.py").toString().replace("file://", ""), "config", "--set-interval", String(interval)];
+            saveConfigProcess.running = true;
+        }
+    }
+    
+    function setWallpaper(path) {
+        setWallpaperProcess.command = ["python3", Qt.resolvedUrl("scripts/wallpaper_manager.py").toString().replace("file://", ""), "set", path];
+        setWallpaperProcess.running = true;
+        root.currentWallpaper = path;
     }
 
     function toggleRead(id) {
@@ -253,10 +352,7 @@ ShellRoot {
         }
     }
 
-    Component.onCompleted: {
-        loadProcess.running = true;
-        clipboardLoadProcess.running = true;
-    }
+
 
     NotificationServer {
         id: notifServer
@@ -376,7 +472,19 @@ ShellRoot {
         active: false
         source: "components/DashboardPopup.qml"
         onLoaded: {
+            // Bind properties
+            item.shuffleEnabled = Qt.binding(function() { return root.shuffleEnabled });
+            item.shuffleInterval = Qt.binding(function() { return root.shuffleInterval });
+            item.wallpapers = Qt.binding(function() { return root.wallpapers });
+            
+            // Connect signals
+            item.requestSetShuffle.connect(root.setShuffle);
+            item.requestSetInterval.connect(root.setShuffleInterval);
+            item.requestSetWallpaper.connect(root.setWallpaper);
+            
+            // Old signal support if needed
             item.wallpaperSelected.connect(path => root.currentWallpaper = path);
+            
             item.visible = true;
         }
     }
