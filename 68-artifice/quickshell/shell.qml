@@ -40,6 +40,9 @@ ShellRoot {
         
         loadProcess.running = true;
         clipboardLoadProcess.running = true;
+        
+        // Load theme
+        loadThemeProcess.running = true;
     }
 
     Process {
@@ -85,10 +88,31 @@ ShellRoot {
     
     Process {
         id: setWallpaperProcess
+        onExited: exitCode => {
+            if (exitCode === 0) {
+                 loadThemeProcess.running = true;
+            }
+        }
     }
     
     Process {
         id: saveConfigProcess
+    }
+    
+    Process {
+        id: loadThemeProcess
+        command: ["cat", Qt.resolvedUrl("theme_colors.json").toString().replace("file://", "")]
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    var colors = JSON.parse(data);
+                    theme.loadTheme(colors);
+                    console.log("Theme loaded successfully");
+                } catch(e) {
+                    console.log("Error parsing theme colors:", e);
+                }
+            }
+        }
     }
     
     Timer {

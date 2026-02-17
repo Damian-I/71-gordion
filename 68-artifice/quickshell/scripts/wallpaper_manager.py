@@ -81,13 +81,16 @@ def get_cache_path(image_path):
 def generate_theme(path):
     cache_path = get_cache_path(path)
     config_dir = Path.home() / ".config/quickshell"
-    target_path = config_dir / "Colors.qml"
+    # Change target to json
+    target_path = config_dir / "theme_colors.json"
 
     if cache_path.exists():
         print(f"Using cached theme for {path}")
         try:
-             shutil.copy(cache_path, target_path)
-             return
+             # If cache is QML (old), regenerate. If JSON (new), copy.
+             # Actually, let's just regenerate to be safe during migration or ensure cache is also JSON
+             # For now, let's just regenerate to ensure JSON format
+             pass 
         except Exception as e:
              print(f"Failed to use cache: {e}", file=sys.stderr)
              # Fallthrough to regenerate
@@ -113,42 +116,37 @@ def generate_theme(path):
                 return entry.get("dark", entry.get("default", entry.get("light", default)))
             return default
         
-        qml_content = "import QtQuick\n\nQtObject {\n"
-        qml_content += f'    readonly property color background: "{get_color("background", "#1e1e2e")}"\n'
-        qml_content += f'    readonly property color textOnBackground: "{get_color("on_background", "#cdd6f4")}"\n'
-        qml_content += f'    readonly property color surface: "{get_color("surface", "#313244")}"\n'
-        qml_content += f'    readonly property color textOnSurface: "{get_color("on_surface", "#cdd6f4")}"\n'
-        qml_content += f'    readonly property color surfaceVariant: "{get_color("surface_variant", "#45475a")}"\n'
-        qml_content += f'    readonly property color textOnSurfaceVariant: "{get_color("on_surface_variant", "#cdd6f4")}"\n'
-        qml_content += f'    readonly property color primary: "{get_color("primary", "#89b4fa")}"\n'
-        qml_content += f'    readonly property color textOnPrimary: "{get_color("on_primary", "#1e1e2e")}"\n'
-        qml_content += f'    readonly property color secondary: "{get_color("secondary", "#a6adc8")}"\n'
-        qml_content += f'    readonly property color textOnSecondary: "{get_color("on_secondary", "#1e1e2e")}"\n'
-        qml_content += f'    readonly property color errorColor: "{get_color("error", "#f38ba8")}"\n'
-        qml_content += f'    readonly property color textOnError: "{get_color("on_error", "#1e1e2e")}"\n'
-        qml_content += f'    readonly property color outline: "{get_color("outline", "#313244")}"\n'
-        qml_content += f'    readonly property color shadow: "{get_color("shadow", "#000000")}"\n'
+        # Create JSON structure for QML
+        theme_colors = {
+            "background": get_color("background", "#1e1e2e"),
+            "textOnBackground": get_color("on_background", "#cdd6f4"),
+            "surface": get_color("surface", "#313244"),
+            "textOnSurface": get_color("on_surface", "#cdd6f4"),
+            "surfaceVariant": get_color("surface_variant", "#45475a"),
+            "textOnSurfaceVariant": get_color("on_surface_variant", "#cdd6f4"),
+            "primary": get_color("primary", "#89b4fa"),
+            "textOnPrimary": get_color("on_primary", "#1e1e2e"),
+            "secondary": get_color("secondary", "#a6adc8"),
+            "textOnSecondary": get_color("on_secondary", "#1e1e2e"),
+            "errorColor": get_color("error", "#f38ba8"),
+            "textOnError": get_color("on_error", "#1e1e2e"),
+            "outline": get_color("outline", "#313244"),
+            "shadow": get_color("shadow", "#000000")
+        }
         
-        # Mappings
-        qml_content += f'    readonly property color text: textOnBackground\n'
-        qml_content += f'    readonly property color textMuted: textOnSurfaceVariant\n'
-        qml_content += f'    readonly property color textSecondary: secondary\n'
-        qml_content += f'    readonly property color accent: primary\n'
-        qml_content += f'    readonly property color hover: surfaceVariant\n'
-        
-        qml_content += "}\n"
+        # Derived values/mappings can be done in QML or here. constant mappings are better in QML if possible, 
+        # but to match existing Colors.qml we can just send the base colors.
         
         if not config_dir.exists():
             config_dir.mkdir(parents=True, exist_ok=True)
             
-        # Save to cache first
-        with open(cache_path, "w") as f:
-            f.write(qml_content)
-            
-        # Then copy to target
-        shutil.copy(cache_path, target_path)
+        with open(target_path, "w") as f:
+            json.dump(theme_colors, f)
         
-        print("Theme generated and cached successfully.")
+        # We can also update the cache to be JSON now
+        # ... later
+        
+        print("Theme generated and saved to theme_colors.json successfully.")
             
     except Exception as e:
         print(f"Error generating theme: {e}", file=sys.stderr)

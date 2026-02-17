@@ -1,19 +1,19 @@
 import QtQuick
 
 QtObject {
-    readonly property color background: "#1a1110"
-    readonly property color textOnBackground: "#f1dfdc"
-    readonly property color surface: "#1a1110"
-    readonly property color textOnSurface: "#f1dfdc"
-    readonly property color surfaceVariant: "#534341"
-    readonly property color textOnSurfaceVariant: "#d8c2be"
-    readonly property color primary: "#ffb4a8"
-    readonly property color textOnPrimary: "#561e16"
-    readonly property color secondary: "#e7bdb6"
-    readonly property color textOnSecondary: "#442925"
+    readonly property color background: "#161217"
+    readonly property color textOnBackground: "#e8e0e8"
+    readonly property color surface: "#161217"
+    readonly property color textOnSurface: "#e8e0e8"
+    readonly property color surfaceVariant: "#4b454d"
+    readonly property color textOnSurfaceVariant: "#cdc3ce"
+    readonly property color primary: "#deb8f7"
+    readonly property color textOnPrimary: "#402357"
+    readonly property color secondary: "#d1c1d9"
+    readonly property color textOnSecondary: "#372c3f"
     readonly property color errorColor: "#ffb4ab"
     readonly property color textOnError: "#690005"
-    readonly property color outline: "#a08c89"
+    readonly property color outline: "#968e98"
     readonly property color shadow: "#000000"
     readonly property color text: textOnBackground
     readonly property color textMuted: textOnSurfaceVariant

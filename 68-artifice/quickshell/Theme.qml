@@ -1,24 +1,43 @@
 import QtQuick
 
 QtObject {
-    property var palette: Colors {}
-
-    // Colors
-    readonly property color background: palette.background
-    readonly property color surface: palette.surface
-    readonly property color surfaceVariant: palette.surfaceVariant
+    // Colors - Dynamic
+    property color background: "#161217"
+    property color surface: "#161217"
+    property color surfaceVariant: "#4b454d"
     
-    readonly property color primary: palette.primary
-    readonly property color primaryText: palette.textOnPrimary
+    property color primary: "#deb8f7"
+    property color primaryText: "#402357"
     
-    readonly property color text: palette.textOnBackground // map to textOnBackground
-    readonly property color textMuted: palette.textOnSurfaceVariant // map to textOnSurfaceVariant
-    readonly property color textSecondary: palette.textSecondary
+    property color text: "#e8e0e8" // textOnBackground
+    property color textMuted: "#cdc3ce" // textOnSurfaceVariant
+    property color textSecondary: "#d1c1d9" // secondary
     
-    readonly property color accent: palette.accent
-    readonly property color error: palette.errorColor
-    readonly property color border: palette.outline
-    readonly property color hover: palette.hover
+    property color accent: "#deb8f7" // primary
+    property color error: "#ffb4ab"
+    property color border: "#968e98" // outline
+    property color hover: "#4b454d" // surfaceVariant
+    
+    // Helper to load from JSON object
+    function loadTheme(colors) {
+        if (!colors) return;
+        
+        background = colors.background || background;
+        surface = colors.surface || surface;
+        surfaceVariant = colors.surfaceVariant || surfaceVariant;
+        
+        primary = colors.primary || primary;
+        primaryText = colors.textOnPrimary || primaryText;
+        
+        text = colors.textOnBackground || text;
+        textMuted = colors.textOnSurfaceVariant || textMuted;
+        textSecondary = colors.textSecondary || colors.secondary || textSecondary;
+        
+        accent = colors.primary || accent;
+        error = colors.errorColor || error;
+        border = colors.outline || border;
+        hover = colors.surfaceVariant || hover;
+    }
     
     // Spacing
     readonly property int spacingSmall: 5
