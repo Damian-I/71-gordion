@@ -31,6 +31,7 @@ Rectangle {
         if (except !== clipboardManagerLoader && clipboardManagerLoader.active) clipboardManagerLoader.item.visible = false
         if (except !== updateManagerLoader && updateManagerLoader.active) updateManagerLoader.item.visible = false
         if (except !== audioControlCenterLoader && audioControlCenterLoader.active) audioControlCenterLoader.item.visible = false
+        if (except !== networkPanelLoader && networkPanelLoader.active) networkPanelLoader.item.visible = false
     }
 
     // Dismiss popups on bar click (background)
@@ -82,7 +83,17 @@ Rectangle {
             }
         }
 
-        NetworkIcon {}
+        NetworkIcon {
+            id: networkIcon
+            onClicked: {
+                if (!networkPanelLoader.active) {
+                    networkPanelLoader.active = true;
+                } else {
+                    if (!networkPanelLoader.item.visible) closePopups(networkPanelLoader)
+                    networkPanelLoader.item.visible = !networkPanelLoader.item.visible
+                }
+            }
+        }
         
         VolumeIcon {
             id: volumeIcon
@@ -206,6 +217,21 @@ Rectangle {
              
              closePopups(audioControlCenterLoader)
              item.visible = true
+        }
+    }
+
+    // Network Panel Loader
+    Loader {
+        id: networkPanelLoader
+        active: false
+        source: "NetworkPanel.qml"
+        onLoaded: {
+            item.screen = Qt.binding(() => root.activeScreen)
+            item.vpnConnected = Qt.binding(() => networkIcon.vpnConnected)
+            
+            
+            closePopups(networkPanelLoader)
+            item.visible = true
         }
     }
 

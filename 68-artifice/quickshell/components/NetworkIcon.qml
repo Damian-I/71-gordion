@@ -12,6 +12,9 @@ Rectangle {
     color: mouseArea.containsMouse ? theme.hover : "transparent"
     radius: theme.radiusSmall
     
+    signal clicked(var mouse)
+    
+    
     // State properties
     property bool ethernetConnected: false
     property bool wifiConnected: false
@@ -119,6 +122,20 @@ Rectangle {
         }
     }
 
+    // VPN Toggle Process
+    Process {
+        id: vpnToggle
+    }
+    
+    function toggleVpn() {
+        if (networkIcon.vpnConnected) {
+            vpnToggle.command = ["piactl", "disconnect"];
+        } else {
+            vpnToggle.command = ["piactl", "connect"];
+        }
+        vpnToggle.running = true;
+    }
+
     // Checking Timer
     Timer {
         interval: 3000 // Check every 3 seconds
@@ -182,10 +199,11 @@ Rectangle {
             id: statusText
             anchors.centerIn: parent
             text: {
-                if (networkIcon.vpnConnected) return "VPN: Connected";
-                if (networkIcon.ethernetConnected) return "Ethernet: Connected";
-                if (networkIcon.wifiConnected) return "WiFi: " + networkIcon.wifiSignal + "%";
-                return "Disconnected";
+                if (networkIcon.vpnConnected) return "VPN: Connected (Right click to disconnect)";
+                if (networkIcon.ethernetConnected) return "Ethernet: Connected (Right click to connect VPN)";
+                if (networkIcon.wifiConnected) return "WiFi: " + networkIcon.wifiSignal + "% (Right click to connect VPN)";
+                return "Disconnected (Right click to connect VPN)";
+
             }
             color: theme.text
             font.pixelSize: theme.fontSizeSmall
@@ -196,6 +214,16 @@ Rectangle {
         id: mouseArea
         anchors.fill: parent
         hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+
         cursorShape: Qt.PointingHandCursor
+        onClicked: (mouse) => {
+            if (mouse.button === Qt.RightButton) {
+                networkIcon.toggleVpn();
+            } else {
+                networkIcon.clicked(mouse);
+            }
+        }
+
     }
 }
