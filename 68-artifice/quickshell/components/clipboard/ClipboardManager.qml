@@ -44,10 +44,10 @@ PanelWindow {
         anchors.rightMargin: theme.spacingSmall
         y: theme.spacingSmall
         
-        width: theme.popupWidth // Wider interface
-        height: theme.popupHeight // Taller interface
+        width: theme.panelWidth // Wider interface
+        height: theme.panelHeight // Taller interface
         
-        color: theme.popupBackground // Slight transparency
+        color: theme.panelBackground // Slight transparency
         radius: theme.radiusLarge
         border.color: theme.border
         border.width: theme.borderWidth

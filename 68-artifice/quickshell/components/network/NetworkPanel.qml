@@ -77,7 +77,7 @@ PanelWindow {
         width: theme.networkWidth
         height: contentColumn.height + theme.spacingLarge * 2
         
-        color: theme.popupBackground
+        color: theme.panelBackground
         radius: theme.radiusLarge
         border.color: theme.border
         border.width: theme.borderWidth

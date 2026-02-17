@@ -103,10 +103,10 @@ QtObject {
     readonly property int animationDuration: 150
     
     // Refactored Properties
-    readonly property int popupWidth: 500
-    readonly property int popupHeight: 600
-    readonly property real popupOpacity: 0.95
-    readonly property color popupBackground: Qt.rgba(background.r, background.g, background.b, popupOpacity)
+    readonly property int panelWidth: 500
+    readonly property int panelHeight: 600
+    readonly property real panelOpacity: 0.95
+    readonly property color panelBackground: Qt.rgba(background.r, background.g, background.b, panelOpacity)
     
     readonly property int barItemWidth: 30
     readonly property int barItemHeight: 24 // 30 * 0.8

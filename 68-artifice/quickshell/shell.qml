@@ -88,7 +88,7 @@ ShellRoot {
     
     Process {
         id: setWallpaperProcess
-        onExited: exitCode => {
+        onExited: {
             if (exitCode === 0) {
                  loadThemeProcess.running = true;
             }
@@ -497,7 +497,7 @@ ShellRoot {
     Loader {
         id: dashboardLoader
         active: false
-        source: "components/dashboard/DashboardPopup.qml"
+        source: "components/dashboard/Dashboard.qml"
         
         onStatusChanged: {
             if (status == Loader.Error) {

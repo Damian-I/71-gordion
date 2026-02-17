@@ -32,7 +32,7 @@ Rectangle {
     signal clearClipboardHistory()
     signal toggleDashboard()
     
-    function closePopups(except) {
+    function closePanels(except) {
         if (except !== notificationCenterLoader && notificationCenterLoader.active) notificationCenterLoader.item.visible = false
         if (except !== clipboardManagerLoader && clipboardManagerLoader.active) clipboardManagerLoader.item.visible = false
         if (except !== updateManagerLoader && updateManagerLoader.active) updateManagerLoader.item.visible = false
@@ -40,10 +40,10 @@ Rectangle {
         if (except !== networkPanelLoader && networkPanelLoader.active) networkPanelLoader.item.visible = false
     }
 
-    // Dismiss popups on bar click (background)
+    // Dismiss panels on bar click (background)
     MouseArea {
         anchors.fill: parent
-        onClicked: closePopups(null)
+        onClicked: closePanels(null)
         z: -1
     }
     
@@ -95,7 +95,7 @@ Rectangle {
                 if (!networkPanelLoader.active) {
                     networkPanelLoader.active = true;
                 } else {
-                    if (!networkPanelLoader.item.visible) closePopups(networkPanelLoader)
+                    if (!networkPanelLoader.item.visible) closePanels(networkPanelLoader)
                     networkPanelLoader.item.visible = !networkPanelLoader.item.visible
                 }
             }
@@ -106,7 +106,7 @@ Rectangle {
             activeScreen: root.activeScreen
             onClicked: (mouse) => {
                 if (mouse.button === Qt.LeftButton) {
-                    if (!audioControlCenterLoader.item.visible) closePopups(audioControlCenterLoader)
+                    if (!audioControlCenterLoader.item.visible) closePanels(audioControlCenterLoader)
                     audioControlCenterLoader.item.visible = !audioControlCenterLoader.item.visible
                 } else {
                     volumeIcon.toggleMute()
@@ -123,7 +123,7 @@ Rectangle {
                     if (!updateManagerLoader.active) {
                          updateManagerLoader.active = true;
                     } else {
-                        if (!updateManagerLoader.item.visible) closePopups(updateManagerLoader)
+                        if (!updateManagerLoader.item.visible) closePanels(updateManagerLoader)
                         updateManagerLoader.item.visible = !updateManagerLoader.item.visible
                     }
                 }
@@ -135,7 +135,7 @@ Rectangle {
                 if (!clipboardManagerLoader.active) {
                     clipboardManagerLoader.active = true;
                 } else {
-                    if (!clipboardManagerLoader.item.visible) closePopups(clipboardManagerLoader)
+                    if (!clipboardManagerLoader.item.visible) closePanels(clipboardManagerLoader)
                     clipboardManagerLoader.item.visible = !clipboardManagerLoader.item.visible
                 }
             }
@@ -148,7 +148,7 @@ Rectangle {
                 if (!notificationCenterLoader.active) {
                      notificationCenterLoader.active = true;
                 } else {
-                    if (!notificationCenterLoader.item.visible) closePopups(notificationCenterLoader)
+                    if (!notificationCenterLoader.item.visible) closePanels(notificationCenterLoader)
                     notificationCenterLoader.item.visible = !notificationCenterLoader.item.visible
                 }
                 notificationBellClicked()
@@ -171,7 +171,7 @@ Rectangle {
             item.pinItem.connect(id => root.pinClipboardItem(id))
             item.clearAll.connect(() => root.clearClipboardHistory())
             
-            closePopups(clipboardManagerLoader)
+            closePanels(clipboardManagerLoader)
             item.visible = true
         }
     }
@@ -189,7 +189,7 @@ Rectangle {
             item.clearAll.connect(() => root.clearAll())
             item.copyNotifications.connect(text => root.copyNotifications(text))
             
-            closePopups(notificationCenterLoader)
+            closePanels(notificationCenterLoader)
             item.visible = true
         }
     }
@@ -205,7 +205,7 @@ Rectangle {
             item.lastCheckTime = Qt.binding(() => updateIcon ? updateIcon.lastCheckTime : new Date())
             item.updateFinished.connect(() => { if(updateIcon) updateIcon.refresh() })
             
-            closePopups(updateManagerLoader)
+            closePanels(updateManagerLoader)
             item.visible = true
         }
     }
@@ -231,7 +231,7 @@ Rectangle {
             item.vpnConnected = Qt.binding(() => networkIcon.vpnConnected)
             
             
-            closePopups(networkPanelLoader)
+            closePanels(networkPanelLoader)
             item.visible = true
         }
     }

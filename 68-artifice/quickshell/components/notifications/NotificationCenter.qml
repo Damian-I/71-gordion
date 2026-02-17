@@ -48,10 +48,10 @@ PanelWindow {
         
         // Increased size
         // Increased size
-        width: theme.popupWidth
-        height: theme.popupHeight
+        width: theme.panelWidth
+        height: theme.panelHeight
         
-        color: theme.popupBackground
+        color: theme.panelBackground
         radius: theme.radiusLarge
         border.color: theme.border
         border.width: theme.borderWidth

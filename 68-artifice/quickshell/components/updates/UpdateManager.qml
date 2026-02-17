@@ -102,11 +102,11 @@ PanelWindow {
         anchors.rightMargin: theme.spacingSmall
         y: theme.spacingSmall
         
-        // Match size with other popups
-        width: theme.popupWidth
-        height: theme.popupHeight
+        // Match size with other panels
+        width: theme.panelWidth
+        height: theme.panelHeight
         
-        color: theme.popupBackground
+        color: theme.panelBackground
         radius: theme.radiusLarge
         border.color: theme.border
         border.width: theme.borderWidth
@@ -287,7 +287,7 @@ PanelWindow {
                         console.log("Running update command:", args.join(" "));
                         executeUpdate.command = args;
                         executeUpdate.running = true;
-                        updateManager.visible = false; // Close popup
+                        updateManager.visible = false; // Close panel
                     }
                 }
             }
