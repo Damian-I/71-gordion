@@ -106,12 +106,8 @@ Rectangle {
             activeScreen: root.activeScreen
             onClicked: (mouse) => {
                 if (mouse.button === Qt.LeftButton) {
-                    if (!audioControlCenterLoader.active) {
-                        audioControlCenterLoader.active = true;
-                    } else {
-                        if (!audioControlCenterLoader.item.visible) closePopups(audioControlCenterLoader)
-                        audioControlCenterLoader.item.visible = !audioControlCenterLoader.item.visible
-                    }
+                    if (!audioControlCenterLoader.item.visible) closePopups(audioControlCenterLoader)
+                    audioControlCenterLoader.item.visible = !audioControlCenterLoader.item.visible
                 } else {
                     volumeIcon.toggleMute()
                 }
@@ -217,13 +213,11 @@ Rectangle {
     // Audio Control Center Loader
     Loader {
         id: audioControlCenterLoader
-        active: false
+        active: true
         source: "audio/AudioControlCenter.qml"
         onLoaded: {
              item.screen = Qt.binding(() => root.activeScreen)
-             
-             closePopups(audioControlCenterLoader)
-             item.visible = true
+             item.visible = false
         }
     }
 
