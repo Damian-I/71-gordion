@@ -6,6 +6,8 @@ import Quickshell.Wayland
 import Quickshell.Io
 import "../../" as Root
 import "../" as Components
+// import "DashboardCalendarView.qml" as CalendarView
+
 
 
 PanelWindow {
@@ -117,18 +119,13 @@ PanelWindow {
                 Item {
                     id: overviewTab
                     
-                    Column {
-                        anchors.centerIn: parent
-                        spacing: theme.spacingLarge
-
-
-                        // DashboardDateTime {}
-
                         //Components.DashDateTime {}
                         
-                        //Components.DashCalendar {}
+                        Loader {
+                            anchors.centerIn: parent
+                            source: "DashCalendar.qml"
+                        }
                     }
-                }
                 
                 // Index 1: Wallpapers
                 Item {
