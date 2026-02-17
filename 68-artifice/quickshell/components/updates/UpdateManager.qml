@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
-import ".." as Root
+import "../../" as Root
 
 PanelWindow {
     Root.Theme { id: theme }
@@ -18,7 +18,7 @@ PanelWindow {
         id: updateModel
     }
     
-    property string scriptPath: Qt.resolvedUrl("../scripts/update_checker.py").toString().replace("file://", "")
+    property string scriptPath: Qt.resolvedUrl("../../scripts/update_checker.py").toString().replace("file://", "")
     
     signal updateFinished()
 

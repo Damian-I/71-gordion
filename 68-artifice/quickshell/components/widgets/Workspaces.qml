@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell.Hyprland
 import Quickshell.Io
-import ".." as Root
+import "../../" as Root
 
 Row {
     Root.Theme { id: theme }
@@ -10,7 +10,7 @@ Row {
     
     Process {
         id: openOverview
-        command: ["quickshell", "ipc", "-c", Qt.resolvedUrl("../overview").toString().replace("file://", ""), "call", "overview", "toggle"]
+        command: ["quickshell", "ipc", "-c", Qt.resolvedUrl("../../overview").toString().replace("file://", ""), "call", "overview", "toggle"]
         stdout: SplitParser { onRead: data => console.log("Overview IPC stdout:", data) }
         stderr: SplitParser { onRead: data => console.log("Overview IPC stderr:", data) }
     }

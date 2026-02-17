@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
-import ".." as Root
+import "../../" as Root
 
 PanelWindow {
     id: wallpaperPicker
@@ -58,7 +58,6 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
-                clip: true
                 cellWidth: theme.wallpaperGridSize
                 cellHeight: theme.wallpaperGridSize
                 
@@ -89,7 +88,7 @@ PanelWindow {
                             MouseArea {
                                 anchors.fill: parent
                                 onClicked: {
-                                    setWallpaperProcess.command = ["python3", Qt.resolvedUrl("../scripts/wallpaper_manager.py").toString().replace("file://", ""), "set", modelData];
+                                    setWallpaperProcess.command = ["python3", Qt.resolvedUrl("../../scripts/wallpaper_manager.py").toString().replace("file://", ""), "set", modelData];
                                     setWallpaperProcess.running = true;
                                     wallpaperPicker.wallpaperSelected(modelData);
                                     wallpaperPicker.visible = false;
@@ -121,7 +120,7 @@ PanelWindow {
     
     Process {
         id: listProcess
-        command: ["python3", Qt.resolvedUrl("../scripts/wallpaper_manager.py").toString().replace("file://", ""), "list"]
+        command: ["python3", Qt.resolvedUrl("../../scripts/wallpaper_manager.py").toString().replace("file://", ""), "list"]
         stdout: SplitParser {
             onRead: data => {
                 try {

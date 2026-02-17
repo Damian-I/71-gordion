@@ -1,5 +1,5 @@
 import QtQuick
-import ".." as Root
+import "../../" as Root
 
 Rectangle {
     Root.Theme { id: theme }

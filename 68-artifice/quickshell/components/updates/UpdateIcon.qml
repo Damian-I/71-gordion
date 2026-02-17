@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell.Io
-import ".." as Root
+import "../../" as Root
 
 Rectangle {
     Root.Theme { id: theme }
@@ -15,7 +15,7 @@ Rectangle {
     property var updateList: []
     property int updateCount: updateList.length
     property bool hasUpdates: updateCount > 0
-    property string scriptPath: Qt.resolvedUrl("../scripts/update_checker.py").toString().replace("file://", "")
+    property string scriptPath: Qt.resolvedUrl("../../scripts/update_checker.py").toString().replace("file://", "")
     
     Component.onCompleted: {
         checkUpdates.running = true;

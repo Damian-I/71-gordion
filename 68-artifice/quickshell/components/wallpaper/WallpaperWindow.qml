@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Io
+import "../../" as Root
 
 PanelWindow {
     id: wallpaperWindow

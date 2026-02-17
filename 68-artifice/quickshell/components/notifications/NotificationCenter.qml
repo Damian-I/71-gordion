@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import ".." as Root
+import "../../" as Root
 
 PanelWindow {
     Root.Theme { id: theme }
@@ -171,7 +171,7 @@ PanelWindow {
                     NumberAnimation { property: "opacity"; to: 0; duration: 200 }
                     NumberAnimation { property: "scale"; to: 0.9; duration: 200 }
                 }
-
+                
                 displaced: Transition {
                     NumberAnimation { property: "y"; duration: 200; easing.type: Easing.OutQuad }
                 }

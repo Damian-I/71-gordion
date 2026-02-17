@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell.Io
-import ".." as Root
+import "../../" as Root
 
 Rectangle {
     Root.Theme { id: theme }

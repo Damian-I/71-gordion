@@ -4,7 +4,9 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
-import ".." as Root
+import "../../" as Root
+import "../" as Components
+
 
 PanelWindow {
     id: dashboardPopup
@@ -119,9 +121,12 @@ PanelWindow {
                         anchors.centerIn: parent
                         spacing: theme.spacingLarge
 
-                        DashboardDateTime {}
 
-                        DashboardCalendar {}
+                        // DashboardDateTime {}
+
+                        //Components.DashDateTime {}
+                        
+                        //Components.DashCalendar {}
                     }
                 }
                 

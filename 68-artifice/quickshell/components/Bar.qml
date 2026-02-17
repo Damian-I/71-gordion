@@ -1,6 +1,12 @@
 import QtQuick
 import Quickshell.Hyprland
 import ".." as Root
+import "widgets"
+import "audio"
+import "network"
+import "notifications"
+import "updates"
+import "clipboard"
 
 Rectangle {
     id: root
@@ -160,7 +166,7 @@ Rectangle {
     Loader {
         id: clipboardManagerLoader
         active: false
-        source: "ClipboardManager.qml"
+        source: "clipboard/ClipboardManager.qml"
         onLoaded: {
             item.screen = Qt.binding(() => root.activeScreen)
             item.clipboardItems = Qt.binding(() => root.clipboardItems)
@@ -178,7 +184,7 @@ Rectangle {
     Loader {
         id: notificationCenterLoader
         active: false
-        source: "NotificationCenter.qml"
+        source: "notifications/NotificationCenter.qml"
         onLoaded: {
             item.screen = Qt.binding(() => root.activeScreen)
             item.notifications = Qt.binding(() => root.notifications)
@@ -196,7 +202,7 @@ Rectangle {
     Loader {
         id: updateManagerLoader
         active: false
-        source: "UpdateManager.qml"
+        source: "updates/UpdateManager.qml"
         onLoaded: {
             item.screen = Qt.binding(() => root.activeScreen)
             item.updates = Qt.binding(() => updateIcon ? updateIcon.updateList : [])
@@ -211,7 +217,7 @@ Rectangle {
     Loader {
         id: audioControlCenterLoader
         active: false
-        source: "AudioControlCenter.qml"
+        source: "audio/AudioControlCenter.qml"
         onLoaded: {
              item.screen = Qt.binding(() => root.activeScreen)
              
@@ -224,7 +230,7 @@ Rectangle {
     Loader {
         id: networkPanelLoader
         active: false
-        source: "NetworkPanel.qml"
+        source: "network/NetworkPanel.qml"
         onLoaded: {
             item.screen = Qt.binding(() => root.activeScreen)
             item.vpnConnected = Qt.binding(() => networkIcon.vpnConnected)

@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-import ".." as Root
+import "../../" as Root
 
 Rectangle {
     Root.Theme { id: theme }
@@ -42,6 +42,7 @@ Rectangle {
     // Highlight default device
     border.color: delegate.isDefault ? theme.primary : "transparent"
     border.width: delegate.isDefault ? 2 : 0
+
     function getOverdriveColor(level) {
         if (level <= 0) return theme.primary;
         // Peach/Orange: #fab387 (distinct from red/muted)

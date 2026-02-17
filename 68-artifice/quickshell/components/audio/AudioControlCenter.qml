@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
-import ".." as Root
+import "../../" as Root
 
 PanelWindow {
     Root.Theme { id: theme }
@@ -37,8 +37,8 @@ PanelWindow {
     ListModel { id: streamModel }
     
     // Script Paths
-    property string managerPath: Qt.resolvedUrl("../scripts/audio_manager.py").toString().replace("file://", "")
-    property string settingsPath: Qt.resolvedUrl("../scripts/audio_settings.py").toString().replace("file://", "")
+    property string managerPath: Qt.resolvedUrl("../../scripts/audio_manager.py").toString().replace("file://", "")
+    property string settingsPath: Qt.resolvedUrl("../../scripts/audio_settings.py").toString().replace("file://", "")
     
     property var hiddenDevices: []
     property bool showHiddenOutputs: false

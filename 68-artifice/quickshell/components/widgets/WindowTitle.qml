@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
-import ".." as Root
+import "../../" as Root
 
 Text {
     Root.Theme { id: theme }

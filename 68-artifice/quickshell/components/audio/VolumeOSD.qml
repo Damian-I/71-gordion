@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import ".." as Root
+import "../../" as Root
 
 PanelWindow {
     Root.Theme { id: theme }

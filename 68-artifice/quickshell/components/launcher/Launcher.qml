@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Io
-import ".." as Root
+import "../../" as Root
 
 PanelWindow {
     Root.Theme { id: theme }

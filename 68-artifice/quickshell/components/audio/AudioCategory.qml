@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import ".." as Root
+import "../../" as Root
 
 Column {
     Root.Theme { id: theme }

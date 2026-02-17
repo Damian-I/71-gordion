@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-import ".." as Root
+import "../../" as Root
 import Quickshell.Services.SystemTray
 
 Rectangle {

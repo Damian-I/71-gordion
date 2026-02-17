@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
-import ".." as Root
+import "../../" as Root
 
 Rectangle {
     id: networkIcon

@@ -6,6 +6,9 @@ import Quickshell.Hyprland
 import Quickshell.Services.Notifications
 import Quickshell.Io
 import "components"
+import "components/wallpaper"
+import "components/notifications"
+import "components/launcher"
 
 
 ShellRoot {
@@ -470,8 +473,17 @@ ShellRoot {
     Loader {
         id: dashboardLoader
         active: false
-        source: "components/DashboardPopup.qml"
+        source: "components/dashboard/DashboardPopup.qml"
+        
+        onStatusChanged: {
+            if (status == Loader.Error) {
+                console.log("DashboardLoader Error:", sourceComponent ? sourceComponent.errorString() : "Unknown error");
+            }
+        }
+
         onLoaded: {
+            if (!item) return;
+
             // Bind properties
             item.shuffleEnabled = Qt.binding(function() { return root.shuffleEnabled });
             item.shuffleInterval = Qt.binding(function() { return root.shuffleInterval });
@@ -493,7 +505,17 @@ ShellRoot {
         if (!dashboardLoader.active) {
             dashboardLoader.active = true;
         } else {
-            dashboardLoader.item.visible = !dashboardLoader.item.visible;
+            if (dashboardLoader.status == Loader.Ready && dashboardLoader.item) {
+                dashboardLoader.item.visible = !dashboardLoader.item.visible;
+            } else if (dashboardLoader.status == Loader.Error) {
+                console.log("Dashboard failed to load previously. Retrying...");
+                dashboardLoader.active = false;
+                dashboardLoader.active = true;
+            } else {
+                 console.log("Dashboard is causing issues. Resetting.");
+                 dashboardLoader.active = false;
+                 dashboardLoader.active = true;
+            }
         }
     }
 

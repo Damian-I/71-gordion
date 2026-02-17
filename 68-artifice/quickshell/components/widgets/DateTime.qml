@@ -1,5 +1,5 @@
 import QtQuick
-import ".." as Root
+import "../../" as Root
 
 Text {
     Root.Theme { id: theme }
@@ -9,9 +9,6 @@ Text {
     color: theme.text
     font.pixelSize: theme.fontSizeNormal
     signal clicked(var mouse)
-    
-    // ... existing functions ...
-    // Note: I will replace the signal line and MouseArea block
     
     function updateTime() {
         var now = new Date();
