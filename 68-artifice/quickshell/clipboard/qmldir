@@ -1,0 +1,4 @@
+ClipboardIcon 1.0 ClipboardIcon.qml
+ClipboardManager 1.0 ClipboardManager.qml
+ClipboardItemDelegate 1.0 ClipboardItemDelegate.qml
+ClipboardTabButton 1.0 ClipboardTabButton.qml

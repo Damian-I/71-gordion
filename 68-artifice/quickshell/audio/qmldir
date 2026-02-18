@@ -1,0 +1,9 @@
+VolumeIcon 1.0 VolumeIcon.qml
+VolumeOSD 1.0 VolumeOSD.qml
+AudioControlCenter 1.0 AudioControlCenter.qml
+AudioCategory 1.0 AudioCategory.qml
+AudioDeviceDelegate 1.0 AudioDeviceDelegate.qml
+AudioDeviceActions 1.0 AudioDeviceActions.qml
+AudioMuteButton 1.0 AudioMuteButton.qml
+AudioSlider 1.0 AudioSlider.qml
+StreamMoveMenu 1.0 StreamMoveMenu.qml

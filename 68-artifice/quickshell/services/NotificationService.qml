@@ -1,0 +1,187 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Services.Notifications
+
+pragma Singleton
+
+Item {
+    id: service
+    visible: false
+
+    // ──── Public State ────
+    property var allNotifications: []
+    property int unreadCount: 0
+    property bool dndEnabled: false
+
+    // ──── Active (popup) notifications model ────
+    property ListModel activeNotifications: ListModel {}
+
+    // ──── Script path ────
+    readonly property string scriptPath: {
+        // Resolve relative to the quickshell config root
+        var base = Qt.resolvedUrl("../scripts/notification_manager.py").toString();
+        return base.replace("file://", "");
+    }
+
+    // ──── Notification Server ────
+    NotificationServer {
+        id: notifServer
+
+        onNotification: notification => {
+            console.log("[NotificationService] Received:", notification.summary, notification.body);
+
+            var dataCopy = {
+                summary: notification.summary || "",
+                body: notification.body || "",
+                appName: notification.appName || "",
+                notifId: notification.id,
+                imagePath: notification.imagePath || ""
+            };
+
+            // Show popup if DnD is off
+            if (!service.dndEnabled) {
+                service.activeNotifications.append(dataCopy);
+            }
+
+            // Add to history
+            var notifData = {
+                summary: dataCopy.summary,
+                body: dataCopy.body,
+                appName: dataCopy.appName,
+                id: dataCopy.notifId,
+                timestamp: new Date().getTime(),
+                read: false
+            };
+
+            var newHistory = [notifData];
+            var limit = 50;
+            for (var i = 0; i < service.allNotifications.length && i < limit; i++) {
+                newHistory.push(service.allNotifications[i]);
+            }
+            service.allNotifications = newHistory;
+            service.unreadCount++;
+
+            // Persist
+            saveProcess.command = ["python3", service.scriptPath, "save",
+                "--id", String(notifData.id),
+                "--app-name", notifData.appName || "",
+                "--summary", notifData.summary || "",
+                "--body", notifData.body || "",
+                "--image-path", notification.imagePath || ""
+            ];
+            saveProcess.running = true;
+        }
+    }
+
+    // ──── Public API ────
+    function toggleRead(id) {
+        var list = service.allNotifications;
+        var newList = [];
+        var changed = false;
+
+        for (var i = 0; i < list.length; i++) {
+            var item = list[i];
+            if (item.id == id) {
+                var newItem = Object.assign({}, item);
+                newItem.read = !newItem.read;
+                newList.push(newItem);
+                changed = true;
+            } else {
+                newList.push(item);
+            }
+        }
+
+        if (changed) {
+            service.allNotifications = newList;
+            saveProcess.command = ["python3", scriptPath, "mark_read", "--id", String(id)];
+            saveProcess.running = true;
+        }
+    }
+
+    function deleteNotification(id) {
+        var list = service.allNotifications;
+        var newList = [];
+        var changed = false;
+
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].id != id) {
+                newList.push(list[i]);
+            } else {
+                changed = true;
+            }
+        }
+
+        if (changed) {
+            service.allNotifications = newList;
+            var unread = 0;
+            for (var j = 0; j < newList.length; j++) {
+                if (!newList[j].read) unread++;
+            }
+            service.unreadCount = unread;
+            saveProcess.command = ["python3", scriptPath, "delete", "--id", String(id)];
+            saveProcess.running = true;
+        }
+    }
+
+    function clearAll() {
+        service.allNotifications = [];
+        service.unreadCount = 0;
+        saveProcess.command = ["python3", scriptPath, "clear"];
+        saveProcess.running = true;
+    }
+
+    function copyText(text) {
+        saveProcess.command = ["python3", scriptPath, "copy", "--text", text];
+        saveProcess.running = true;
+    }
+
+    function dismissActiveNotification(id) {
+        for (var i = 0; i < activeNotifications.count; i++) {
+            if (activeNotifications.get(i).notifId === id) {
+                activeNotifications.remove(i);
+                break;
+            }
+        }
+    }
+
+    function markAllRead() {
+        service.unreadCount = 0;
+    }
+
+    function toggleDnd() {
+        service.dndEnabled = !service.dndEnabled;
+    }
+
+    // ──── Processes ────
+    Process {
+        id: loadProcess
+        command: ["python3", service.scriptPath, "load"]
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    var loaded = JSON.parse(data);
+                    if (Array.isArray(loaded)) {
+                        service.allNotifications = loaded;
+                        var unread = 0;
+                        for (var i = 0; i < loaded.length; i++) {
+                            if (!loaded[i].read) unread++;
+                        }
+                        service.unreadCount = unread;
+                    }
+                } catch (e) {
+                    console.log("[NotificationService] Failed to parse:", e);
+                }
+            }
+        }
+    }
+
+    Process {
+        id: saveProcess
+    }
+
+    // ──── Init ────
+    Component.onCompleted: {
+        loadProcess.running = true;
+    }
+}

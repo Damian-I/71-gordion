@@ -5,7 +5,6 @@ import shutil
 
 def get_native_updates():
     try:
-        # checkupdates prints "package old_ver -> new_ver"
         output = subprocess.check_output(["checkupdates"], stderr=subprocess.DEVNULL).decode("utf-8")
         updates = []
         for line in output.splitlines():
@@ -26,10 +25,8 @@ def get_native_updates():
 
 def get_aur_updates():
     try:
-        # yay -Qu prints similar format
         if not shutil.which("yay"):
             return []
-            
         output = subprocess.check_output(["yay", "-Qu"], stderr=subprocess.DEVNULL).decode("utf-8")
         updates = []
         for line in output.splitlines():
@@ -51,24 +48,17 @@ def get_aur_updates():
 def main():
     if len(sys.argv) > 1:
         cmd = sys.argv[1]
-        
         if cmd == "check":
             native = get_native_updates()
             aur = get_aur_updates()
             all_updates = native + aur
             print(json.dumps(all_updates))
-            
         elif cmd == "update":
             packages = sys.argv[2:]
-            
             if not packages:
-                # Update all
                 subprocess.call(["launch-floating-terminal-with-presentation.sh", "yay", "--noconfirm"])
             else:
-                # Update specific packages
-                # yay -S package1 package2 ...
                 subprocess.call(["launch-floating-terminal-with-presentation.sh", "yay", "-S", "--noconfirm"] + packages)
-                
     else:
         print(json.dumps([]))
 

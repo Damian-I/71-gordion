@@ -37,5 +37,5 @@ if __name__ == "__main__":
         if name in settings["hidden"]:
             settings["hidden"].remove(name)
             save_settings(settings)
-    
+
     print(json.dumps(settings))

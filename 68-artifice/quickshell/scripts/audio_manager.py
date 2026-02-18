@@ -15,7 +15,6 @@ def get_defaults():
     try:
         defaults['sink'] = subprocess.check_output(['pactl', 'get-default-sink'], stderr=subprocess.DEVNULL).decode().strip()
     except: defaults['sink'] = ""
-    
     try:
         defaults['source'] = subprocess.check_output(['pactl', 'get-default-source'], stderr=subprocess.DEVNULL).decode().strip()
     except: defaults['source'] = ""
@@ -26,11 +25,9 @@ def get_audio_state():
     sources = run_pactl(['list', 'sources'])
     sink_inputs = run_pactl(['list', 'sink-inputs'])
     defaults = get_defaults()
-    
-    # Process Sinks (Outputs)
+
     processed_sinks = []
     for s in sinks:
-        # Calculate volume percentage (avg of channels)
         vol_obj = s.get('volume', {})
         avg_vol = 0
         count = 0
@@ -43,27 +40,22 @@ def get_audio_state():
                         count += 1
                     except:
                         pass
-        
         final_vol = int(avg_vol / count) if count > 0 else 0
         name = s.get('name')
-        
         processed_sinks.append({
             'id': s.get('index'),
             'name': s.get('description') or name,
             'raw_name': name,
             'volume': final_vol,
             'mute': s.get('mute', False),
-            'icon': '󰕾', # Default icon
+            'icon': '󰕾',
             'isDefault': name == defaults['sink']
         })
 
-    # Process Sources (Inputs)
     processed_sources = []
     for s in sources:
-        # Filter out monitor sources (they are just outputs echoed back)
-        if s.get('monitor_of_sink') != None: # In JSON null is None
+        if s.get('monitor_of_sink') != None:
             continue
-            
         vol_obj = s.get('volume', {})
         avg_vol = 0
         count = 0
@@ -76,10 +68,8 @@ def get_audio_state():
                         count += 1
                     except:
                         pass
-        
         final_vol = int(avg_vol / count) if count > 0 else 0
         name = s.get('name')
-        
         processed_sources.append({
             'id': s.get('index'),
             'name': s.get('description') or name,
@@ -90,21 +80,17 @@ def get_audio_state():
             'isDefault': name == defaults['source']
         })
 
-    # Process Sink Inputs (Apps)
     processed_streams = []
     for s in sink_inputs:
         props = s.get('properties', {})
         app_name = props.get('application.name', 'Unknown App')
-        
-        # Determine icon based on app name
-        icon = '󰎈' # Default music note
+        icon = '󰎈'
         lower_name = app_name.lower()
         if 'firefox' in lower_name or 'chrome' in lower_name: icon = '󰈹'
-        elif 'spotify' in lower_name: icon = ''
+        elif 'spotify' in lower_name: icon = ''
         elif 'discord' in lower_name: icon = '󰙯'
         elif 'steam' in lower_name: icon = '󰓓'
         elif 'term' in lower_name: icon = '󰆍'
-        
         vol_obj = s.get('volume', {})
         avg_vol = 0
         count = 0
@@ -117,16 +103,14 @@ def get_audio_state():
                         count += 1
                     except:
                         pass
-        
         final_vol = int(avg_vol / count) if count > 0 else 0
-
         processed_streams.append({
             'id': s.get('index'),
             'name': app_name,
             'volume': final_vol,
             'mute': s.get('mute', False),
             'icon': icon,
-            'sink': s.get('sink') # The sink ID this app is using
+            'sink': s.get('sink')
         })
 
     return {
@@ -136,10 +120,7 @@ def get_audio_state():
     }
 
 if __name__ == "__main__":
-    # If run with 'loop', it prints updates indefinitely
-    # For now, just print once
     print(json.dumps(get_audio_state()))
-    # Simple polling loop if arg provided
     if len(sys.argv) > 1 and sys.argv[1] == 'loop':
         while True:
             time.sleep(2)

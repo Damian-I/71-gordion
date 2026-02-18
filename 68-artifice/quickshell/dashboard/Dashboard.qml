@@ -1,0 +1,268 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Io
+import qs.theme as Theme
+import qs.services as Services
+
+PanelWindow {
+    id: dashboardPopup
+
+    visible: false
+
+    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.namespace: "quickshell-dashboard"
+
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
+
+    color: "transparent"
+
+    MouseArea {
+        anchors.fill: parent
+        onPressed: dashboardPopup.visible = false
+        z: -1
+    }
+
+    Rectangle {
+        id: dashboardRect
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Theme.Theme.spacingSmall
+
+        width: Theme.Theme.dashboardWidth
+        height: Theme.Theme.dashboardHeight
+
+        color: Theme.Theme.background
+        radius: Theme.Theme.radiusLarge
+        border.color: Theme.Theme.border
+        border.width: Theme.Theme.borderWidth
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {}
+        }
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: Theme.Theme.spacingLarge
+            spacing: Theme.Theme.spacingMedium
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.Theme.spacingMedium
+
+                Repeater {
+                    model: ["Overview", "Wallpapers"]
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: Theme.Theme.headerHeight
+                        color: stackLayout.currentIndex === index ? Theme.Theme.surfaceVariant : "transparent"
+                        radius: Theme.Theme.radiusMedium
+                        border.color: hoverHandler.hovered ? Theme.Theme.surfaceVariant : "transparent"
+
+                        HoverHandler { id: hoverHandler }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: modelData
+                            color: stackLayout.currentIndex === index ? Theme.Theme.primary : Theme.Theme.text
+                            font.bold: stackLayout.currentIndex === index
+                            font.pixelSize: Theme.Theme.fontSizeMedium
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: stackLayout.currentIndex = index
+                        }
+                    }
+                }
+            }
+
+            StackLayout {
+                id: stackLayout
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                currentIndex: 0
+
+                Item {
+                    id: overviewTab
+                    Loader {
+                        anchors.centerIn: parent
+                        source: "DashCalendar.qml"
+                    }
+                }
+
+                Item {
+                    id: wallpaperTab
+
+                    RowLayout {
+                        id: shuffleControls
+                        anchors.top: parent.top
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: Theme.Theme.spacingMedium
+
+                        Text {
+                            text: "Shuffle:"
+                            color: Theme.Theme.text
+                            font.pixelSize: Theme.Theme.fontSizeMedium
+                            verticalAlignment: Text.AlignVCenter
+                        }
+
+                        CheckBox {
+                            id: shuffleSwitch
+                            checked: Services.WallpaperService.shuffleEnabled
+                            onToggled: Services.WallpaperService.setShuffle(checked)
+
+                            indicator: Rectangle {
+                                implicitWidth: 20
+                                implicitHeight: 20
+                                x: shuffleSwitch.leftPadding
+                                y: parent.height / 2 - height / 2
+                                radius: 4
+                                color: shuffleSwitch.down ? Theme.Theme.surfaceVariant : Theme.Theme.surface
+                                border.color: shuffleSwitch.checked ? Theme.Theme.primary : Theme.Theme.border
+                                border.width: 1
+
+                                Rectangle {
+                                    width: 10
+                                    height: 10
+                                    anchors.centerIn: parent
+                                    radius: 2
+                                    color: Theme.Theme.primary
+                                    visible: shuffleSwitch.checked
+                                }
+                            }
+                        }
+
+                        Item { width: Theme.Theme.spacingLarge; height: 1 }
+
+                        Text {
+                            text: "Interval (min):"
+                            color: Theme.Theme.text
+                            font.pixelSize: Theme.Theme.fontSizeMedium
+                            verticalAlignment: Text.AlignVCenter
+                        }
+
+                        SpinBox {
+                            id: intervalSpinBox
+                            from: 1
+                            to: 60 * 24
+                            value: Services.WallpaperService.shuffleInterval
+                            stepSize: 1
+                            editable: true
+                            onValueModified: Services.WallpaperService.setShuffleInterval(value)
+
+                            contentItem: TextInput {
+                                z: 2
+                                text: intervalSpinBox.textFromValue(intervalSpinBox.value, intervalSpinBox.locale)
+                                font: intervalSpinBox.font
+                                color: Theme.Theme.text
+                                selectionColor: Theme.Theme.primary
+                                selectedTextColor: Theme.Theme.text
+                                horizontalAlignment: Qt.AlignHCenter
+                                verticalAlignment: Qt.AlignVCenter
+                                readOnly: !intervalSpinBox.editable
+                                validator: intervalSpinBox.validator
+                                inputMethodHints: Qt.ImhDigitsOnly
+                            }
+
+                            background: Rectangle {
+                                implicitWidth: 100
+                                implicitHeight: 30
+                                color: Theme.Theme.surface
+                                border.color: Theme.Theme.border
+                                border.width: 1
+                                radius: Theme.Theme.radiusSmall
+                            }
+                        }
+
+                        Item { width: Theme.Theme.spacingLarge; height: 1 }
+
+                        Button {
+                            text: "Refresh"
+                            onClicked: Services.WallpaperService.refreshWallpapers()
+
+                            background: Rectangle {
+                                implicitWidth: 80
+                                implicitHeight: 30
+                                color: parent.down ? Theme.Theme.surfaceVariant : Theme.Theme.surface
+                                radius: Theme.Theme.radiusSmall
+                                border.color: Theme.Theme.border
+                                border.width: 1
+                            }
+                            contentItem: Text {
+                                text: parent.text
+                                color: Theme.Theme.text
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                font.pixelSize: Theme.Theme.fontSizeMedium
+                            }
+                        }
+                    }
+
+                    Text {
+                        text: "Select Wallpaper"
+                        font.pixelSize: Theme.Theme.fontSizeLarge
+                        font.bold: true
+                        color: Theme.Theme.text
+                        anchors.top: shuffleControls.bottom
+                        anchors.topMargin: Theme.Theme.spacingMedium
+                        anchors.horizontalCenter: parent.horizontalCenter
+                    }
+
+                    GridView {
+                        id: wallpaperGrid
+                        anchors.top: shuffleControls.bottom
+                        anchors.topMargin: 50
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        clip: true
+                        cellWidth: Theme.Theme.wallpaperGridSize
+                        cellHeight: Theme.Theme.wallpaperGridSize
+
+                        model: Services.WallpaperService.wallpaperList
+
+                        delegate: Item {
+                            width: wallpaperGrid.cellWidth
+                            height: wallpaperGrid.cellHeight
+
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: Theme.Theme.spacingSmall
+                                color: "transparent"
+                                border.color: hoverHandler.hovered ? Theme.Theme.primary : "transparent"
+                                border.width: 2
+                                radius: Theme.Theme.radiusMedium
+
+                                HoverHandler { id: hoverHandler }
+
+                                Image {
+                                    anchors.fill: parent
+                                    anchors.margins: 2
+                                    source: "file://" + modelData
+                                    fillMode: Image.PreserveAspectCrop
+                                    sourceSize.width: 200
+                                    sourceSize.height: 200
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        onClicked: Services.WallpaperService.setWallpaper(modelData)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
