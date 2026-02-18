@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Io
 import qs.theme as Theme
+import qs.services as Services
 
 Rectangle {
     id: volumeIcon
@@ -9,51 +10,18 @@ Rectangle {
     color: mouseArea.containsMouse ? Theme.Theme.hover : "transparent"
     radius: Theme.Theme.radiusSmall
 
-    property int volume: 0
-    property bool muted: false
     property var activeScreen
-
-    Timer {
-        interval: 2000
-        running: true
-        repeat: true
-        onTriggered: volumeCheck.running = true
-    }
-
-    Component.onCompleted: volumeCheck.running = true
-
-    Process {
-        id: volumeCheck
-        command: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]
-        stdout: SplitParser {
-            onRead: data => {
-                var parts = data.trim().split(" ");
-                if (parts.length >= 2 && parts[0] === "Volume:") {
-                    var vol = parseFloat(parts[1]);
-                    var newVol = Math.round(vol * 100);
-                    if (volumeIcon.volume !== newVol) volumeIcon.volume = newVol;
-                    var isMuted = data.includes("[MUTED]");
-                    if (volumeIcon.muted !== isMuted) volumeIcon.muted = isMuted;
-                }
-            }
-        }
-    }
-
-    Process {
-        id: volumeControl
-        onExited: volumeCheck.running = true
-    }
 
     Text {
         anchors.centerIn: parent
         text: {
-            if (volumeIcon.muted) return "󰝟";
-            if (volumeIcon.volume >= 50) return "󰕾";
-            if (volumeIcon.volume >= 25) return "󰖀";
-            if (volumeIcon.volume > 0) return "󰕿";
+            if (Services.AudioService.muted) return "󰝟";
+            if (Services.AudioService.volume >= 50) return "󰕾";
+            if (Services.AudioService.volume >= 25) return "󰖀";
+            if (Services.AudioService.volume > 0) return "󰕿";
             return "󰝟";
         }
-        color: volumeIcon.muted ? Theme.Theme.textMuted : Theme.Theme.text
+        color: Services.AudioService.muted ? Theme.Theme.textMuted : Theme.Theme.text
         font.pixelSize: Theme.Theme.fontSizeLarge
     }
 
@@ -72,15 +40,10 @@ Rectangle {
         Text {
             id: volText
             anchors.centerIn: parent
-            text: volumeIcon.volume + "%"
+            text: Services.AudioService.volume + "%"
             color: Theme.Theme.text
             font.pixelSize: Theme.Theme.fontSizeSmall
         }
-    }
-
-    function toggleMute() {
-        volumeControl.command = ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"];
-        volumeControl.running = true;
     }
 
     signal clicked(var mouse)
@@ -94,17 +57,16 @@ Rectangle {
         onClicked: (mouse) => volumeIcon.clicked(mouse)
         onWheel: (wheel) => {
             if (wheel.angleDelta.y > 0) {
-                volumeControl.command = ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%+"];
+                Services.AudioService.adjustVolume(5);
             } else {
-                volumeControl.command = ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%-"];
+                Services.AudioService.adjustVolume(-5);
             }
-            volumeControl.running = true;
         }
     }
 
     VolumeOSD {
-        volume: volumeIcon.volume
-        muted: volumeIcon.muted
+        volume: Services.AudioService.volume
+        muted: Services.AudioService.muted
         screen: volumeIcon.activeScreen
     }
 }

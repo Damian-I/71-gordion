@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 import qs.theme as Theme
+import qs.services as Services
 
 PanelWindow {
     id: audioControlCenter
@@ -28,142 +29,6 @@ PanelWindow {
         z: -1
     }
 
-    ListModel { id: sinkModel }
-    ListModel { id: sourceModel }
-    ListModel { id: streamModel }
-
-    property string managerPath: Qt.resolvedUrl("../scripts/audio_manager.py").toString().replace("file://", "")
-    property string settingsPath: Qt.resolvedUrl("../scripts/audio_settings.py").toString().replace("file://", "")
-
-    property var hiddenDevices: []
-    property bool showHiddenOutputs: false
-    property bool showHiddenInputs: false
-    property bool showHiddenMixer: false
-
-    Process {
-        id: settingsProcess
-        function load() {
-            command = ["python3", settingsPath];
-            running = true;
-        }
-        function hide(name) {
-            command = ["python3", settingsPath, "hide", name];
-            running = true;
-        }
-        function unhide(name) {
-            command = ["python3", settingsPath, "unhide", name];
-            running = true;
-        }
-
-        stdout: SplitParser {
-            onRead: data => {
-                try {
-                    var s = JSON.parse(data);
-                    audioControlCenter.hiddenDevices = s.hidden || [];
-                } catch(e) {}
-            }
-        }
-    }
-
-    Component.onCompleted: settingsProcess.load()
-
-    Process {
-        id: audioMonitor
-        command: ["python3", managerPath, "loop"]
-        running: true
-
-        stdout: SplitParser {
-            onRead: data => {
-                try {
-                    var state = JSON.parse(data);
-                    updateModel(sinkModel, state.sinks, audioControlCenter.showHiddenOutputs);
-                    updateModel(sourceModel, state.sources, audioControlCenter.showHiddenInputs);
-                    updateModel(streamModel, state.streams, audioControlCenter.showHiddenMixer);
-                } catch(e) {
-                    console.log("Audio parse error: " + e);
-                }
-            }
-        }
-    }
-
-    Process { id: audioControl }
-
-    function updateModel(model, newData, showHidden) {
-        if (!newData) return;
-
-        newData.sort((a, b) => {
-            var aDef = a.isDefault || false;
-            var bDef = b.isDefault || false;
-            if (aDef && !bDef) return -1;
-            if (!aDef && bDef) return 1;
-            return 0;
-        });
-
-        var filteredData = [];
-        var processedIds = {};
-        for (var i = 0; i < newData.length; i++) {
-            var item = newData[i];
-            var isHidden = audioControlCenter.hiddenDevices.indexOf(item.raw_name || item.name) !== -1;
-            item.isHidden = isHidden;
-            if (!isHidden || showHidden) {
-                filteredData.push(item);
-                processedIds[item.id] = true;
-            }
-        }
-
-        for (var i = 0; i < filteredData.length; i++) {
-            var item = filteredData[i];
-            var id = item.id;
-            var foundIdx = -1;
-            for (var j = i; j < model.count; j++) {
-                if (model.get(j).id === id) { foundIdx = j; break; }
-            }
-            if (foundIdx === -1) {
-                for (var j = 0; j < i; j++) {
-                    if (model.get(j).id === id) { foundIdx = j; break; }
-                }
-            }
-            if (foundIdx !== -1) {
-                model.set(foundIdx, item);
-                if (foundIdx !== i) model.move(foundIdx, i, 1);
-            } else {
-                model.insert(i, item);
-            }
-        }
-
-        for (var i = model.count - 1; i >= 0; i--) {
-            var itemId = model.get(i).id;
-            if (!processedIds.hasOwnProperty(itemId)) model.remove(i);
-        }
-    }
-
-    function setSinkVolume(id, vol) {
-        audioControl.command = ["pactl", "set-sink-volume", id, vol + "%"];
-        audioControl.running = true;
-    }
-    function setSourceVolume(id, vol) {
-        audioControl.command = ["pactl", "set-source-volume", id, vol + "%"];
-        audioControl.running = true;
-    }
-    function setStreamVolume(id, vol) {
-        audioControl.command = ["pactl", "set-sink-input-volume", id, vol + "%"];
-        audioControl.running = true;
-    }
-    function toggleSinkMute(id) {
-        audioControl.command = ["pactl", "set-sink-mute", id, "toggle"];
-        audioControl.running = true;
-    }
-    function setDefaultSink(name) {
-        audioControl.command = ["pactl", "set-default-sink", name];
-        audioControl.running = true;
-    }
-    function setDefaultSource(name) {
-        audioControl.command = ["pactl", "set-default-source", name];
-        audioControl.running = true;
-    }
-    function hideDevice(name) { settingsProcess.hide(name); }
-    function unhideDevice(name) { settingsProcess.unhide(name); }
-
     function showMoveMenu(streamId, currentSinkId, globalX, globalY) {
         var localPos = centerRect.mapFromItem(null, globalX, globalY);
         var targetX = localPos.x - 200;
@@ -173,11 +38,6 @@ PanelWindow {
         streamMoveMenu.targetStreamId = streamId;
         streamMoveMenu.currentSinkId = currentSinkId;
         streamMoveMenu.visible = true;
-    }
-
-    function moveStreamToSink(streamId, sinkId) {
-        audioControl.command = ["pactl", "move-sink-input", streamId, sinkId];
-        audioControl.running = true;
     }
 
     Rectangle {
@@ -197,8 +57,8 @@ PanelWindow {
         StreamMoveMenu {
             id: streamMoveMenu
             visible: false
-            model: sinkModel
-            onSinkSelected: (streamId, sinkId) => audioControlCenter.moveStreamToSink(streamId, sinkId)
+            model: Services.AudioService.sinkModel
+            onSinkSelected: (streamId, sinkId) => Services.AudioService.moveStreamToSink(streamId, sinkId)
             onCloseRequested: visible = false
         }
 
@@ -235,48 +95,48 @@ PanelWindow {
 
                 AudioCategory {
                     title: "Output"
-                    model: sinkModel
-                    visible: sinkModel.count > 0
+                    model: Services.AudioService.sinkModel
+                    visible: Services.AudioService.sinkModel.count > 0
                     expanded: true
                     limitHeight: false
-                    showHidden: audioControlCenter.showHiddenOutputs
-                    onToggleShowHidden: audioControlCenter.showHiddenOutputs = !audioControlCenter.showHiddenOutputs
-                    onItemHideRequested: (name) => audioControlCenter.hideDevice(name)
-                    onItemUnhideRequested: (name) => audioControlCenter.unhideDevice(name)
-                    onItemVolumeSet: (id, vol) => audioControlCenter.setSinkVolume(id, vol)
-                    onItemMuteToggled: (id) => audioControlCenter.toggleSinkMute(id)
-                    onItemSetDefault: (name) => audioControlCenter.setDefaultSink(name)
+                    showHidden: Services.AudioService.showHiddenOutputs
+                    onToggleShowHidden: Services.AudioService.showHiddenOutputs = !Services.AudioService.showHiddenOutputs
+                    onItemHideRequested: (name) => Services.AudioService.hideDevice(name)
+                    onItemUnhideRequested: (name) => Services.AudioService.unhideDevice(name)
+                    onItemVolumeSet: (id, vol) => Services.AudioService.setSinkVolume(id, vol)
+                    onItemMuteToggled: (id) => Services.AudioService.toggleSinkMute(id)
+                    onItemSetDefault: (name) => Services.AudioService.setDefaultSink(name)
                     onRequestTooltip: (text, x, y) => audioControlCenter.showTooltip(text, x, y)
                     onHideTooltip: audioControlCenter.hideTooltip()
                 }
 
                 AudioCategory {
                     title: "Input"
-                    model: sourceModel
-                    visible: sourceModel.count > 0
+                    model: Services.AudioService.sourceModel
+                    visible: Services.AudioService.sourceModel.count > 0
                     expanded: true
                     limitHeight: false
-                    showHidden: audioControlCenter.showHiddenInputs
-                    onToggleShowHidden: audioControlCenter.showHiddenInputs = !audioControlCenter.showHiddenInputs
-                    onItemHideRequested: (name) => audioControlCenter.hideDevice(name)
-                    onItemUnhideRequested: (name) => audioControlCenter.unhideDevice(name)
-                    onItemVolumeSet: (id, vol) => audioControlCenter.setSourceVolume(id, vol)
-                    onItemSetDefault: (name) => audioControlCenter.setDefaultSource(name)
+                    showHidden: Services.AudioService.showHiddenInputs
+                    onToggleShowHidden: Services.AudioService.showHiddenInputs = !Services.AudioService.showHiddenInputs
+                    onItemHideRequested: (name) => Services.AudioService.hideDevice(name)
+                    onItemUnhideRequested: (name) => Services.AudioService.unhideDevice(name)
+                    onItemVolumeSet: (id, vol) => Services.AudioService.setSourceVolume(id, vol)
+                    onItemSetDefault: (name) => Services.AudioService.setDefaultSource(name)
                     onRequestTooltip: (text, x, y) => audioControlCenter.showTooltip(text, x, y)
                     onHideTooltip: audioControlCenter.hideTooltip()
                 }
 
                 AudioCategory {
                     title: "Mixer"
-                    model: streamModel
-                    visible: streamModel.count > 0
+                    model: Services.AudioService.streamModel
+                    visible: Services.AudioService.streamModel.count > 0
                     expanded: true
                     limitHeight: false
-                    showHidden: audioControlCenter.showHiddenMixer
-                    onToggleShowHidden: audioControlCenter.showHiddenMixer = !audioControlCenter.showHiddenMixer
-                    onItemHideRequested: (name) => audioControlCenter.hideDevice(name)
-                    onItemUnhideRequested: (name) => audioControlCenter.unhideDevice(name)
-                    onItemVolumeSet: (id, vol) => audioControlCenter.setStreamVolume(id, vol)
+                    showHidden: Services.AudioService.showHiddenMixer
+                    onToggleShowHidden: Services.AudioService.showHiddenMixer = !Services.AudioService.showHiddenMixer
+                    onItemHideRequested: (name) => Services.AudioService.hideDevice(name)
+                    onItemUnhideRequested: (name) => Services.AudioService.unhideDevice(name)
+                    onItemVolumeSet: (id, vol) => Services.AudioService.setStreamVolume(id, vol)
                     onItemMoveStream: (id, sinkId, mouseX, mouseY) => audioControlCenter.showMoveMenu(id, sinkId, mouseX, mouseY)
                     onRequestTooltip: (text, x, y) => audioControlCenter.showTooltip(text, x, y)
                     onHideTooltip: audioControlCenter.hideTooltip()
