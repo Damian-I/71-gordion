@@ -99,20 +99,53 @@ PanelWindow {
                 }
             }
             
-            Button {
-                text: "Close"
+            RowLayout {
                 Layout.alignment: Qt.AlignHCenter
-                onClicked: wallpaperPicker.visible = false
+                spacing: theme.spacingMedium
                 
-                background: Rectangle {
-                    color: parent.down ? theme.surfaceVariant : theme.surface
-                    radius: theme.radiusMedium
+                Button {
+                    text: "Refresh"
+                    Layout.preferredWidth: 100
+                    Layout.preferredHeight: 40
+                    
+                    onClicked: {
+                        console.log("Manual refresh requested");
+                        refreshTimer.restart();
+                    }
+                    
+                    background: Rectangle {
+                        implicitWidth: 100
+                        implicitHeight: 40
+                        color: parent.down ? theme.surfaceVariant : theme.surface
+                        radius: theme.radiusMedium
+                    }
+                    contentItem: Text {
+                        text: parent.text
+                        color: theme.text
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
                 }
-                contentItem: Text {
-                    text: parent.text
-                    color: theme.text
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
+                
+                Button {
+                    text: "Close"
+                    Layout.preferredWidth: 100
+                    Layout.preferredHeight: 40
+                    
+                    onClicked: wallpaperPicker.visible = false
+                    
+                    background: Rectangle {
+                        implicitWidth: 100
+                        implicitHeight: 40
+                        color: parent.down ? theme.surfaceVariant : theme.surface
+                        radius: theme.radiusMedium
+                    }
+                    contentItem: Text {
+                        text: parent.text
+                        color: theme.text
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
                 }
             }
         }
@@ -125,6 +158,7 @@ PanelWindow {
             onRead: data => {
                 try {
                     var items = JSON.parse(data);
+                    console.log("Loaded " + items.length + " wallpapers");
                     wallpaperModel.clear();
                     items.forEach(item => wallpaperModel.append({modelData: item}));
                 } catch(e) {
@@ -132,15 +166,31 @@ PanelWindow {
                 }
             }
         }
+        onExited: (code, status) => {
+            console.log("Wallpaper list process exited with code:", code);
+        }
     }
     
     Process {
         id: setWallpaperProcess
     }
     
+    Timer {
+        id: refreshTimer
+        interval: 100
+        repeat: false
+        onTriggered: {
+            console.log("Refresh timer triggered, running process...");
+            wallpaperModel.clear(); // Visual feedback
+            listProcess.running = false;
+            listProcess.running = true;
+        }
+    }
+    
     onVisibleChanged: {
         if (visible) {
-            listProcess.running = true;
+            console.log("WallpaperPicker visible, scheduling refresh...");
+            refreshTimer.restart();
             wallpaperGrid.forceActiveFocus();
         }
     }

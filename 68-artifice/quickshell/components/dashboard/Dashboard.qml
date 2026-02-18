@@ -24,6 +24,7 @@ PanelWindow {
     signal requestSetShuffle(bool enabled)
     signal requestSetInterval(int interval)
     signal requestSetWallpaper(string path)
+    signal requestRefreshWallpapers()
 
     Root.Theme { id: theme }
     
@@ -210,6 +211,29 @@ PanelWindow {
                                 border.color: theme.border
                                 border.width: 1
                                 radius: theme.radiusSmall
+                            }
+                        }
+                        
+                        Item { width: theme.spacingLarge; height: 1 }
+
+                        Button {
+                            text: "Refresh"
+                            onClicked: dashboardPopup.requestRefreshWallpapers()
+                            
+                            background: Rectangle {
+                                implicitWidth: 80
+                                implicitHeight: 30
+                                color: parent.down ? theme.surfaceVariant : theme.surface
+                                radius: theme.radiusSmall
+                                border.color: theme.border
+                                border.width: 1
+                            }
+                            contentItem: Text {
+                                text: parent.text
+                                color: theme.text
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                font.pixelSize: theme.fontSizeMedium
                             }
                         }
                     }

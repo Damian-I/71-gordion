@@ -517,6 +517,11 @@ ShellRoot {
             item.requestSetShuffle.connect(root.setShuffle);
             item.requestSetInterval.connect(root.setShuffleInterval);
             item.requestSetWallpaper.connect(root.setWallpaper);
+            item.requestRefreshWallpapers.connect(() => {
+                console.log("Refreshing wallpapers from Dashboard request");
+                loadWallpapersProcess.running = false; // Force restart if running
+                loadWallpapersProcess.running = true;
+            });
             
             // Old signal support if needed
             item.wallpaperSelected.connect(path => root.currentWallpaper = path);
