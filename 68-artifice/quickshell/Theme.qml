@@ -1,6 +1,9 @@
 import QtQuick
 
 QtObject {
+    // Wallpaper Transition
+    property int wallpaperTransitionDuration: 800
+    
     // Colors - Dynamic
     property color background: "#161217"
     property color surface: "#161217"

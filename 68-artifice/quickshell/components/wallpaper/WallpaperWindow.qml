@@ -23,23 +23,21 @@ PanelWindow {
     // Property to hold current wallpaper path
     property string wallpaperPath: ""
 
-    // Main wallpaper image
-    Image {
-        id: bgImage
+    // Wallpaper Transition Component
+    WallpaperTransition {
+        id: wallpaperTransition
         anchors.fill: parent
-        source: wallpaperWindow.wallpaperPath ? "file://" + wallpaperWindow.wallpaperPath : ""
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        cache: false // Ensure reloading if file changes (though path change handles it)
+        source: wallpaperWindow.wallpaperPath
         
-        // Simple crossfade could be added here with a specialized component, but kept simple for now
+        // Configurable transition duration
+        duration: theme.wallpaperTransitionDuration
     }
     
-    // Grid overlay for "texture" effect (optional, matching system theme)
+    // Grid overlay for "texture" effect
     Rectangle {
         anchors.fill: parent
         color: "black"
         opacity: 0.2
-        visible: false // Disabled by default, can be toggled via config later
+        visible: false 
     }
 }

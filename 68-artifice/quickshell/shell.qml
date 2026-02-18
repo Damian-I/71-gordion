@@ -88,7 +88,7 @@ ShellRoot {
     
     Process {
         id: setWallpaperProcess
-        onExited: {
+        onExited: exitCode => {
             if (exitCode === 0) {
                  loadThemeProcess.running = true;
             }
