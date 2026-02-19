@@ -125,6 +125,23 @@ Item {
         saveProcess.running = true;
     }
 
+    function clearOlderThan(minutes) {
+        var cutoff = new Date().getTime() - (minutes * 60 * 1000);
+        var kept = [];
+        var unread = 0;
+        for (var i = 0; i < service.allNotifications.length; i++) {
+            var n = service.allNotifications[i];
+            if (n.timestamp >= cutoff) {
+                kept.push(n);
+                if (!n.read) unread++;
+            }
+        }
+        service.allNotifications = kept;
+        service.unreadCount = unread;
+        dumpProcess.command = ["qs-tools", "notifications", "dump", "--data", JSON.stringify(kept)];
+        dumpProcess.running = true;
+    }
+
     function copyText(text) {
         saveProcess.command = ["qs-tools", "notifications", "copy", "--text", text];
         saveProcess.running = true;
@@ -172,6 +189,10 @@ Item {
 
     Process {
         id: saveProcess
+    }
+
+    Process {
+        id: dumpProcess
     }
 
     // ──── Init ────
