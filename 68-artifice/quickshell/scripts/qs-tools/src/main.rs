@@ -1,6 +1,7 @@
 mod audio;
 mod audio_settings;
 mod clipboard;
+mod emoji;
 mod notifications;
 mod updates;
 mod util;
@@ -46,6 +47,11 @@ enum Commands {
     Wallpaper {
         #[command(subcommand)]
         cmd: WallpaperCmd,
+    },
+    /// Emoji search and management
+    Emoji {
+        #[command(subcommand)]
+        cmd: EmojiCmd,
     },
 }
 
@@ -163,6 +169,19 @@ enum WallpaperCmd {
     },
 }
 
+#[derive(Subcommand)]
+enum EmojiCmd {
+    /// Search emojis by keyword
+    Search {
+        /// Search query
+        query: String,
+    },
+    /// List all emojis
+    List,
+    /// Re-download emoji data from Unicode
+    Update,
+}
+
 fn main() {
     let cli = Cli::parse();
 
@@ -211,6 +230,11 @@ fn main() {
                     wallpaper::run_config_set(set_shuffle, set_interval);
                 }
             }
+        },
+        Commands::Emoji { cmd } => match cmd {
+            EmojiCmd::Search { query } => emoji::run_search(&query),
+            EmojiCmd::List => emoji::run_list(),
+            EmojiCmd::Update => emoji::run_update(),
         },
     }
 }
