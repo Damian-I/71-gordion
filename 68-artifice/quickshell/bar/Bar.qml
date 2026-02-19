@@ -7,6 +7,7 @@ import qs.network
 import qs.notifications
 import qs.updates
 import qs.clipboard
+import qs.power
 
 Rectangle {
     id: root
@@ -25,6 +26,7 @@ Rectangle {
         if (except !== updateManagerLoader && updateManagerLoader.active) updateManagerLoader.item.visible = false
         if (except !== audioControlCenterLoader && audioControlCenterLoader.active) audioControlCenterLoader.item.visible = false
         if (except !== networkPanelLoader && networkPanelLoader.active) networkPanelLoader.item.visible = false
+        if (except !== powerMenuLoader && powerMenuLoader.active) powerMenuLoader.item.visible = false
     }
 
     MouseArea {
@@ -140,6 +142,17 @@ Rectangle {
             }
             onDndToggled: Services.NotificationService.toggleDnd()
         }
+
+        PowerIcon {
+            onClicked: {
+                if (!powerMenuLoader.active) {
+                    powerMenuLoader.active = true;
+                } else {
+                    if (!powerMenuLoader.item.visible) closePanels(powerMenuLoader)
+                    powerMenuLoader.item.visible = !powerMenuLoader.item.visible
+                }
+            }
+        }
     }
 
     // ──── Panel Loaders ────
@@ -194,6 +207,17 @@ Rectangle {
             item.screen = Qt.binding(() => root.activeScreen)
             item.vpnConnected = Qt.binding(() => networkIcon.vpnConnected)
             closePanels(networkPanelLoader)
+            item.visible = true
+        }
+    }
+
+    Loader {
+        id: powerMenuLoader
+        active: false
+        source: Qt.resolvedUrl("../power/PowerMenu.qml")
+        onLoaded: {
+            item.screen = Qt.binding(() => root.activeScreen)
+            closePanels(powerMenuLoader)
             item.visible = true
         }
     }
