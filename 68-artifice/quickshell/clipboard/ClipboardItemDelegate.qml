@@ -9,10 +9,10 @@ Rectangle {
         if (delegateModels.type === "image") return 160;
         return Math.min(contentCol.height + Theme.Theme.spacingMedium * 2, 120);
     }
-    color: delegateMouseArea.containsMouse ? Theme.Theme.surfaceVariant : Theme.Theme.surface
+    color: (delegateMouseArea.containsMouse || ListView.isCurrentItem) ? Theme.Theme.surfaceVariant : Theme.Theme.surface
     radius: Theme.Theme.radiusMedium
-    border.color: Theme.Theme.border
-    border.width: Theme.Theme.borderWidth
+    border.color: ListView.isCurrentItem ? Theme.Theme.primary : Theme.Theme.border
+    border.width: ListView.isCurrentItem ? 2 : Theme.Theme.borderWidth
 
     property var delegateModels: ({})
 

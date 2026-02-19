@@ -162,6 +162,33 @@ Item {
                                 verticalAlignment: TextInput.AlignVCenter
                                 clip: true
 
+                                Keys.onPressed: event => {
+                                    if (event.key === Qt.Key_Down || (event.key === Qt.Key_S && event.modifiers & Qt.ControlModifier)) {
+                                        clipboardList.incrementCurrentIndex();
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Up || (event.key === Qt.Key_W && event.modifiers & Qt.ControlModifier)) {
+                                        clipboardList.decrementCurrentIndex();
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Tab && event.modifiers & Qt.ControlModifier) {
+                                        if (clipboardList.currentItem) clipboardList.currentItem.pinClicked();
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Tab) {
+                                        clipboardRoot.activeTab = (clipboardRoot.activeTab === "Recent" ? "Pinned" : "Recent");
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || (event.key === Qt.Key_Space && event.modifiers & Qt.ControlModifier)) {
+                                        if (clipboardList.currentItem) clipboardList.currentItem.copyClicked();
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Delete || (event.key === Qt.Key_X && event.modifiers & Qt.ControlModifier)) {
+                                        if (clipboardList.currentItem) clipboardList.currentItem.deleteClicked();
+                                        event.accepted = true;
+                                    } else if ((event.key === Qt.Key_P || event.key === Qt.Key_Tab) && event.modifiers & Qt.ControlModifier) {
+                                        if (clipboardList.currentItem) clipboardList.currentItem.pinClicked();
+                                        event.accepted = true;
+                                    }
+                                }
+
+                                onTextChanged: clipboardList.currentIndex = 0
+
                                 Text {
                                     text: "Search..."
                                     color: Theme.Theme.textMuted
@@ -195,6 +222,8 @@ Item {
                     anchors.right: parent.right
                     clip: true
                     spacing: Theme.Theme.spacingMedium
+                    highlightFollowsCurrentItem: true
+                    currentIndex: 0
 
                     add: Transition {
                         NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200 }
