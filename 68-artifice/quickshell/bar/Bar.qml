@@ -22,7 +22,7 @@ Rectangle {
 
     function closePanels(except) {
         if (except !== notificationCenterLoader && notificationCenterLoader.active) notificationCenterLoader.item.visible = false
-        if (except !== clipboardManagerLoader && clipboardManagerLoader.active) clipboardManagerLoader.item.showing = false
+        if (except !== clipboard && clipboard.showing) clipboard.close()
         if (except !== updateManagerLoader && updateManagerLoader.active) updateManagerLoader.item.visible = false
         if (except !== audioControlCenterLoader && audioControlCenterLoader.active) audioControlCenterLoader.item.visible = false
         if (except !== networkPanelLoader && networkPanelLoader.active) networkPanelLoader.item.visible = false
