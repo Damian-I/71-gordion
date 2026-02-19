@@ -503,16 +503,17 @@ PanelWindow {
             _webSearch(modeQuery);
             return;
         }
-        var idx = gridMode ? resultGridView.currentIndex : resultListView.currentIndex;
-        var count = gridMode ? resultGridView.count : resultListView.count;
-        if (idx >= 0 && idx < count) {
-            var model = gridMode ? resultGridView.model : resultListView.model;
-            if (Array.isArray(model)) {
-                _executeItem(model[idx]);
-            } else if (model.values) {
-                _executeItem(model.values[idx]);
-            }
+        var view = gridMode ? resultGridView : resultListView;
+        var idx = view.currentIndex;
+        if (idx < 0 || idx >= view.count) return;
+        var items = _currentModel();
+        var item;
+        if (Array.isArray(items)) {
+            item = items[idx];
+        } else if (items && items.values) {
+            item = items.values[idx];
         }
+        if (item) _executeItem(item);
     }
 
     function _executeItem(modelData) {
