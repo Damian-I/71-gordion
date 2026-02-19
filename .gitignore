@@ -22,7 +22,7 @@ node_modules/
 *.swo
 
 # Quickshell-specific
-/68-artifice/quickshell/theme/theme_colors.json
+**/theme_colors.json
 
 # Rust
 **/target/
