@@ -4,212 +4,244 @@ import Quickshell.Wayland
 import qs.theme as Theme
 import qs.services as Services
 
-PanelWindow {
-    id: clipboardManager
+Item {
+    id: clipboardRoot
 
-    visible: false
-
+    property bool showing: false
     property string activeTab: "Recent"
+    property var screen
 
-    WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
-    WlrLayershell.namespace: "quickshell-clipboard"
-
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
+    onShowingChanged: {
+        backdrop.visible = showing;
+        panel.visible = showing;
     }
 
-    color: "transparent"
+    // ──── Backdrop: full-screen transparent click-to-dismiss ────
+    PanelWindow {
+        id: backdrop
+        visible: false
+        screen: clipboardRoot.screen
 
-    MouseArea {
-        anchors.fill: parent
-        onPressed: clipboardManager.visible = false
-    }
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "quickshell-clipboard-backdrop"
 
-    Rectangle {
-        id: centerRect
-        anchors.right: parent.right
-        anchors.rightMargin: Theme.Theme.spacingSmall
-        y: Theme.Theme.spacingSmall
-
-        width: Theme.Theme.panelWidth
-        height: Theme.Theme.panelHeight
-
-        color: Theme.Theme.panelBackground
-        radius: Theme.Theme.radiusLarge
-        border.color: Theme.Theme.border
-        border.width: Theme.Theme.borderWidth
-
-        focus: true
-        Keys.onPressed: event => {
-            if (event.key === Qt.Key_Escape) {
-                clipboardManager.visible = false;
-            }
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
         }
+
+        color: "transparent"
 
         MouseArea {
             anchors.fill: parent
-            onClicked: {}
+            onPressed: clipboardRoot.showing = false
+        }
+    }
+
+    // ──── Panel: sized to content, protected from screen share ────
+    PanelWindow {
+        id: panel
+        visible: false
+        screen: clipboardRoot.screen
+
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+        WlrLayershell.namespace: "quickshell-clipboard"
+
+        anchors {
+            top: true
+            right: true
         }
 
-        Item {
-            anchors.fill: parent
-            anchors.margins: Theme.Theme.spacingLarge
+        implicitWidth: Theme.Theme.panelWidth + Theme.Theme.spacingSmall
+        implicitHeight: Theme.Theme.panelHeight + Theme.Theme.spacingSmall
 
-            Column {
-                id: header
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                spacing: Theme.Theme.spacingSmall
+        color: "transparent"
 
-                Text {
-                    text: "Clipboard History"
-                    color: Theme.Theme.text
-                    font.pixelSize: Theme.Theme.fontSizeHeader
-                    font.bold: true
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
+        Rectangle {
+            id: centerRect
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.Theme.spacingSmall
+            y: Theme.Theme.spacingSmall
+
+            width: Theme.Theme.panelWidth
+            height: Theme.Theme.panelHeight
+
+            color: Theme.Theme.panelBackground
+            radius: Theme.Theme.radiusLarge
+            border.color: Theme.Theme.border
+            border.width: Theme.Theme.borderWidth
+
+            focus: true
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Escape) {
+                    clipboardRoot.showing = false;
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: {}
+            }
+
+            Item {
+                anchors.fill: parent
+                anchors.margins: Theme.Theme.spacingLarge
+
+                Column {
+                    id: header
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    spacing: Theme.Theme.spacingSmall
+
+                    Text {
+                        text: "Clipboard History"
+                        color: Theme.Theme.text
+                        font.pixelSize: Theme.Theme.fontSizeHeader
+                        font.bold: true
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+
+                    Row {
+                        width: parent.width
+                        spacing: Theme.Theme.spacingSmall
+
+                        Rectangle {
+                            width: parent.width - (80 + 80 + Theme.Theme.spacingSmall * 2)
+                            height: Theme.Theme.inputHeight
+                            color: Theme.Theme.surface
+                            radius: Theme.Theme.inputRadius
+                            border.color: Theme.Theme.border
+                            border.width: Theme.Theme.borderWidth
+
+                            TextInput {
+                                id: searchInput
+                                anchors.fill: parent
+                                anchors.margins: 8
+                                color: Theme.Theme.text
+                                font.pixelSize: Theme.Theme.fontSizeNormal
+                                verticalAlignment: TextInput.AlignVCenter
+                                clip: true
+
+                                Text {
+                                    text: "Search..."
+                                    color: Theme.Theme.textMuted
+                                    visible: !parent.text && !parent.activeFocus
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    leftPadding: 8
+                                }
+                            }
+                        }
+
+                        ClipboardTabButton {
+                            label: "Recent"
+                            isActive: clipboardRoot.activeTab === "Recent"
+                            onClicked: clipboardRoot.activeTab = "Recent"
+                        }
+                        ClipboardTabButton {
+                            label: "Pinned"
+                            isActive: clipboardRoot.activeTab === "Pinned"
+                            onClicked: clipboardRoot.activeTab = "Pinned"
+                        }
+                    }
+                }
+
+                ListView {
+                    id: clipboardList
+                    anchors.top: header.bottom
+                    anchors.bottom: footer.top
+                    anchors.topMargin: Theme.Theme.spacingLarge
+                    anchors.bottomMargin: Theme.Theme.spacingLarge
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    clip: true
+                    spacing: Theme.Theme.spacingMedium
+
+                    add: Transition {
+                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200 }
+                        NumberAnimation { property: "scale"; from: 0.9; to: 1; duration: 200 }
+                    }
+
+                    remove: Transition {
+                        NumberAnimation { property: "opacity"; to: 0; duration: 200 }
+                        NumberAnimation { property: "scale"; to: 0.9; duration: 200 }
+                    }
+
+                    displaced: Transition {
+                        NumberAnimation { property: "y"; duration: 200; easing.type: Easing.OutQuad }
+                    }
+
+                    model: {
+                        var all = Services.ClipboardService.clipboardHistory;
+                        var filtered = all;
+
+                        if (clipboardRoot.activeTab === "Pinned") {
+                            filtered = filtered.filter(item => item.pinned);
+                        }
+
+                        if (searchInput.text !== "") {
+                            var query = searchInput.text.toLowerCase();
+                            filtered = filtered.filter(item =>
+                                item.text && item.text.toLowerCase().includes(query)
+                            );
+                        }
+
+                        return filtered;
+                    }
+
+                    delegate: ClipboardItemDelegate {
+                        width: ListView.view.width
+                        delegateModels: modelData
+
+                        onCopyClicked: {
+                            Services.ClipboardService.copyItem(modelData.id);
+                            clipboardRoot.showing = false;
+                        }
+                        onDeleteClicked: Services.ClipboardService.deleteItem(modelData.id)
+                        onPinClicked: Services.ClipboardService.pinItem(modelData.id)
+                    }
+
+                    Text {
+                        visible: clipboardList.count === 0
+                        anchors.centerIn: parent
+                        text: searchInput.text !== "" ? "No matches found" : "Clipboard empty"
+                        color: Theme.Theme.textMuted
+                        font.pixelSize: Theme.Theme.fontSizeLarge
+                    }
                 }
 
                 Row {
-                    width: parent.width
-                    spacing: Theme.Theme.spacingSmall
+                    id: footer
+                    anchors.bottom: parent.bottom
+                    anchors.right: parent.right
+                    spacing: Theme.Theme.spacingMedium
 
                     Rectangle {
-                        width: parent.width - (80 + 80 + Theme.Theme.spacingSmall * 2)
-                        height: Theme.Theme.inputHeight
-                        color: Theme.Theme.surface
-                        radius: Theme.Theme.inputRadius
-                        border.color: Theme.Theme.border
+                        width: 120
+                        height: Theme.Theme.buttonHeight
+                        color: clearMouseArea.containsMouse ? Theme.Theme.error : "transparent"
+                        radius: Theme.Theme.radiusMedium
+                        border.color: Theme.Theme.error
                         border.width: Theme.Theme.borderWidth
+                        visible: clipboardRoot.activeTab === "Recent" && Services.ClipboardService.clipboardHistory.length > 0
 
-                        TextInput {
-                            id: searchInput
-                            anchors.fill: parent
-                            anchors.margins: 8
-                            color: Theme.Theme.text
-                            font.pixelSize: Theme.Theme.fontSizeNormal
-                            verticalAlignment: TextInput.AlignVCenter
-                            clip: true
-
-                            Text {
-                                text: "Search..."
-                                color: Theme.Theme.textMuted
-                                visible: !parent.text && !parent.activeFocus
-                                anchors.verticalCenter: parent.verticalCenter
-                                leftPadding: 8
-                            }
+                        Text {
+                            anchors.centerIn: parent
+                            text: "Clear All"
+                            color: clearMouseArea.containsMouse ? Theme.Theme.onError : Theme.Theme.error
+                            font.bold: true
                         }
-                    }
 
-                    ClipboardTabButton {
-                        label: "Recent"
-                        isActive: clipboardManager.activeTab === "Recent"
-                        onClicked: clipboardManager.activeTab = "Recent"
-                    }
-                    ClipboardTabButton {
-                        label: "Pinned"
-                        isActive: clipboardManager.activeTab === "Pinned"
-                        onClicked: clipboardManager.activeTab = "Pinned"
-                    }
-                }
-            }
-
-            ListView {
-                id: clipboardList
-                anchors.top: header.bottom
-                anchors.bottom: footer.top
-                anchors.topMargin: Theme.Theme.spacingLarge
-                anchors.bottomMargin: Theme.Theme.spacingLarge
-                anchors.left: parent.left
-                anchors.right: parent.right
-                clip: true
-                spacing: Theme.Theme.spacingMedium
-
-                add: Transition {
-                    NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200 }
-                    NumberAnimation { property: "scale"; from: 0.9; to: 1; duration: 200 }
-                }
-
-                remove: Transition {
-                    NumberAnimation { property: "opacity"; to: 0; duration: 200 }
-                    NumberAnimation { property: "scale"; to: 0.9; duration: 200 }
-                }
-
-                displaced: Transition {
-                    NumberAnimation { property: "y"; duration: 200; easing.type: Easing.OutQuad }
-                }
-
-                model: {
-                    var all = Services.ClipboardService.clipboardHistory;
-                    var filtered = all;
-
-                    if (clipboardManager.activeTab === "Pinned") {
-                        filtered = filtered.filter(item => item.pinned);
-                    }
-
-                    if (searchInput.text !== "") {
-                        var query = searchInput.text.toLowerCase();
-                        filtered = filtered.filter(item =>
-                            item.text && item.text.toLowerCase().includes(query)
-                        );
-                    }
-
-                    return filtered;
-                }
-
-                delegate: ClipboardItemDelegate {
-                    width: ListView.view.width
-                    delegateModels: modelData
-
-                    onCopyClicked: {
-                        Services.ClipboardService.copyItem(modelData.id);
-                        clipboardManager.visible = false;
-                    }
-                    onDeleteClicked: Services.ClipboardService.deleteItem(modelData.id)
-                    onPinClicked: Services.ClipboardService.pinItem(modelData.id)
-                }
-
-                Text {
-                    visible: clipboardList.count === 0
-                    anchors.centerIn: parent
-                    text: searchInput.text !== "" ? "No matches found" : "Clipboard empty"
-                    color: Theme.Theme.textMuted
-                    font.pixelSize: Theme.Theme.fontSizeLarge
-                }
-            }
-
-            Row {
-                id: footer
-                anchors.bottom: parent.bottom
-                anchors.right: parent.right
-                spacing: Theme.Theme.spacingMedium
-
-                Rectangle {
-                    width: 120
-                    height: Theme.Theme.buttonHeight
-                    color: clearMouseArea.containsMouse ? Theme.Theme.error : "transparent"
-                    radius: Theme.Theme.radiusMedium
-                    border.color: Theme.Theme.error
-                    border.width: Theme.Theme.borderWidth
-                    visible: clipboardManager.activeTab === "Recent" && Services.ClipboardService.clipboardHistory.length > 0
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "Clear All"
-                        color: clearMouseArea.containsMouse ? Theme.Theme.onError : Theme.Theme.error
-                        font.bold: true
-                    }
-
-                    MouseArea {
-                        id: clearMouseArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        onClicked: Services.ClipboardService.clearHistory()
+                        MouseArea {
+                            id: clearMouseArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onClicked: Services.ClipboardService.clearHistory()
+                        }
                     }
                 }
             }

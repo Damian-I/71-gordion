@@ -21,7 +21,7 @@ Rectangle {
 
     function closePanels(except) {
         if (except !== notificationCenterLoader && notificationCenterLoader.active) notificationCenterLoader.item.visible = false
-        if (except !== clipboardManagerLoader && clipboardManagerLoader.active) clipboardManagerLoader.item.visible = false
+        if (except !== clipboardManagerLoader && clipboardManagerLoader.active) clipboardManagerLoader.item.showing = false
         if (except !== updateManagerLoader && updateManagerLoader.active) updateManagerLoader.item.visible = false
         if (except !== audioControlCenterLoader && audioControlCenterLoader.active) audioControlCenterLoader.item.visible = false
         if (except !== networkPanelLoader && networkPanelLoader.active) networkPanelLoader.item.visible = false
@@ -120,8 +120,8 @@ Rectangle {
                 if (!clipboardManagerLoader.active) {
                     clipboardManagerLoader.active = true;
                 } else {
-                    if (!clipboardManagerLoader.item.visible) closePanels(clipboardManagerLoader)
-                    clipboardManagerLoader.item.visible = !clipboardManagerLoader.item.visible
+                    if (!clipboardManagerLoader.item.showing) closePanels(clipboardManagerLoader)
+                    clipboardManagerLoader.item.showing = !clipboardManagerLoader.item.showing
                 }
             }
         }
@@ -150,7 +150,7 @@ Rectangle {
         onLoaded: {
             item.screen = Qt.binding(() => root.activeScreen)
             closePanels(clipboardManagerLoader)
-            item.visible = true
+            item.showing = true
         }
     }
 
