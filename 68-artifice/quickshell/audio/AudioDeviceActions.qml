@@ -27,7 +27,7 @@ Row {
             anchors.centerIn: parent
             text: actions.isHidden ? "󰈈" : "󰈉"
             color: Theme.Theme.textSecondary
-            font.pixelSize: 18
+            font.pixelSize: Theme.Theme.fontSizeDate
         }
 
         MouseArea {
@@ -58,7 +58,7 @@ Row {
             anchors.centerIn: parent
             text: actions.sinkId >= 0 ? "󰇙" : "󰄲"
             color: Theme.Theme.textSecondary
-            font.pixelSize: 18
+            font.pixelSize: Theme.Theme.fontSizeDate
         }
 
         MouseArea {

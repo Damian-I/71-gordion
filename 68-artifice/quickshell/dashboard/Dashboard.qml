@@ -126,7 +126,7 @@ PanelWindow {
                                 implicitHeight: 20
                                 x: shuffleSwitch.leftPadding
                                 y: parent.height / 2 - height / 2
-                                radius: 4
+                                radius: Theme.Theme.radiusSmall
                                 color: shuffleSwitch.down ? Theme.Theme.surfaceVariant : Theme.Theme.surface
                                 border.color: shuffleSwitch.checked ? Theme.Theme.primary : Theme.Theme.border
                                 border.width: 1
@@ -135,7 +135,7 @@ PanelWindow {
                                     width: 10
                                     height: 10
                                     anchors.centerIn: parent
-                                    radius: 2
+                                    radius: Theme.Theme.radiusTiny
                                     color: Theme.Theme.primary
                                     visible: shuffleSwitch.checked
                                 }

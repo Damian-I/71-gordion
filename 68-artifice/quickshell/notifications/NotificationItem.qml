@@ -13,7 +13,7 @@ Rectangle {
     signal deleteClicked(var id)
 
     width: ListView.view.width
-    height: contentCol.height + 24
+    height: contentCol.height + Theme.Theme.spacingLarge + Theme.Theme.spacingSmall + 4
     color: itemHover.hovered ? Theme.Theme.surfaceVariant : Theme.Theme.surface
     radius: Theme.Theme.radiusXLarge
     opacity: (modelData && modelData.read) ? 0.6 : 1.0
@@ -37,8 +37,8 @@ Rectangle {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.margins: 12
-        spacing: 12
+        anchors.margins: Theme.Theme.spacingMedium + 2
+        spacing: Theme.Theme.spacingMedium + 2
 
         Rectangle {
             width: Theme.Theme.iconSize
@@ -49,15 +49,15 @@ Rectangle {
 
             Rectangle {
                 visible: modelData && !modelData.read
-                width: 10
-                height: 10
-                radius: 5
+                width: Theme.Theme.unreadDotSize
+                height: Theme.Theme.unreadDotSize
+                radius: Theme.Theme.unreadDotSize / 2
                 color: Theme.Theme.accent
                 anchors.top: parent.top
                 anchors.right: parent.right
-                anchors.margins: -2
+                anchors.margins: Theme.Theme.unreadDotMargin
                 z: 1
-                border.width: 2
+                border.width: Theme.Theme.spacingTiny
                 border.color: Theme.Theme.surface
             }
 
@@ -72,16 +72,16 @@ Rectangle {
 
         Column {
             id: contentCol
-            width: parent.width - 60 - 40
-            spacing: 4
+            width: parent.width - Theme.Theme.iconSize - Theme.Theme.spacingLarge * 2 + 8
+            spacing: Theme.Theme.spacingSmall - 1
             anchors.verticalCenter: parent.verticalCenter
 
             Row {
-                spacing: 8
+                spacing: Theme.Theme.spacingSmall + 3
                 Text {
                     text: (modelData && modelData.appName) ? modelData.appName : "System"
                     color: Theme.Theme.textMuted
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.Theme.fontSizeCaption
                     font.capitalization: Font.AllUppercase
                 }
                 Text {
@@ -95,14 +95,14 @@ Rectangle {
                         return date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
                     }
                     color: Theme.Theme.textMuted
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.Theme.fontSizeCaption
                 }
             }
 
             Text {
                 text: (modelData && modelData.summary) ? modelData.summary : "Notification"
                 color: Theme.Theme.text
-                font.pixelSize: 15
+                font.pixelSize: Theme.Theme.fontSizeSubtitle
                 font.bold: true
                 elide: Text.ElideRight
                 width: parent.width
@@ -111,7 +111,7 @@ Rectangle {
             Text {
                 text: (modelData && modelData.body) ? modelData.body : ""
                 color: Theme.Theme.textSecondary
-                font.pixelSize: 13
+                font.pixelSize: Theme.Theme.fontSizeBody
                 wrapMode: Text.WordWrap
                 width: parent.width
                 maximumLineCount: 3
@@ -123,8 +123,8 @@ Rectangle {
     Row {
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: 8
-        spacing: 8
+        anchors.margins: Theme.Theme.spacingSmall + 3
+        spacing: Theme.Theme.spacingSmall + 3
         visible: itemHover.hovered
 
         Rectangle {
@@ -136,7 +136,7 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 text: (modelData && modelData.read) ? "" : ""
-                font.pixelSize: 16
+                font.pixelSize: Theme.Theme.fontSizeLarge
                 color: readMouseArea.containsMouse ? Theme.Theme.text : Theme.Theme.textMuted
             }
 
@@ -157,7 +157,7 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 text: ""
-                font.pixelSize: 16
+                font.pixelSize: Theme.Theme.fontSizeLarge
                 color: copyMouseArea.containsMouse ? Theme.Theme.text : Theme.Theme.textMuted
             }
 
@@ -181,7 +181,7 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 text: "󰅖"
-                font.pixelSize: 16
+                font.pixelSize: Theme.Theme.fontSizeLarge
                 color: deleteMouseArea.containsMouse ? Theme.Theme.text : Theme.Theme.textMuted
             }
 

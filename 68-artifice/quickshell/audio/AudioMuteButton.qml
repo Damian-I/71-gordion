@@ -17,7 +17,7 @@ Rectangle {
 
     function getOverdriveColor(level) {
         if (level <= 0) return Theme.Theme.primary;
-        var baseColor = "#fab387";
+        var baseColor = Theme.Theme.audioAccent;
         return Qt.lighter(baseColor, 1.0 + (level - 1) * 0.2);
     }
 
@@ -25,9 +25,9 @@ Rectangle {
         anchors.centerIn: parent
         text: muteButton.muted ? "󰝟" : (muteButton.icon || "󰕾")
         color: muteButton.muted ? Theme.Theme.textMuted : muteButton.getOverdriveColor(muteButton.overdriveLevel)
-        font.pixelSize: 20
+        font.pixelSize: Theme.Theme.iconFontSize
         font.bold: true
-        Behavior on color { ColorAnimation { duration: 150 } }
+        Behavior on color { ColorAnimation { duration: Theme.Theme.animationDuration } }
     }
 
     MouseArea {

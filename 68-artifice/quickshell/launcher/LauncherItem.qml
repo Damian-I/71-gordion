@@ -27,9 +27,9 @@ Rectangle {
         visible: item.isSelected
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
-        width: 3
+        width: Theme.Theme.launcherAccentWidth
         height: parent.height * 0.5
-        radius: 2
+        radius: Theme.Theme.spacingTiny
         color: item.accentColor
 
         Behavior on height { NumberAnimation { duration: 100 } }
@@ -47,7 +47,7 @@ Rectangle {
 
     Row {
         anchors.fill: parent
-        anchors.leftMargin: Theme.Theme.spacingMedium + 6
+        anchors.leftMargin: Theme.Theme.spacingLarge
         anchors.rightMargin: Theme.Theme.spacingMedium
         anchors.topMargin: Theme.Theme.spacingSmall
         anchors.bottomMargin: Theme.Theme.spacingSmall
@@ -79,7 +79,7 @@ Rectangle {
                     anchors.centerIn: parent
                     text: item.icon !== "" ? item.icon : item.iconText
                     color: item.icon !== "" ? Theme.Theme.text : Theme.Theme.text
-                    font.pixelSize: item.icon !== "" ? 22 : Theme.Theme.iconFontSize
+                    font.pixelSize: item.icon !== "" ? Theme.Theme.launcherEmojiSize : Theme.Theme.iconFontSize
                     font.bold: item.icon === ""
                 }
             }
@@ -88,16 +88,16 @@ Rectangle {
         // ──── Text content ────
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 2
-            width: parent.width - Theme.Theme.appIconSize - Theme.Theme.spacingLarge - 6
+            spacing: Theme.Theme.spacingTiny
+            width: parent.width - Theme.Theme.appIconSize - Theme.Theme.spacingLarge * 2
 
             Row {
                 spacing: Theme.Theme.spacingSmall
                 
                 Rectangle {
                     visible: item.leftBadge !== ""
-                    width: visible ? badgeText.implicitWidth + 12 : 0
-                    height: 20
+                    width: visible ? badgeText.implicitWidth + Theme.Theme.spacingMedium + 2 : 0
+                    height: Theme.Theme.iconFontSize
                     radius: Theme.Theme.radiusSmall
                     color: Qt.rgba(item.accentColor.r, item.accentColor.g, item.accentColor.b, 0.15)
 

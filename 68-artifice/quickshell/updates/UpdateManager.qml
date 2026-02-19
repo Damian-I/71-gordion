@@ -104,7 +104,7 @@ PanelWindow {
             Text {
                 text: "Available Updates (" + Services.UpdateService.updateList.length + ")"
                 color: Theme.Theme.text
-                font.pixelSize: 24
+                font.pixelSize: Theme.Theme.fontSizeHeader
                 font.bold: true
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
@@ -152,7 +152,7 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             width: 20
                             height: 20
-                            radius: 4
+                            radius: Theme.Theme.radiusSmall
                             color: "transparent"
                             border.color: model.selected ? Theme.Theme.primary : Theme.Theme.textMuted
                             border.width: 1
@@ -161,7 +161,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 width: 12
                                 height: 12
-                                radius: 2
+                                radius: Theme.Theme.radiusTiny
                                 color: Theme.Theme.primary
                                 visible: model.selected
                             }
@@ -171,7 +171,7 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "󰏗"
                             color: Theme.Theme.primary
-                            font.pixelSize: 20
+                            font.pixelSize: Theme.Theme.iconFontSize
                         }
 
                         Column {
@@ -199,7 +199,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     text: "System is up to date"
                     color: Theme.Theme.textMuted
-                    font.pixelSize: 18
+                    font.pixelSize: Theme.Theme.fontSizeDate
                 }
             }
 

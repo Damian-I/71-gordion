@@ -159,7 +159,7 @@ Rectangle {
         visible: networkIcon.vpnConnected
         text: networkIcon.iconVpn
         color: Theme.Theme.text
-        font.pixelSize: 10
+        font.pixelSize: Theme.Theme.fontSizeSmall
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.rightMargin: 2

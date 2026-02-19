@@ -48,6 +48,10 @@ Rectangle {
 
     signal clicked(var mouse)
 
+    function toggleMute() {
+        Services.AudioService.toggleMute();
+    }
+
     MouseArea {
         id: mouseArea
         anchors.fill: parent

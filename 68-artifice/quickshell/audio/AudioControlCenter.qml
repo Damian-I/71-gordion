@@ -149,7 +149,7 @@ PanelWindow {
                 height: Math.max(20, contentFlickable.visibleArea.heightRatio * contentFlickable.height)
                 y: contentFlickable.visibleArea.yPosition * contentFlickable.height
                 color: Theme.Theme.surfaceVariant
-                radius: 2
+                radius: Theme.Theme.radiusTiny
                 anchors.right: parent.right
                 anchors.rightMargin: 4
             }
@@ -161,14 +161,14 @@ PanelWindow {
             color: Theme.Theme.text
             height: 24
             width: tooltipText.contentWidth + 16
-            radius: 4
+            radius: Theme.Theme.radiusSmall
             z: 200
 
             Text {
                 id: tooltipText
                 anchors.centerIn: parent
                 color: Theme.Theme.background
-                font.pixelSize: 12
+                font.pixelSize: Theme.Theme.fontSizeNormal
             }
         }
     }

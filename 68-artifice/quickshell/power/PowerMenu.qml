@@ -32,7 +32,7 @@ PanelWindow {
         anchors.rightMargin: Theme.Theme.spacingSmall
         y: Theme.Theme.spacingSmall
 
-        width: 280
+        width: Theme.Theme.powerMenuWidth
         height: contentColumn.implicitHeight + Theme.Theme.spacingLarge * 2
 
         color: Theme.Theme.panelBackground
@@ -91,7 +91,7 @@ PanelWindow {
             PowerMenuItem {
                 label: "Sleep"
                 icon: "󰒲"
-                accentColor: Theme.Theme.secondary
+                accentColor: Theme.Theme.textSecondary
                 confirmDuration: 1000
                 onTriggered: {
                     sleepProcess.running = true;
@@ -102,7 +102,7 @@ PanelWindow {
             PowerMenuItem {
                 label: "Hibernate"
                 icon: "󰋊"
-                accentColor: Theme.Theme.secondary
+                accentColor: Theme.Theme.textSecondary
                 confirmDuration: 1200
                 onTriggered: {
                     hibernateProcess.running = true;
@@ -113,7 +113,7 @@ PanelWindow {
             PowerMenuItem {
                 label: "Log Out"
                 icon: "󰍃"
-                accentColor: "#f9e2af"
+                accentColor: Theme.Theme.warningAccent
                 confirmDuration: 1200
                 onTriggered: {
                     logoutProcess.running = true;
@@ -124,7 +124,7 @@ PanelWindow {
             PowerMenuItem {
                 label: "Restart"
                 icon: "󰜉"
-                accentColor: "#f9e2af"
+                accentColor: Theme.Theme.warningAccent
                 confirmDuration: 1500
                 onTriggered: {
                     rebootProcess.running = true;

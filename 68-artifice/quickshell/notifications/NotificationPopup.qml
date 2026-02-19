@@ -155,7 +155,7 @@ PanelWindow {
                         anchors.margins: 8
                         width: 20
                         height: 20
-                        radius: 10
+                        radius: Theme.Theme.radiusXLarge
                         color: closeMouse.containsMouse ? Theme.Theme.surfaceVariant : "transparent"
                         visible: notificationPopup.stackHovered
 
@@ -163,7 +163,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             text: "✕"
                             color: Theme.Theme.textMuted
-                            font.pixelSize: 10
+                            font.pixelSize: Theme.Theme.fontSizeSmall
                         }
 
                         MouseArea {

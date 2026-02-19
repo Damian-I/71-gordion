@@ -80,7 +80,7 @@ Column {
                     anchors.centerIn: parent
                     text: category.showHidden ? "󰈈" : "󰈉"
                     color: category.showHidden ? Theme.Theme.primary : Theme.Theme.textMuted
-                    font.pixelSize: 16
+                    font.pixelSize: Theme.Theme.fontSizeLarge
                 }
 
                 MouseArea {
@@ -135,7 +135,7 @@ Column {
             height: parent.visibleArea.heightRatio * parent.height
             y: parent.visibleArea.yPosition * parent.height
             color: Theme.Theme.surfaceVariant
-            radius: 2
+            radius: Theme.Theme.radiusTiny
             anchors.right: parent.right
             anchors.rightMargin: 2
         }

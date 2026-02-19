@@ -119,7 +119,7 @@ PanelWindow {
                 Rectangle {
                     width: 60
                     height: 30
-                    radius: 15
+                    radius: Theme.Theme.radiusPill
                     color: networkPanel.vpnConnected ? Theme.Theme.accent : Theme.Theme.surfaceVariant
                     anchors.verticalCenter: parent.verticalCenter
 

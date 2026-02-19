@@ -68,14 +68,14 @@ Rectangle {
                     width: 50
                     height: 14
                     color: Theme.Theme.primary
-                    radius: 4
+                    radius: Theme.Theme.radiusSmall
                     anchors.verticalCenter: parent.verticalCenter
 
                     Text {
                         anchors.centerIn: parent
                         text: "Default"
                         color: Theme.Theme.background
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.Theme.fontSizeSmall
                         font.bold: true
                     }
                 }

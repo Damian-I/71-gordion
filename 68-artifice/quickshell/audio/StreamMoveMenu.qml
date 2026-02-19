@@ -31,7 +31,7 @@ Rectangle {
             width: ListView.view.width
             height: 30
             color: mouseArea.containsMouse ? Theme.Theme.surfaceVariant : "transparent"
-            radius: 4
+            radius: Theme.Theme.radiusSmall
 
             property bool isCurrent: model.id === root.currentSinkId
 
@@ -44,7 +44,7 @@ Rectangle {
                 Text {
                     text: "󰕾"
                     color: isCurrent ? Theme.Theme.primary : Theme.Theme.textSecondary
-                    font.pixelSize: 16
+                    font.pixelSize: Theme.Theme.fontSizeLarge
                     anchors.verticalCenter: parent.verticalCenter
                 }
 

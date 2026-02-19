@@ -4,7 +4,7 @@ import qs.theme as Theme
 Rectangle {
     id: menuItem
     width: parent ? parent.width : 200
-    height: 56
+    height: Theme.Theme.powerItemHeight
     radius: Theme.Theme.radiusMedium
     color: armed ? menuItem.accentColor
          : itemMouseArea.containsMouse ? Theme.Theme.surfaceVariant
@@ -19,7 +19,7 @@ Rectangle {
 
     signal triggered()
 
-    Behavior on color { ColorAnimation { duration: 150 } }
+    Behavior on color { ColorAnimation { duration: Theme.Theme.animationDuration } }
 
     // ──── Progress fill (hover-to-arm) ────
     Rectangle {
@@ -62,10 +62,10 @@ Rectangle {
             color: menuItem.armed ? Theme.Theme.background
                  : itemMouseArea.containsMouse ? menuItem.accentColor
                  : Theme.Theme.text
-            font.pixelSize: 22
+            font.pixelSize: Theme.Theme.launcherEmojiSize
             anchors.verticalCenter: parent.verticalCenter
 
-            Behavior on color { ColorAnimation { duration: 150 } }
+            Behavior on color { ColorAnimation { duration: Theme.Theme.animationDuration } }
         }
 
         Text {

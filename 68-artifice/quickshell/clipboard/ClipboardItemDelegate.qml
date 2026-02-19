@@ -56,7 +56,7 @@ Rectangle {
                 visible: delegateModels.type !== "image"
                 anchors.centerIn: parent
                 text: "󰅍"
-                font.pixelSize: 24
+                font.pixelSize: Theme.Theme.fontSizeHeader
                 color: Theme.Theme.primary
             }
         }
@@ -116,7 +116,7 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 text: parent.isPinned ? "󰐃" : "󰐄"
-                font.pixelSize: 16
+                font.pixelSize: Theme.Theme.fontSizeLarge
                 color: parent.isPinned ? Theme.Theme.primary : Theme.Theme.textMuted
             }
 
@@ -138,7 +138,7 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 text: "󰅖"
-                font.pixelSize: 16
+                font.pixelSize: Theme.Theme.fontSizeLarge
                 color: deleteMouseArea.containsMouse ? Theme.Theme.onError : Theme.Theme.textMuted
             }
 

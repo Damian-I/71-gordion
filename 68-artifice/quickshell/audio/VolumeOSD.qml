@@ -55,7 +55,7 @@ PanelWindow {
 
     function getOverdriveColor(level) {
         if (level <= 0) return Theme.Theme.primary;
-        var baseColor = "#fab387";
+        var baseColor = Theme.Theme.audioAccent;
         return Qt.lighter(baseColor, 1.0 + (level - 1) * 0.2);
     }
 
@@ -95,7 +95,7 @@ PanelWindow {
                 width: 120
                 height: 6
                 color: Theme.Theme.surfaceVariant
-                radius: 3
+                radius: Theme.Theme.radiusTiny + 1
                 anchors.verticalCenter: parent.verticalCenter
                 clip: true
 
@@ -104,7 +104,7 @@ PanelWindow {
                     width: parent.width
                     height: parent.height
                     color: volumeOSD.getOverdriveColor(volumeOSD.overdriveLevel - 1)
-                    radius: 3
+                    radius: Theme.Theme.radiusTiny + 1
                 }
 
                 Rectangle {
@@ -115,7 +115,7 @@ PanelWindow {
                     }
                     height: parent.height
                     color: volumeOSD.muted ? Theme.Theme.textMuted : volumeOSD.getOverdriveColor(volumeOSD.overdriveLevel)
-                    radius: 3
+                    radius: Theme.Theme.radiusTiny + 1
 
                     Behavior on width {
                         NumberAnimation { duration: 100 }

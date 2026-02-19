@@ -108,11 +108,16 @@ Item {
     readonly property int radiusMedium: 6
     readonly property int radiusLarge: 8
     readonly property int radiusXLarge: 12
+    readonly property int radiusTiny: 2
+    readonly property int radiusPill: 15
 
     // ──── Typography ────
     readonly property int fontSizeSmall: 10
+    readonly property int fontSizeCaption: 11
     readonly property int fontSizeNormal: 12
+    readonly property int fontSizeBody: 13
     readonly property int fontSizeMedium: 14
+    readonly property int fontSizeSubtitle: 15
     readonly property int fontSizeLarge: 16
     readonly property int fontSizeHeader: 24
     readonly property int fontSizeClock: 48
@@ -147,6 +152,17 @@ Item {
     readonly property int launcherSearchHeight: 50
     readonly property int launcherItemHeight: 60
     readonly property int launcherPadding: 20
+    readonly property int launcherGridCellWidth: 120
+    readonly property int launcherGridCellHeight: 110
+    readonly property int launcherAccentWidth: 3
+    readonly property int launcherAccentDotWidth: 16
+    readonly property int launcherAccentDotHeight: 3
+    readonly property int launcherEmojiSize: 22
+
+    // ──── Mode Colors ────
+    readonly property color modeEmoji: "#f5bd2f"
+    readonly property color modeWeb: "#5a9af5"
+    readonly property color modeScripts: "#9ad65b"
 
     // ──── Dashboard ────
     readonly property int dashboardWidth: 600
@@ -189,6 +205,14 @@ Item {
     readonly property int systemTrayItemSize: 24
     readonly property int windowTitleMaxWidth: 400
     readonly property int networkWidth: 360
+
+    // ──── Accent Colors ────
+    readonly property color audioAccent: "#fab387"
+    readonly property color warningAccent: "#f9e2af"
+
+    // ──── Power Menu ────
+    readonly property int powerItemHeight: 56
+    readonly property int powerMenuWidth: 280
 
     // ──── Standardized Input ────
     readonly property int inputHeight: 36

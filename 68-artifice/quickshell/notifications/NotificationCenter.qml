@@ -184,7 +184,7 @@ Rectangle {
                 anchors.centerIn: parent
                 text: searchInput.text !== "" ? "No matches found" : "No notifications"
                 color: Theme.Theme.textMuted
-                font.pixelSize: 18
+                font.pixelSize: Theme.Theme.fontSizeDate
             }
         }
 
@@ -270,7 +270,7 @@ Rectangle {
                             Text {
                                 anchors.centerIn: parent
                                 text: footer.dropdownOpen ? "▲" : "▼"
-                                font.pixelSize: 10
+                                font.pixelSize: Theme.Theme.fontSizeSmall
                                 color: Theme.Theme.textMuted
                             }
 

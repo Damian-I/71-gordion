@@ -96,14 +96,14 @@ PanelWindow {
                     // Mode badge
                     Rectangle {
                         visible: launcher.currentMode !== "apps"
-                        width: visible ? modeBadgeText.implicitWidth + 16 : 0
-                        height: parent.height - 4
+                        width: visible ? modeBadgeText.implicitWidth + Theme.Theme.spacingLarge + 1 : 0
+                        height: parent.height - Theme.Theme.spacingSmall
                         anchors.verticalCenter: parent.verticalCenter
                         radius: Theme.Theme.radiusSmall
                         color: {
-                            if (launcher.currentMode === "emoji") return Qt.rgba(0.98, 0.74, 0.18, 0.2);
-                            if (launcher.currentMode === "web") return Qt.rgba(0.35, 0.6, 0.95, 0.2);
-                            if (launcher.currentMode === "scripts") return Qt.rgba(0.6, 0.85, 0.45, 0.2);
+                            if (launcher.currentMode === "emoji") return Qt.rgba(Theme.Theme.modeEmoji.r, Theme.Theme.modeEmoji.g, Theme.Theme.modeEmoji.b, 0.2);
+                            if (launcher.currentMode === "web") return Qt.rgba(Theme.Theme.modeWeb.r, Theme.Theme.modeWeb.g, Theme.Theme.modeWeb.b, 0.2);
+                            if (launcher.currentMode === "scripts") return Qt.rgba(Theme.Theme.modeScripts.r, Theme.Theme.modeScripts.g, Theme.Theme.modeScripts.b, 0.2);
                             return "transparent";
                         }
 
@@ -186,7 +186,7 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             text: launcher.gridMode ? "☰" : "󰝘"
-                            font.pixelSize: 18
+                            font.pixelSize: Theme.Theme.fontSizeDate
                             color: Theme.Theme.textMuted
                         }
 
@@ -238,8 +238,8 @@ PanelWindow {
                     visible: launcher.gridMode
                     anchors.fill: parent
                     clip: true
-                    cellWidth: Math.floor(width / Math.max(1, Math.floor(width / 120)))
-                    cellHeight: 110
+                    cellWidth: Math.floor(width / Math.max(1, Math.floor(width / Theme.Theme.launcherGridCellWidth)))
+                    cellHeight: Theme.Theme.launcherGridCellHeight
 
                     model: launcher._currentModel()
 
@@ -251,7 +251,7 @@ PanelWindow {
 
                         Rectangle {
                             anchors.fill: parent
-                            anchors.margins: 3
+                            anchors.margins: Theme.Theme.spacingTiny + 1
                             radius: Theme.Theme.radiusMedium
                             color: resultGridView.currentIndex === index
                                  ? Theme.Theme.surfaceVariant
@@ -263,20 +263,20 @@ PanelWindow {
                                 visible: resultGridView.currentIndex === index
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 anchors.bottom: parent.bottom
-                                anchors.bottomMargin: 4
-                                width: 16
-                                height: 3
-                                radius: 2
+                                anchors.bottomMargin: Theme.Theme.spacingSmall - 1
+                                width: Theme.Theme.launcherAccentDotWidth
+                                height: Theme.Theme.launcherAccentDotHeight
+                                radius: Theme.Theme.spacingTiny
                                 color: launcher._modeColor()
                             }
 
                             Column {
                                 anchors.centerIn: parent
-                                spacing: 6
+                                spacing: Theme.Theme.spacingSmall + 1
 
                                 Item {
-                                    width: 40
-                                    height: 40
+                                    width: Theme.Theme.appIconSize
+                                    height: Theme.Theme.appIconSize
                                     anchors.horizontalCenter: parent.horizontalCenter
 
                                     Image {
@@ -284,8 +284,8 @@ PanelWindow {
                                         visible: launcher.currentMode === "apps" && source !== ""
                                         anchors.fill: parent
                                         source: launcher.currentMode === "apps" && modelData.icon ? Quickshell.iconPath(modelData.icon) : ""
-                                        sourceSize.width: 40
-                                        sourceSize.height: 40
+                                        sourceSize.width: Theme.Theme.appIconSize
+                                        sourceSize.height: Theme.Theme.appIconSize
                                     }
 
                                     Rectangle {
@@ -299,7 +299,7 @@ PanelWindow {
                                         Text {
                                             anchors.centerIn: parent
                                             text: launcher._delegateIcon(modelData) !== "" ? launcher._delegateIcon(modelData) : launcher._delegateIconText(modelData)
-                                            font.pixelSize: launcher._delegateIcon(modelData) !== "" ? 22 : 16
+                                            font.pixelSize: launcher._delegateIcon(modelData) !== "" ? Theme.Theme.launcherEmojiSize : Theme.Theme.fontSizeLarge
                                             font.bold: true
                                             color: Theme.Theme.text
                                         }
@@ -311,7 +311,7 @@ PanelWindow {
                                     color: Theme.Theme.text
                                     font.pixelSize: Theme.Theme.fontSizeSmall
                                     font.bold: true
-                                    width: resultGridView.cellWidth - 12
+                                    width: resultGridView.cellWidth - Theme.Theme.spacingMedium - 2
                                     horizontalAlignment: Text.AlignHCenter
                                     elide: Text.ElideRight
                                     anchors.horizontalCenter: parent.horizontalCenter
@@ -424,9 +424,9 @@ PanelWindow {
     }
 
     function _modeColor() {
-        if (currentMode === "emoji") return "#f5bd2f";
-        if (currentMode === "web") return "#5a9af5";
-        if (currentMode === "scripts") return "#9ad65b";
+        if (currentMode === "emoji") return Theme.Theme.modeEmoji;
+        if (currentMode === "web") return Theme.Theme.modeWeb;
+        if (currentMode === "scripts") return Theme.Theme.modeScripts;
         return Theme.Theme.primary;
     }
 

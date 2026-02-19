@@ -21,7 +21,7 @@ Item {
 
     function getOverdriveColor(level) {
         if (level <= 0) return Theme.Theme.primary;
-        var baseColor = "#fab387";
+        var baseColor = Theme.Theme.audioAccent;
         return Qt.lighter(baseColor, 1.0 + (level - 1) * 0.2);
     }
 
@@ -30,7 +30,7 @@ Item {
         width: parent.width
         height: 4
         color: Theme.Theme.surfaceVariant
-        radius: 2
+        radius: Theme.Theme.radiusTiny
         anchors.centerIn: parent
         clip: true
 
@@ -39,7 +39,7 @@ Item {
             width: parent.width
             height: parent.height
             color: slider.getOverdriveColor(slider.overdriveLevel - 1)
-            radius: 2
+            radius: Theme.Theme.radiusTiny
         }
 
         Rectangle {
@@ -50,7 +50,7 @@ Item {
             }
             height: parent.height
             color: slider.muted ? Theme.Theme.textMuted : slider.getOverdriveColor(slider.overdriveLevel)
-            radius: 2
+            radius: Theme.Theme.radiusTiny
         }
     }
 
