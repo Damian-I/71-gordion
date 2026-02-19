@@ -6,9 +6,7 @@ Rectangle {
     width: parent ? parent.width : 200
     height: Theme.Theme.launcherItemHeight
     radius: Theme.Theme.radiusMedium
-    color: isSelected ? Theme.Theme.surface
-         : isHovered ? Qt.rgba(Theme.Theme.surface.r, Theme.Theme.surface.g, Theme.Theme.surface.b, 0.5)
-         : "transparent"
+    color: isSelected ? Theme.Theme.surfaceVariant : "transparent"
 
     property bool isSelected: false
     property bool isHovered: false
@@ -23,8 +21,6 @@ Rectangle {
 
     signal clicked()
     signal entered()
-
-    Behavior on color { ColorAnimation { duration: 100 } }
 
     // ──── Selection accent bar ────
     Rectangle {

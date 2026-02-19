@@ -46,6 +46,9 @@ PanelWindow {
     property var scriptList: []
     property bool scriptsLoaded: false
 
+    // ──── Layout ────
+    property bool gridMode: false
+
     IpcHandler {
         target: "launcher"
         function toggle() { launcher.visible = !launcher.visible; }
@@ -121,7 +124,7 @@ PanelWindow {
 
                     TextInput {
                         id: searchInput
-                        width: parent.width - (launcher.currentMode !== "apps" ? modeBadgeText.implicitWidth + 16 + Theme.Theme.spacingSmall : 0)
+                        width: parent.width - (launcher.currentMode !== "apps" ? modeBadgeText.implicitWidth + 16 + Theme.Theme.spacingSmall : 0) - layoutToggle.width - Theme.Theme.spacingSmall
                         height: parent.height
                         color: Theme.Theme.text
                         font.pixelSize: Theme.Theme.fontSizeLarge
@@ -130,7 +133,7 @@ PanelWindow {
                         clip: true
 
                         onTextChanged: {
-                            resultListView.currentIndex = 0;
+                            launcher._resetIndex();
                             if (launcher.currentMode === "emoji" && launcher.modeQuery.length > 0) {
                                 emojiSearchProcess.command = ["qs-tools", "emoji", "search", launcher.modeQuery];
                                 emojiSearchProcess.running = true;
@@ -141,16 +144,21 @@ PanelWindow {
                             if (event.key === Qt.Key_Escape) {
                                 launcher.visible = false;
                             } else if (event.key === Qt.Key_Down) {
-                                resultListView.incrementCurrentIndex();
+                                launcher._navDown();
                                 event.accepted = true;
                             } else if (event.key === Qt.Key_Up) {
-                                resultListView.decrementCurrentIndex();
+                                launcher._navUp();
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Right && launcher.gridMode) {
+                                launcher._navRight();
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Left && launcher.gridMode) {
+                                launcher._navLeft();
                                 event.accepted = true;
                             } else if (event.key === Qt.Key_Return) {
                                 launcher._executeCurrentItem();
                                 event.accepted = true;
                             } else if (event.key === Qt.Key_Tab) {
-                                // Quick prefix shortcuts
                                 if (searchInput.text === "e") { searchInput.text = "e "; event.accepted = true; }
                                 else if (searchInput.text === "w" || searchInput.text === "we" || searchInput.text === "web") { searchInput.text = "web "; event.accepted = true; }
                                 else if (searchInput.text === ">") { searchInput.text = "> "; event.accepted = true; }
@@ -165,40 +173,169 @@ PanelWindow {
                             font.pixelSize: Theme.Theme.fontSizeLarge
                         }
                     }
+
+                    // ──── Layout toggle ────
+                    Rectangle {
+                        id: layoutToggle
+                        width: parent.height - 4
+                        height: parent.height - 4
+                        anchors.verticalCenter: parent.verticalCenter
+                        radius: Theme.Theme.radiusSmall
+                        color: layoutToggleMouse.containsMouse ? Theme.Theme.surfaceVariant : "transparent"
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: launcher.gridMode ? "☰" : "󰝘"
+                            font.pixelSize: 18
+                            color: Theme.Theme.textMuted
+                        }
+
+                        MouseArea {
+                            id: layoutToggleMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: launcher.gridMode = !launcher.gridMode
+                        }
+                    }
                 }
             }
 
-            // ──── Results list ────
-            ListView {
-                id: resultListView
+            // ──── Results area ────
+            Item {
                 width: parent.width
                 height: parent.height - Theme.Theme.launcherSearchHeight - Theme.Theme.spacingLarge
-                clip: true
-                spacing: 2
 
-                model: launcher._currentModel()
+                // ──── List View ────
+                ListView {
+                    id: resultListView
+                    visible: !launcher.gridMode
+                    anchors.fill: parent
+                    clip: true
+                    spacing: 2
 
-                delegate: LauncherItem {
-                    isSelected: resultListView.currentIndex === index
-                    title: launcher._delegateTitle(modelData)
-                    subtitle: launcher._delegateSubtitle(modelData)
-                    icon: launcher._delegateIcon(modelData)
-                    iconText: launcher._delegateIconText(modelData)
-                    useImageIcon: launcher.currentMode === "apps"
-                    imageSource: launcher.currentMode === "apps" && modelData.icon ? Quickshell.iconPath(modelData.icon) : ""
-                    leftBadge: launcher._delegateBadge(modelData)
-                    accentColor: launcher._modeColor()
+                    model: launcher._currentModel()
 
-                    onEntered: resultListView.currentIndex = index
-                    onClicked: launcher._executeItem(modelData)
+                    delegate: LauncherItem {
+                        isSelected: resultListView.currentIndex === index
+                        title: launcher._delegateTitle(modelData)
+                        subtitle: launcher._delegateSubtitle(modelData)
+                        icon: launcher._delegateIcon(modelData)
+                        iconText: launcher._delegateIconText(modelData)
+                        useImageIcon: launcher.currentMode === "apps"
+                        imageSource: launcher.currentMode === "apps" && modelData.icon ? Quickshell.iconPath(modelData.icon) : ""
+                        leftBadge: launcher._delegateBadge(modelData)
+                        accentColor: launcher._modeColor()
+
+                        onEntered: resultListView.currentIndex = index
+                        onClicked: launcher._executeItem(modelData)
+                    }
                 }
 
+                // ──── Grid View ────
+                GridView {
+                    id: resultGridView
+                    visible: launcher.gridMode
+                    anchors.fill: parent
+                    clip: true
+                    cellWidth: Math.floor(width / Math.max(1, Math.floor(width / 120)))
+                    cellHeight: 110
+
+                    model: launcher._currentModel()
+
+                    delegate: Item {
+                        required property var modelData
+                        required property int index
+                        width: resultGridView.cellWidth
+                        height: resultGridView.cellHeight
+
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: 3
+                            radius: Theme.Theme.radiusMedium
+                            color: resultGridView.currentIndex === index
+                                 ? Theme.Theme.surfaceVariant
+                                 : "transparent"
+
+
+                            // Accent dot
+                            Rectangle {
+                                visible: resultGridView.currentIndex === index
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: 4
+                                width: 16
+                                height: 3
+                                radius: 2
+                                color: launcher._modeColor()
+                            }
+
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: 6
+
+                                Item {
+                                    width: 40
+                                    height: 40
+                                    anchors.horizontalCenter: parent.horizontalCenter
+
+                                    Image {
+                                        id: gridIcon
+                                        visible: launcher.currentMode === "apps" && source !== ""
+                                        anchors.fill: parent
+                                        source: launcher.currentMode === "apps" && modelData.icon ? Quickshell.iconPath(modelData.icon) : ""
+                                        sourceSize.width: 40
+                                        sourceSize.height: 40
+                                    }
+
+                                    Rectangle {
+                                        visible: launcher.currentMode !== "apps" || gridIcon.status !== Image.Ready
+                                        anchors.fill: parent
+                                        color: resultGridView.currentIndex === index
+                                             ? Qt.rgba(launcher._modeColor().r, launcher._modeColor().g, launcher._modeColor().b, 0.15)
+                                             : Theme.Theme.surfaceVariant
+                                        radius: Theme.Theme.radiusSmall
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: launcher._delegateIcon(modelData) !== "" ? launcher._delegateIcon(modelData) : launcher._delegateIconText(modelData)
+                                            font.pixelSize: launcher._delegateIcon(modelData) !== "" ? 22 : 16
+                                            font.bold: true
+                                            color: Theme.Theme.text
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    text: launcher.currentMode === "emoji" ? (modelData.n || "") : (launcher.currentMode === "scripts" ? modelData : (modelData.name || ""))
+                                    color: Theme.Theme.text
+                                    font.pixelSize: Theme.Theme.fontSizeSmall
+                                    font.bold: true
+                                    width: resultGridView.cellWidth - 12
+                                    horizontalAlignment: Text.AlignHCenter
+                                    elide: Text.ElideRight
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                }
+                            }
+
+                            MouseArea {
+                                id: gridItemMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onEntered: resultGridView.currentIndex = index
+                                onClicked: launcher._executeItem(modelData)
+                            }
+                        }
+                    }
+                }
+
+                // ──── Empty state ────
                 Text {
-                    visible: resultListView.count === 0
+                    visible: launcher._currentModel().length === 0 && launcher.currentMode !== "web"
                     anchors.centerIn: parent
                     text: {
                         if (launcher.currentMode === "emoji" && launcher.modeQuery.length === 0) return "Type to search emojis...";
-                        if (launcher.currentMode === "web") return launcher.modeQuery.length > 0 ? "Press Enter to search: \"" + launcher.modeQuery + "\"" : "Type your search query...";
                         if (launcher.currentMode === "scripts") return "No matching scripts";
                         return "No results";
                     }
@@ -206,7 +343,7 @@ PanelWindow {
                     font.pixelSize: Theme.Theme.fontSizeLarge
                 }
 
-                // Web search hint when in web mode with a query
+                // Web search hint
                 Rectangle {
                     visible: launcher.currentMode === "web" && launcher.modeQuery.length > 0
                     anchors.centerIn: parent
@@ -239,6 +376,15 @@ PanelWindow {
                             anchors.horizontalCenter: parent.horizontalCenter
                         }
                     }
+                }
+
+                // Web empty
+                Text {
+                    visible: launcher.currentMode === "web" && launcher.modeQuery.length === 0
+                    anchors.centerIn: parent
+                    text: "Type your search query..."
+                    color: Theme.Theme.textMuted
+                    font.pixelSize: Theme.Theme.fontSizeLarge
                 }
             }
         }
@@ -313,6 +459,43 @@ PanelWindow {
         return "";
     }
 
+    // ──── Navigation helpers ────
+
+    function _resetIndex() {
+        resultListView.currentIndex = 0;
+        resultGridView.currentIndex = 0;
+    }
+
+    function _navDown() {
+        if (gridMode) {
+            var cols = Math.max(1, Math.floor(resultGridView.width / resultGridView.cellWidth));
+            var next = resultGridView.currentIndex + cols;
+            if (next < resultGridView.count) resultGridView.currentIndex = next;
+        } else {
+            resultListView.incrementCurrentIndex();
+        }
+    }
+
+    function _navUp() {
+        if (gridMode) {
+            var cols = Math.max(1, Math.floor(resultGridView.width / resultGridView.cellWidth));
+            var next = resultGridView.currentIndex - cols;
+            if (next >= 0) resultGridView.currentIndex = next;
+        } else {
+            resultListView.decrementCurrentIndex();
+        }
+    }
+
+    function _navRight() {
+        if (resultGridView.currentIndex < resultGridView.count - 1)
+            resultGridView.currentIndex++;
+    }
+
+    function _navLeft() {
+        if (resultGridView.currentIndex > 0)
+            resultGridView.currentIndex--;
+    }
+
     // ──── Actions ────
 
     function _executeCurrentItem() {
@@ -320,12 +503,14 @@ PanelWindow {
             _webSearch(modeQuery);
             return;
         }
-        if (resultListView.currentIndex >= 0 && resultListView.currentIndex < resultListView.count) {
-            var model = resultListView.model;
+        var idx = gridMode ? resultGridView.currentIndex : resultListView.currentIndex;
+        var count = gridMode ? resultGridView.count : resultListView.count;
+        if (idx >= 0 && idx < count) {
+            var model = gridMode ? resultGridView.model : resultListView.model;
             if (Array.isArray(model)) {
-                _executeItem(model[resultListView.currentIndex]);
+                _executeItem(model[idx]);
             } else if (model.values) {
-                _executeItem(model.values[resultListView.currentIndex]);
+                _executeItem(model.values[idx]);
             }
         }
     }
