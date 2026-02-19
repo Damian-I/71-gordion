@@ -62,7 +62,7 @@ pub fn run_check() {
 
 pub fn run_update(packages: &[String]) {
     if packages.is_empty() {
-        Command::new("launch-floating-terminal-with-presentation.sh")
+        Command::new("launch-floating-terminal-with-presentation")
             .args(["yay", "--noconfirm"])
             .status()
             .ok();
@@ -70,7 +70,7 @@ pub fn run_update(packages: &[String]) {
         let mut args = vec!["yay", "-S", "--noconfirm"];
         let pkg_refs: Vec<&str> = packages.iter().map(|s| s.as_str()).collect();
         args.extend(pkg_refs);
-        Command::new("launch-floating-terminal-with-presentation.sh")
+        Command::new("launch-floating-terminal-with-presentation")
             .args(&args)
             .status()
             .ok();
