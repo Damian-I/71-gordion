@@ -48,7 +48,7 @@ ShellRoot {
                     onToggleDashboard: {
                         if (!dashboardLoader.active) {
                             dashboardLoader.active = true;
-                        } else {
+                        } else if (dashboardLoader.item) {
                             dashboardLoader.item.visible = !dashboardLoader.item.visible;
                         }
                     }
@@ -59,6 +59,7 @@ ShellRoot {
             Loader {
                 id: dashboardLoader
                 active: false
+                onLoaded: if (item) item.visible = true
                 sourceComponent: Dashboard.Dashboard {
                     screen: screenScope.modelData
                 }
