@@ -278,15 +278,53 @@ Item {
                     }
                 }
 
-                Row {
+                Item {
                     id: footer
                     anchors.bottom: parent.bottom
+                    anchors.left: parent.left
                     anchors.right: parent.right
-                    spacing: Theme.Theme.spacingMedium
+                    height: Theme.Theme.buttonHeight + 10
+
+                    Row {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: Theme.Theme.spacingLarge * 1.5
+
+                        Repeater {
+                            model: [
+                                { keys: "↑↓ · WS", label: "Navigation" },
+                                { keys: "Tab", label: "Toggle View" },
+                                { keys: "⌃Tab · P", label: "Pin" },
+                                { keys: "↵ · ⌃Space", label: "Copy" },
+                                { keys: "Del · ⌃X", label: "Delete" }
+                            ]
+
+                            Column {
+                                spacing: -2
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: modelData.keys
+                                    color: Theme.Theme.text
+                                    font.pixelSize: Theme.Theme.fontSizeSmall
+                                    font.bold: true
+                                    opacity: 0.7
+                                }
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: modelData.label
+                                    color: Theme.Theme.textMuted
+                                    font.pixelSize: 10
+                                    opacity: 0.5
+                                }
+                            }
+                        }
+                    }
 
                     Rectangle {
-                        width: 120
-                        height: Theme.Theme.buttonHeight
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 100
+                        height: Theme.Theme.buttonHeight - 4
                         color: clearMouseArea.containsMouse ? Theme.Theme.error : "transparent"
                         radius: Theme.Theme.radiusMedium
                         border.color: Theme.Theme.error
@@ -298,6 +336,7 @@ Item {
                             text: "Clear All"
                             color: clearMouseArea.containsMouse ? Theme.Theme.onError : Theme.Theme.error
                             font.bold: true
+                            font.pixelSize: Theme.Theme.fontSizeSmall
                         }
 
                         MouseArea {
