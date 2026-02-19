@@ -119,12 +119,8 @@ Rectangle {
 
         ClipboardIcon {
             onClicked: {
-                if (!clipboardManagerLoader.active) {
-                    clipboardManagerLoader.active = true;
-                } else {
-                    if (!clipboardManagerLoader.item.showing) closePanels(clipboardManagerLoader)
-                    clipboardManagerLoader.item.showing = !clipboardManagerLoader.item.showing
-                }
+                clipboard.screen = root.activeScreen;
+                clipboard.toggle();
             }
         }
 
@@ -156,16 +152,7 @@ Rectangle {
     }
 
     // ──── Panel Loaders ────
-    Loader {
-        id: clipboardManagerLoader
-        active: false
-        source: Qt.resolvedUrl("../clipboard/ClipboardManager.qml")
-        onLoaded: {
-            item.screen = Qt.binding(() => root.activeScreen)
-            closePanels(clipboardManagerLoader)
-            item.showing = true
-        }
-    }
+
 
     Loader {
         id: notificationCenterLoader

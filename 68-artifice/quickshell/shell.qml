@@ -8,6 +8,7 @@ import qs.wallpaper as Wallpaper
 import qs.notifications as Notifications
 import qs.launcher as Launcher
 import qs.dashboard as Dashboard
+import qs.clipboard as Clipboard
 
 ShellRoot {
     id: root
@@ -75,5 +76,10 @@ ShellRoot {
     // Launcher
     Launcher.Launcher {
         id: launcher
+    }
+
+    // Clipboard
+    Clipboard.ClipboardManager {
+        id: clipboard
     }
 }

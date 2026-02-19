@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Io
 import qs.theme as Theme
 import qs.services as Services
 
@@ -11,9 +12,24 @@ Item {
     property string activeTab: "Recent"
     property var screen
 
+    function toggle() { showing = !showing; }
+    function open() { showing = true; }
+    function close() { showing = false; }
+
     onShowingChanged: {
         backdrop.visible = showing;
         panel.visible = showing;
+        if (showing) {
+            searchInput.text = "";
+            searchInput.forceActiveFocus();
+        }
+    }
+
+    IpcHandler {
+        target: "clipboard"
+        function toggle() { clipboardRoot.toggle(); }
+        function open() { clipboardRoot.open(); }
+        function close() { clipboardRoot.close(); }
     }
 
     // ──── Backdrop: full-screen transparent click-to-dismiss ────
