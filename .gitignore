@@ -25,6 +25,6 @@ node_modules/
 /68-artifice/quickshell/theme/theme_colors.json
 
 # Rust
-/target/
-/**/*.rs.bk
+**/target/
+**/*.rs.bk
 
