@@ -13,11 +13,6 @@ Item {
     property date lastCheckTime: new Date()
     property bool checking: false
 
-    // ──── Script path ────
-    readonly property string scriptPath: {
-        var base = Qt.resolvedUrl("../scripts/update_checker.py").toString();
-        return base.replace("file://", "");
-    }
 
     // ──── Public API ────
     function checkUpdates() {
@@ -27,7 +22,7 @@ Item {
     }
 
     function runUpdates(packages) {
-        var cmd = ["python3", scriptPath, "update"];
+        var cmd = ["qs-tools", "updates", "update"];
         if (packages && packages.length > 0) {
             cmd = cmd.concat(packages);
         }
@@ -38,7 +33,7 @@ Item {
     // ──── Processes ────
     Process {
         id: checkProcess
-        command: ["python3", service.scriptPath, "check"]
+        command: ["qs-tools", "updates", "check"]
         stdout: SplitParser {
             onRead: data => {
                 try {

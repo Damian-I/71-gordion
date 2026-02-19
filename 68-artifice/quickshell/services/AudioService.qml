@@ -26,15 +26,6 @@ Item {
     property bool showHiddenInputs: false
     property bool showHiddenMixer: false
 
-    // ──── Script Paths ────
-    readonly property string managerPath: {
-        var p = Qt.resolvedUrl("../scripts/audio_manager.py").toString();
-        return p.replace("file://", "");
-    }
-    readonly property string settingsPath: {
-        var p = Qt.resolvedUrl("../scripts/audio_settings.py").toString();
-        return p.replace("file://", "");
-    }
 
     // ──── Volume Polling (wpctl get-volume) ────
     Timer {
@@ -64,7 +55,7 @@ Item {
     // ──── Audio Monitor (python3 audio_manager.py loop) ────
     Process {
         id: audioMonitorProcess
-        command: ["python3", service.managerPath, "loop"]
+        command: ["qs-tools", "audio", "loop"]
         running: true
         stdout: SplitParser {
             onRead: data => {
@@ -148,12 +139,12 @@ Item {
     }
 
     function hideDevice(name) {
-        settingsProcess.command = ["python3", service.settingsPath, "hide", name];
+        settingsProcess.command = ["qs-tools", "audio-settings", "hide", name];
         settingsProcess.running = true;
     }
 
     function unhideDevice(name) {
-        settingsProcess.command = ["python3", service.settingsPath, "unhide", name];
+        settingsProcess.command = ["qs-tools", "audio-settings", "unhide", name];
         settingsProcess.running = true;
     }
 
@@ -207,10 +198,9 @@ Item {
         }
     }
 
-    // ──── Init ────
     Component.onCompleted: {
         volumeCheckProcess.running = true;
-        settingsProcess.command = ["python3", service.settingsPath];
+        settingsProcess.command = ["qs-tools", "audio-settings"];
         settingsProcess.running = true;
     }
 }

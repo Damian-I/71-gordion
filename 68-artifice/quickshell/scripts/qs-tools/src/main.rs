@@ -1,0 +1,216 @@
+mod audio;
+mod audio_settings;
+mod clipboard;
+mod notifications;
+mod updates;
+mod util;
+mod wallpaper;
+
+use clap::{Parser, Subcommand};
+
+#[derive(Parser)]
+#[command(name = "qs-tools", about = "Quickshell backend tools")]
+struct Cli {
+    #[command(subcommand)]
+    command: Commands,
+}
+
+#[derive(Subcommand)]
+enum Commands {
+    /// Audio device monitoring
+    Audio {
+        #[command(subcommand)]
+        cmd: AudioCmd,
+    },
+    /// Audio device visibility settings
+    AudioSettings {
+        #[command(subcommand)]
+        cmd: Option<AudioSettingsCmd>,
+    },
+    /// Clipboard management
+    Clipboard {
+        #[command(subcommand)]
+        cmd: ClipboardCmd,
+    },
+    /// Notification management
+    Notifications {
+        #[command(subcommand)]
+        cmd: NotificationCmd,
+    },
+    /// System update checking
+    Updates {
+        #[command(subcommand)]
+        cmd: UpdateCmd,
+    },
+    /// Wallpaper management
+    Wallpaper {
+        #[command(subcommand)]
+        cmd: WallpaperCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum AudioCmd {
+    /// Get current audio state (one-shot)
+    State,
+    /// Continuously monitor audio state
+    Loop,
+}
+
+#[derive(Subcommand)]
+enum AudioSettingsCmd {
+    /// Hide a device
+    Hide { name: String },
+    /// Unhide a device
+    Unhide { name: String },
+}
+
+#[derive(Subcommand)]
+enum ClipboardCmd {
+    /// Handle clipboard change event
+    HandleChange,
+    /// Load clipboard history
+    Load,
+    /// Copy an entry to clipboard
+    Copy {
+        #[arg(long)]
+        id: String,
+    },
+    /// Delete an entry
+    Delete {
+        #[arg(long)]
+        id: String,
+    },
+    /// Toggle pin on an entry
+    Pin {
+        #[arg(long)]
+        id: String,
+    },
+    /// Clear unpinned history
+    Clear,
+}
+
+#[derive(Subcommand)]
+enum NotificationCmd {
+    /// Load all notifications
+    Load,
+    /// Save a new notification
+    Save {
+        #[arg(long)]
+        id: String,
+        #[arg(long)]
+        app_name: String,
+        #[arg(long)]
+        summary: String,
+        #[arg(long)]
+        body: String,
+        #[arg(long)]
+        image_path: Option<String>,
+    },
+    /// Dump notifications from JSON
+    Dump {
+        #[arg(long)]
+        data: String,
+    },
+    /// Copy text to clipboard
+    Copy {
+        #[arg(long)]
+        text: String,
+    },
+    /// Toggle read status
+    MarkRead {
+        #[arg(long)]
+        id: String,
+    },
+    /// Delete a notification
+    Delete {
+        #[arg(long)]
+        id: String,
+    },
+    /// Clear all notifications
+    Clear,
+}
+
+#[derive(Subcommand)]
+enum UpdateCmd {
+    /// Check for available updates
+    Check,
+    /// Run system update
+    Update {
+        /// Optional specific packages
+        packages: Vec<String>,
+    },
+}
+
+#[derive(Subcommand)]
+enum WallpaperCmd {
+    /// List available wallpapers
+    List,
+    /// Get current wallpaper path
+    Get,
+    /// Set wallpaper and generate theme
+    Set { path: String },
+    /// Generate theme from current wallpaper
+    GenerateTheme,
+    /// Manage configuration
+    Config {
+        #[arg(long)]
+        get: bool,
+        #[arg(long)]
+        set_shuffle: Option<bool>,
+        #[arg(long)]
+        set_interval: Option<u32>,
+    },
+}
+
+fn main() {
+    let cli = Cli::parse();
+
+    match cli.command {
+        Commands::Audio { cmd } => match cmd {
+            AudioCmd::State => audio::run_state(),
+            AudioCmd::Loop => audio::run_loop(),
+        },
+        Commands::AudioSettings { cmd } => match cmd {
+            None => audio_settings::run_load(),
+            Some(AudioSettingsCmd::Hide { name }) => audio_settings::run_hide(&name),
+            Some(AudioSettingsCmd::Unhide { name }) => audio_settings::run_unhide(&name),
+        },
+        Commands::Clipboard { cmd } => match cmd {
+            ClipboardCmd::HandleChange => clipboard::run_handle_change(),
+            ClipboardCmd::Load => clipboard::run_load(),
+            ClipboardCmd::Copy { id } => clipboard::run_copy(&id),
+            ClipboardCmd::Delete { id } => clipboard::run_delete(&id),
+            ClipboardCmd::Pin { id } => clipboard::run_pin(&id),
+            ClipboardCmd::Clear => clipboard::run_clear(),
+        },
+        Commands::Notifications { cmd } => match cmd {
+            NotificationCmd::Load => notifications::run_load(),
+            NotificationCmd::Save { id, app_name, summary, body, image_path } => {
+                notifications::run_save(&id, &app_name, &summary, &body, image_path.as_deref());
+            }
+            NotificationCmd::Dump { data } => notifications::run_dump(&data),
+            NotificationCmd::Copy { text } => notifications::run_copy(&text),
+            NotificationCmd::MarkRead { id } => notifications::run_mark_read(&id),
+            NotificationCmd::Delete { id } => notifications::run_delete(&id),
+            NotificationCmd::Clear => notifications::run_clear(),
+        },
+        Commands::Updates { cmd } => match cmd {
+            UpdateCmd::Check => updates::run_check(),
+            UpdateCmd::Update { packages } => updates::run_update(&packages),
+        },
+        Commands::Wallpaper { cmd } => match cmd {
+            WallpaperCmd::List => wallpaper::run_list(),
+            WallpaperCmd::Get => wallpaper::run_get(),
+            WallpaperCmd::Set { path } => wallpaper::run_set(&path),
+            WallpaperCmd::GenerateTheme => wallpaper::run_generate_theme(),
+            WallpaperCmd::Config { get, set_shuffle, set_interval } => {
+                if get {
+                    wallpaper::run_config_get();
+                } else {
+                    wallpaper::run_config_set(set_shuffle, set_interval);
+                }
+            }
+        },
+    }
+}

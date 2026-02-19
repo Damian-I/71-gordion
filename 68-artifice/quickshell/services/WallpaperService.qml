@@ -14,15 +14,10 @@ Item {
     property int shuffleInterval: 15
     property var wallpaperList: []
 
-    // ──── Script path ────
-    readonly property string scriptPath: {
-        var base = Qt.resolvedUrl("../scripts/wallpaper_manager.py").toString();
-        return base.replace("file://", "");
-    }
 
     // ──── Public API ────
     function setWallpaper(path) {
-        setWallpaperProcess.command = ["python3", scriptPath, "set", path];
+        setWallpaperProcess.command = ["qs-tools", "wallpaper", "set", path];
         setWallpaperProcess.running = true;
         service.currentWallpaper = path;
     }
@@ -30,7 +25,7 @@ Item {
     function setShuffle(enabled) {
         if (enabled !== service.shuffleEnabled) {
             service.shuffleEnabled = enabled;
-            saveConfigProcess.command = ["python3", scriptPath, "config", "--set-shuffle", enabled ? "true" : "false"];
+            saveConfigProcess.command = ["qs-tools", "wallpaper", "config", "--set-shuffle", enabled ? "true" : "false"];
             saveConfigProcess.running = true;
         }
     }
@@ -38,7 +33,7 @@ Item {
     function setShuffleInterval(interval) {
         if (interval !== service.shuffleInterval) {
             service.shuffleInterval = interval;
-            saveConfigProcess.command = ["python3", scriptPath, "config", "--set-interval", String(interval)];
+            saveConfigProcess.command = ["qs-tools", "wallpaper", "config", "--set-interval", String(interval)];
             saveConfigProcess.running = true;
         }
     }
@@ -71,7 +66,7 @@ Item {
     // ──── Processes ────
     Process {
         id: wallpaperInitProcess
-        command: ["python3", service.scriptPath, "get"]
+        command: ["qs-tools", "wallpaper", "get"]
         stdout: SplitParser {
             onRead: data => {
                 var path = data.trim();
@@ -82,7 +77,7 @@ Item {
 
     Process {
         id: loadConfigProcess
-        command: ["python3", service.scriptPath, "config", "--get"]
+        command: ["qs-tools", "wallpaper", "config", "--get"]
         stdout: SplitParser {
             onRead: data => {
                 try {
@@ -98,7 +93,7 @@ Item {
 
     Process {
         id: loadWallpapersProcess
-        command: ["python3", service.scriptPath, "list"]
+        command: ["qs-tools", "wallpaper", "list"]
         stdout: SplitParser {
             onRead: data => {
                 try {

@@ -17,12 +17,6 @@ Item {
     // ──── Active (popup) notifications model ────
     property ListModel activeNotifications: ListModel {}
 
-    // ──── Script path ────
-    readonly property string scriptPath: {
-        // Resolve relative to the quickshell config root
-        var base = Qt.resolvedUrl("../scripts/notification_manager.py").toString();
-        return base.replace("file://", "");
-    }
 
     // ──── Notification Server ────
     NotificationServer {
@@ -63,7 +57,7 @@ Item {
             service.unreadCount++;
 
             // Persist
-            saveProcess.command = ["python3", service.scriptPath, "save",
+            saveProcess.command = ["qs-tools", "notifications", "save",
                 "--id", String(notifData.id),
                 "--app-name", notifData.appName || "",
                 "--summary", notifData.summary || "",
@@ -94,7 +88,7 @@ Item {
 
         if (changed) {
             service.allNotifications = newList;
-            saveProcess.command = ["python3", scriptPath, "mark_read", "--id", String(id)];
+            saveProcess.command = ["qs-tools", "notifications", "mark_read", "--id", String(id)];
             saveProcess.running = true;
         }
     }
@@ -119,7 +113,7 @@ Item {
                 if (!newList[j].read) unread++;
             }
             service.unreadCount = unread;
-            saveProcess.command = ["python3", scriptPath, "delete", "--id", String(id)];
+            saveProcess.command = ["qs-tools", "notifications", "delete", "--id", String(id)];
             saveProcess.running = true;
         }
     }
@@ -127,12 +121,12 @@ Item {
     function clearAll() {
         service.allNotifications = [];
         service.unreadCount = 0;
-        saveProcess.command = ["python3", scriptPath, "clear"];
+        saveProcess.command = ["qs-tools", "notifications", "clear"];
         saveProcess.running = true;
     }
 
     function copyText(text) {
-        saveProcess.command = ["python3", scriptPath, "copy", "--text", text];
+        saveProcess.command = ["qs-tools", "notifications", "copy", "--text", text];
         saveProcess.running = true;
     }
 
@@ -156,7 +150,7 @@ Item {
     // ──── Processes ────
     Process {
         id: loadProcess
-        command: ["python3", service.scriptPath, "load"]
+        command: ["qs-tools", "notifications", "load"]
         stdout: SplitParser {
             onRead: data => {
                 try {

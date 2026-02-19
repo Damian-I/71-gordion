@@ -10,32 +10,27 @@ Item {
     // ──── Public State ────
     property var clipboardHistory: []
 
-    // ──── Script path ────
-    readonly property string scriptPath: {
-        var base = Qt.resolvedUrl("../scripts/clipboard_service.py").toString();
-        return base.replace("file://", "");
-    }
 
     // ──── Public API ────
     function copyItem(id) {
         // Stop any existing copy process (triggers onRunningChanged → restart watcher)
         clipboardCopyProcess.running = false;
-        clipboardCopyProcess.command = ["python3", scriptPath, "copy", "--id", String(id)];
+        clipboardCopyProcess.command = ["qs-tools", "clipboard", "copy", "--id", String(id)];
         clipboardCopyProcess.running = true;
     }
 
     function deleteItem(id) {
-        clipboardManageProcess.command = ["python3", scriptPath, "delete", "--id", String(id)];
+        clipboardManageProcess.command = ["qs-tools", "clipboard", "delete", "--id", String(id)];
         clipboardManageProcess.running = true;
     }
 
     function clearHistory() {
-        clipboardManageProcess.command = ["python3", scriptPath, "clear"];
+        clipboardManageProcess.command = ["qs-tools", "clipboard", "clear"];
         clipboardManageProcess.running = true;
     }
 
     function pinItem(id) {
-        clipboardManageProcess.command = ["python3", scriptPath, "pin", "--id", String(id)];
+        clipboardManageProcess.command = ["qs-tools", "clipboard", "pin", "--id", String(id)];
         clipboardManageProcess.running = true;
     }
 
@@ -46,7 +41,7 @@ Item {
     // ──── Processes ────
     Process {
         id: clipboardLoadProcess
-        command: ["python3", service.scriptPath, "load"]
+        command: ["qs-tools", "clipboard", "load"]
         stdout: SplitParser {
             onRead: data => {
                 try {
@@ -101,7 +96,7 @@ Item {
 
     Process {
         id: clipboardWatchProcess
-        command: ["wl-paste", "--watch", "python3", service.scriptPath, "handle-change"]
+        command: ["wl-paste", "--watch", "qs-tools", "clipboard", "handle-change"]
         running: true
         stdout: SplitParser {
             onRead: data => {
