@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import Quickshell.Io
 import qs.theme as Theme
 import qs.services as Services
@@ -12,8 +13,26 @@ Item {
     property string activeTab: "Recent"
     property var screen
 
-    function toggle() { showing = !showing; }
-    function open() { showing = true; }
+    function updateActiveScreen() {
+        var focusedMonitor = Hyprland.focusedMonitor;
+        if (focusedMonitor) {
+            for (var i = 0; i < Quickshell.screens.length; i++) {
+                if (Quickshell.screens[i].name === focusedMonitor.name) {
+                    clipboardRoot.screen = Quickshell.screens[i];
+                    break;
+                }
+            }
+        }
+    }
+
+    function toggle() { 
+        if (!showing) updateActiveScreen();
+        showing = !showing; 
+    }
+    function open() { 
+        updateActiveScreen();
+        showing = true; 
+    }
     function close() { showing = false; }
 
     onShowingChanged: {
