@@ -16,6 +16,12 @@ Rectangle {
 
     property var delegateModels: ({})
 
+    readonly property bool isFile: {
+        if (!delegateModels || !delegateModels.text) return false;
+        const text = delegateModels.text.trim();
+        return text.startsWith("file://") || text.includes("\nfile://");
+    }
+
     signal copyClicked()
     signal deleteClicked()
     signal pinClicked()
@@ -55,7 +61,7 @@ Rectangle {
             Text {
                 visible: delegateModels.type !== "image"
                 anchors.centerIn: parent
-                text: "󰅍"
+                text: delegate.isFile ? "󰉋" : "󰅍"
                 font.pixelSize: Theme.Theme.fontSizeHeader
                 color: Theme.Theme.primary
             }
