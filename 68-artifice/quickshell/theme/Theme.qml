@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Io
+import qs.services as Services
 
 pragma Singleton
 
@@ -56,45 +57,18 @@ Item {
         console.log("[Theme] Colors applied — primary:", primary, "bg:", background);
     }
 
+    // ──── Opacities ────
+    property real overlayOpacity: 0.2
+    property real selectionOpacity: 0.15
+    property real osdOpacity: 0.9
+
     // ──── Read the JSON file via cat ────
-    Process {
-        id: readThemeProcess
-        command: ["cat", theme.themeColorsPath]
-        stdout: SplitParser {
-            onRead: data => {
-                try {
-                    var colors = JSON.parse(data.trim());
-                    theme.loadTheme(colors);
-                } catch (e) {
-                    console.log("[Theme] Error parsing theme_colors.json:", e, "data:", data);
-                }
-            }
-        }
-        stderr: SplitParser {
-            onRead: data => console.log("[Theme] cat error:", data)
-        }
-    }
+    // Moved to ThemeService.qml to comply with Rule 49
 
-    // ──── Reload function (called by WallpaperService after wallpaper change) ────
     function reloadTheme() {
-        readThemeProcess.running = false;
-        reloadDelayTimer.restart();
-    }
-
-    Timer {
-        id: reloadDelayTimer
-        interval: 300
-        repeat: false
-        onTriggered: {
-            readThemeProcess.running = true;
-        }
-    }
-
-
-    // ──── Load on startup ────
-    Component.onCompleted: {
-        console.log("[Theme] Loading colors from:", themeColorsPath);
-        readThemeProcess.running = true;
+        // Implementation moved to ThemeService.qml
+        // This is kept as a proxy if any other component calls it through Theme
+        Services.ThemeService.reload();
     }
 
     // ──── Spacing ────

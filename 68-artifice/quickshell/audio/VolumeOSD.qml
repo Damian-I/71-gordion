@@ -67,7 +67,7 @@ PanelWindow {
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
 
-        color: Qt.rgba(Theme.Theme.background.r, Theme.Theme.background.g, Theme.Theme.background.b, 0.9)
+        color: Qt.rgba(Theme.Theme.background.r, Theme.Theme.background.g, Theme.Theme.background.b, Theme.Theme.osdOpacity)
         radius: Theme.Theme.radiusMedium
         border.color: Theme.Theme.border
         border.width: Theme.Theme.borderWidth

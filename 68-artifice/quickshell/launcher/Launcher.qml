@@ -101,9 +101,9 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         radius: Theme.Theme.radiusSmall
                         color: {
-                            if (launcher.currentMode === "emoji") return Qt.rgba(Theme.Theme.modeEmoji.r, Theme.Theme.modeEmoji.g, Theme.Theme.modeEmoji.b, 0.2);
-                            if (launcher.currentMode === "web") return Qt.rgba(Theme.Theme.modeWeb.r, Theme.Theme.modeWeb.g, Theme.Theme.modeWeb.b, 0.2);
-                            if (launcher.currentMode === "scripts") return Qt.rgba(Theme.Theme.modeScripts.r, Theme.Theme.modeScripts.g, Theme.Theme.modeScripts.b, 0.2);
+                            if (launcher.currentMode === "emoji") return Qt.rgba(Theme.Theme.modeEmoji.r, Theme.Theme.modeEmoji.g, Theme.Theme.modeEmoji.b, Theme.Theme.overlayOpacity);
+                            if (launcher.currentMode === "web") return Qt.rgba(Theme.Theme.modeWeb.r, Theme.Theme.modeWeb.g, Theme.Theme.modeWeb.b, Theme.Theme.overlayOpacity);
+                            if (launcher.currentMode === "scripts") return Qt.rgba(Theme.Theme.modeScripts.r, Theme.Theme.modeScripts.g, Theme.Theme.modeScripts.b, Theme.Theme.overlayOpacity);
                             return "transparent";
                         }
 
@@ -292,7 +292,7 @@ PanelWindow {
                                         visible: launcher.currentMode !== "apps" || gridIcon.status !== Image.Ready
                                         anchors.fill: parent
                                         color: resultGridView.currentIndex === index
-                                             ? Qt.rgba(launcher._modeColor().r, launcher._modeColor().g, launcher._modeColor().b, 0.15)
+                                             ? Qt.rgba(launcher._modeColor().r, launcher._modeColor().g, launcher._modeColor().b, Theme.Theme.selectionOpacity)
                                              : Theme.Theme.surfaceVariant
                                         radius: Theme.Theme.radiusSmall
 

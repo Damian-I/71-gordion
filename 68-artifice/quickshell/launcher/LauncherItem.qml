@@ -72,7 +72,7 @@ Rectangle {
             Rectangle {
                 visible: !item.useImageIcon || iconImage.status !== Image.Ready
                 anchors.fill: parent
-                color: item.isSelected ? Qt.rgba(item.accentColor.r, item.accentColor.g, item.accentColor.b, 0.15) : Theme.Theme.surfaceVariant
+                color: item.isSelected ? Qt.rgba(item.accentColor.r, item.accentColor.g, item.accentColor.b, Theme.Theme.selectionOpacity) : Theme.Theme.surfaceVariant
                 radius: Theme.Theme.radiusSmall
 
                 Text {
@@ -99,7 +99,7 @@ Rectangle {
                     width: visible ? badgeText.implicitWidth + Theme.Theme.spacingMedium + 2 : 0
                     height: Theme.Theme.iconFontSize
                     radius: Theme.Theme.radiusSmall
-                    color: Qt.rgba(item.accentColor.r, item.accentColor.g, item.accentColor.b, 0.15)
+                    color: Qt.rgba(item.accentColor.r, item.accentColor.g, item.accentColor.b, Theme.Theme.selectionOpacity)
 
                     Text {
                         id: badgeText

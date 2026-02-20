@@ -157,9 +157,11 @@ Rectangle {
     Loader {
         id: notificationCenterLoader
         active: false
-        source: Qt.resolvedUrl("../notifications/NotificationCenter.qml")
+        sourceComponent: Component { NotificationCenter {
+            screen: root.activeScreen
+            onVisibleChanged: if (!visible) notificationCenterLoader.active = false
+        }}
         onLoaded: {
-            item.screen = Qt.binding(() => root.activeScreen)
             closePanels(notificationCenterLoader)
             item.visible = true
         }
@@ -168,9 +170,11 @@ Rectangle {
     Loader {
         id: updateManagerLoader
         active: false
-        source: Qt.resolvedUrl("../updates/UpdateManager.qml")
+        sourceComponent: Component { UpdateManager {
+            screen: root.activeScreen
+            onVisibleChanged: if (!visible) updateManagerLoader.active = false
+        }}
         onLoaded: {
-            item.screen = Qt.binding(() => root.activeScreen)
             closePanels(updateManagerLoader)
             item.visible = true
         }
@@ -179,20 +183,20 @@ Rectangle {
     Loader {
         id: audioControlCenterLoader
         active: true
-        source: Qt.resolvedUrl("../audio/AudioControlCenter.qml")
-        onLoaded: {
-            item.screen = Qt.binding(() => root.activeScreen)
-            item.visible = false
-        }
+        sourceComponent: Component { AudioControlCenter {
+            screen: root.activeScreen
+            visible: false
+        }}
     }
 
     Loader {
         id: networkPanelLoader
         active: false
-        source: Qt.resolvedUrl("../network/NetworkPanel.qml")
+        sourceComponent: Component { NetworkPanel {
+            screen: root.activeScreen
+            vpnConnected: networkIcon.vpnConnected
+        }}
         onLoaded: {
-            item.screen = Qt.binding(() => root.activeScreen)
-            item.vpnConnected = Qt.binding(() => networkIcon.vpnConnected)
             closePanels(networkPanelLoader)
             item.visible = true
         }
@@ -201,9 +205,10 @@ Rectangle {
     Loader {
         id: powerMenuLoader
         active: false
-        source: Qt.resolvedUrl("../power/PowerMenu.qml")
+        sourceComponent: Component { PowerMenu {
+            screen: root.activeScreen
+        }}
         onLoaded: {
-            item.screen = Qt.binding(() => root.activeScreen)
             closePanels(powerMenuLoader)
             item.visible = true
         }
