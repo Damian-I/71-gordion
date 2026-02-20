@@ -154,7 +154,7 @@ PanelWindow {
                 spacing: Theme.Theme.spacingMedium
 
                 Text {
-                    text: "Secure VPN (PIA)"
+                    text: "Toggle VPN (PIA)"
                     color: Theme.Theme.text
                     font.pixelSize: Theme.Theme.fontSizeNormal
                     Layout.alignment: Qt.AlignVCenter
