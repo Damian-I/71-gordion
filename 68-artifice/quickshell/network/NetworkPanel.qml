@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
@@ -29,9 +30,18 @@ PanelWindow {
         z: -1
     }
 
-    property string ipInfo: Services.NetworkService.ipInfo
+    property string activeInterface: Services.NetworkService.activeInterface
     property string ipv4: Services.NetworkService.ipv4
     property bool vpnConnected: Services.NetworkService.vpnConnected
+    
+    property double downloadSpeed: Services.NetworkService.downloadSpeed
+    property double uploadSpeed: Services.NetworkService.uploadSpeed
+
+    function formatSpeed(bytes) {
+        if (bytes < 1024) return bytes.toFixed(0) + " B/s";
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB/s";
+        return (bytes / (1024 * 1024)).toFixed(1) + " MB/s";
+    }
 
     function toggleVpn() {
         Services.NetworkService.toggleVpn();
@@ -40,6 +50,7 @@ PanelWindow {
     function refresh() { Services.NetworkService.refresh(); }
 
     onVisibleChanged: {
+        Services.NetworkService.activeTracking = visible;
         if (visible) refresh();
     }
 
@@ -62,67 +73,111 @@ PanelWindow {
             width: parent.width - Theme.Theme.spacingLarge * 2
             x: Theme.Theme.spacingLarge
             y: Theme.Theme.spacingLarge
-            spacing: Theme.Theme.spacingMedium
+            spacing: Theme.Theme.spacingLarge
 
+            // Header
             Text {
-                text: "Network Interface"
+                text: "Network Status"
                 color: Theme.Theme.text
-                font.pixelSize: Theme.Theme.fontSizeHeader
+                font.pixelSize: Theme.Theme.fontSizeLarge
                 font.bold: true
                 width: parent.width
-                horizontalAlignment: Text.AlignHCenter
+                horizontalAlignment: Text.AlignLeft
             }
 
-            Rectangle { height: 1; width: parent.width; color: Theme.Theme.border }
-
-            Text {
-                text: "Interface: " + networkPanel.ipInfo
-                color: Theme.Theme.text
-                font.pixelSize: Theme.Theme.fontSizeSmall
-                wrapMode: Text.Wrap
+            // Connection Info Card
+            Rectangle {
                 width: parent.width
+                height: infoCol.height + Theme.Theme.spacingMedium * 2
+                color: Theme.Theme.surfaceVariant
+                opacity: 0.5
+                radius: Theme.Theme.radiusMedium
+                
+                Column {
+                    id: infoCol
+                    width: parent.width - Theme.Theme.spacingMedium * 2
+                    anchors.centerIn: parent
+                    spacing: Theme.Theme.spacingSmall
+
+                    Row {
+                        width: parent.width
+                        Text { text: "Interface"; color: Theme.Theme.textMuted; font.pixelSize: Theme.Theme.fontSizeSmall; width: 80 }
+                        Text { text: networkPanel.activeInterface; color: Theme.Theme.text; font.pixelSize: Theme.Theme.fontSizeNormal; font.bold: true }
+                    }
+
+                    Row {
+                        width: parent.width
+                        Text { text: "IPv4"; color: Theme.Theme.textMuted; font.pixelSize: Theme.Theme.fontSizeSmall; width: 80 }
+                        Text { text: networkPanel.ipv4; color: Theme.Theme.text; font.pixelSize: Theme.Theme.fontSizeNormal; font.bold: true }
+                    }
+                }
             }
 
-            Text {
-                text: "IPv4: " + networkPanel.ipv4
-                color: Theme.Theme.text
-                font.pixelSize: Theme.Theme.fontSizeMedium
-                font.bold: true
-                width: parent.width
-            }
-
-            Rectangle { height: 1; width: parent.width; color: Theme.Theme.border }
-
+            // Speeds
             Row {
+                width: parent.width
+                spacing: Theme.Theme.spacingLarge
+
+                // Download
+                Column {
+                    width: (parent.width - parent.spacing) / 2
+                    spacing: Theme.Theme.spacingTiny
+                    Text { text: "Download"; color: Theme.Theme.textMuted; font.pixelSize: Theme.Theme.fontSizeSmall }
+                    Text { 
+                        text: formatSpeed(networkPanel.downloadSpeed)
+                        color: Theme.Theme.accent
+                        font.pixelSize: Theme.Theme.fontSizeLarge
+                        font.bold: true
+                    }
+                }
+
+                // Upload
+                Column {
+                    width: (parent.width - parent.spacing) / 2
+                    spacing: Theme.Theme.spacingTiny
+                    Text { text: "Upload"; color: Theme.Theme.textMuted; font.pixelSize: Theme.Theme.fontSizeSmall }
+                    Text { 
+                        text: formatSpeed(networkPanel.uploadSpeed)
+                        color: Theme.Theme.text
+                        font.pixelSize: Theme.Theme.fontSizeLarge
+                        font.bold: true
+                    }
+                }
+            }
+
+            Rectangle { height: 1; width: parent.width; color: Theme.Theme.border; opacity: 0.3 }
+
+            // VPN Toggle
+            RowLayout {
                 width: parent.width
                 height: 40
                 spacing: Theme.Theme.spacingMedium
 
                 Text {
-                    text: "VPN (PIA)"
+                    text: "Secure VPN (PIA)"
                     color: Theme.Theme.text
-                    font.pixelSize: Theme.Theme.fontSizeMedium
-                    anchors.verticalCenter: parent.verticalCenter
+                    font.pixelSize: Theme.Theme.fontSizeNormal
+                    Layout.alignment: Qt.AlignVCenter
                 }
 
-                Rectangle {
-                    width: parent.width - parent.children[0].width - parent.children[2].width - parent.spacing
-                    height: 1
-                    color: "transparent"
-                }
+                Item { Layout.fillWidth: true }
 
                 Rectangle {
-                    width: 60
-                    height: 30
+                    width: 50
+                    height: 24
                     radius: Theme.Theme.radiusPill
                     color: networkPanel.vpnConnected ? Theme.Theme.accent : Theme.Theme.surfaceVariant
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: networkPanel.vpnConnected ? "ON" : "OFF"
-                        color: networkPanel.vpnConnected ? Theme.Theme.background : Theme.Theme.text
-                        font.bold: true
+                    Layout.alignment: Qt.AlignVCenter
+                    
+                    Rectangle {
+                        width: 18
+                        height: 18
+                        radius: 9
+                        color: networkPanel.vpnConnected ? Theme.Theme.background : Theme.Theme.textMuted
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: networkPanel.vpnConnected ? parent.width - width - 3 : 3
+                        
+                        Behavior on x { NumberAnimation { duration: 150 } }
                     }
 
                     MouseArea {
