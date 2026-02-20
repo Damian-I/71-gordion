@@ -22,6 +22,12 @@ Rectangle {
         return text.startsWith("file://") || text.includes("\nfile://");
     }
 
+    readonly property bool isMagnet: {
+        if (!delegateModels || !delegateModels.text) return false;
+        const text = delegateModels.text.trim();
+        return text.startsWith("magnet:?");
+    }
+
     signal copyClicked()
     signal deleteClicked()
     signal pinClicked()
@@ -61,7 +67,11 @@ Rectangle {
             Text {
                 visible: delegateModels.type !== "image"
                 anchors.centerIn: parent
-                text: delegate.isFile ? "󰉋" : "󰅍"
+                text: {
+                    if (delegate.isMagnet) return "";
+                    if (delegate.isFile) return "󰉋";
+                    return "󰅍";
+                }
                 font.pixelSize: Theme.Theme.fontSizeHeader
                 color: Theme.Theme.primary
             }
