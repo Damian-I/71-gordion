@@ -30,6 +30,7 @@ PanelWindow {
     }
 
     property string ipInfo: Services.NetworkService.ipInfo
+    property string ipv4: Services.NetworkService.ipv4
     property bool vpnConnected: Services.NetworkService.vpnConnected
 
     function toggleVpn() {
@@ -75,10 +76,18 @@ PanelWindow {
             Rectangle { height: 1; width: parent.width; color: Theme.Theme.border }
 
             Text {
-                text: networkPanel.ipInfo
+                text: "Interface: " + networkPanel.ipInfo
+                color: Theme.Theme.text
+                font.pixelSize: Theme.Theme.fontSizeSmall
+                wrapMode: Text.Wrap
+                width: parent.width
+            }
+
+            Text {
+                text: "IPv4: " + networkPanel.ipv4
                 color: Theme.Theme.text
                 font.pixelSize: Theme.Theme.fontSizeMedium
-                wrapMode: Text.Wrap
+                font.bold: true
                 width: parent.width
             }
 

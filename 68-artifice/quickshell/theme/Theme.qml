@@ -60,10 +60,7 @@ Item {
     // ──── Opacities ────
     property real overlayOpacity: 0.2
     property real selectionOpacity: 0.15
-    property real osdOpacity: 0.9
-
-    // ──── Read the JSON file via cat ────
-    // Moved to ThemeService.qml to comply with Rule 49
+    property real osdOpacity: 0.9 
 
     function reloadTheme() {
         // Implementation moved to ThemeService.qml

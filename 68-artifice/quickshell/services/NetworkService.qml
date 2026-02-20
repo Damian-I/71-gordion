@@ -14,6 +14,7 @@ Item {
     property bool piaRunning: false
     property int wifiSignal: 0
     property string ipInfo: "Loading..."
+    property string ipv4: "N/A"
 
     // ──── Processes ────
 
@@ -91,12 +92,17 @@ Item {
         }
     }
 
-    // IP Info check
     Process {
         id: ipCheck
-        command: ["sh", "-c", "ip -brief -color=never a | grep -v 'lo' | awk '{print $1 \" \" $3}'"]
+        command: ["sh", "-c", "ip -4 a show | grep 'inet ' | grep -v 'lo' | grep -v 'docker' | awk '{print $2}' | cut -d/ -f1 | head -n1"]
         stdout: SplitParser {
-            onRead: data => { service.ipInfo = data.trim(); }
+            onRead: data => {
+                const ip = data.trim();
+                if (ip) {
+                    service.ipv4 = ip;
+                    service.ipInfo = ip; // Simplify for now to ensure consistency
+                }
+            }
         }
     }
 

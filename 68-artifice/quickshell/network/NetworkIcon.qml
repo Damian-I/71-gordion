@@ -13,16 +13,6 @@ Rectangle {
     color: mouseArea.containsMouse ? Theme.Theme.hover : "transparent"
     radius: Theme.Theme.radiusSmall
 
-    ToolTip.visible: mouseArea.containsMouse
-    ToolTip.delay: 500
-    ToolTip.text: {
-        if (!Services.NetworkService.piaRunning) return "Private Internet Access (Right click to open)";
-        if (Services.NetworkService.vpnConnected) return "VPN: Connected (Right click to disconnect)";
-        if (Services.NetworkService.ethernetConnected) return "Ethernet: Connected (Right click to connect VPN)";
-        if (Services.NetworkService.wifiConnected) return "WiFi: " + Services.NetworkService.wifiSignal + "% (Right click to connect VPN)";
-        return "Disconnected (Right click to connect VPN)";
-    }
-
     signal clicked(var mouse)
 
     property bool vpnConnected: Services.NetworkService.vpnConnected
