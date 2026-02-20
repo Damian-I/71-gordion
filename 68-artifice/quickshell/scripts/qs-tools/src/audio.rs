@@ -134,9 +134,24 @@ fn get_audio_state() -> AudioState {
             .and_then(|v| v.as_str())
             .unwrap_or("Unknown App");
 
+        let mut name = app_name.to_string();
+        if let Some(p) = props {
+            let media_name = p.get("media.name").and_then(|v| v.as_str()).unwrap_or("");
+            let binary = p.get("application.process.binary").and_then(|v| v.as_str()).unwrap_or("");
+            
+            if name == "Chromium" || name == "google-chrome" || name == "Chrome" {
+                if !media_name.is_empty() && media_name != "Playback" {
+                    name = media_name.to_string();
+                } else if !binary.is_empty() && binary != "chromium" && binary != "chrome" && binary != "google-chrome" {
+                    // Capitalize binary name for better presentation
+                    name = binary.chars().next().map(|c| c.to_uppercase().collect::<String>() + &binary[1..]).unwrap_or(binary.into());
+                }
+            }
+        }
+
         AudioStream {
             id: s.get("index").and_then(|v| v.as_i64()).unwrap_or(0),
-            name: app_name.to_string(),
+            name,
             volume: extract_volume(s.get("volume").unwrap_or(&Value::Null)),
             mute: s.get("mute").and_then(|v| v.as_bool()).unwrap_or(false),
             icon: stream_icon(app_name).into(),
