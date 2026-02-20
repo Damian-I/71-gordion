@@ -4,3 +4,5 @@ singleton WallpaperService 1.0 WallpaperService.qml
 singleton UpdateService 1.0 UpdateService.qml
 singleton AudioService 1.0 AudioService.qml
 singleton ThemeService 1.0 ThemeService.qml
+singleton PowerService 1.0 PowerService.qml
+singleton NetworkService 1.0 NetworkService.qml

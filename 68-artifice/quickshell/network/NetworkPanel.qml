@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 import qs.theme as Theme
+import qs.services as Services
 
 PanelWindow {
     id: networkPanel
@@ -28,29 +29,14 @@ PanelWindow {
         z: -1
     }
 
-    property string ipInfo: "Loading..."
-    property bool vpnConnected: false
-
-    Process {
-        id: ipCheck
-        command: ["sh", "-c", "ip -brief -color=never a | grep -v 'lo' | awk '{print $1 \" \" $3}'"]
-        stdout: SplitParser {
-            onRead: data => { networkPanel.ipInfo = data.trim(); }
-        }
-    }
-
-    Process { id: vpnControl }
+    property string ipInfo: Services.NetworkService.ipInfo
+    property bool vpnConnected: Services.NetworkService.vpnConnected
 
     function toggleVpn() {
-        if (networkPanel.vpnConnected) {
-            vpnControl.command = ["piactl", "disconnect"];
-        } else {
-            vpnControl.command = ["piactl", "connect"];
-        }
-        vpnControl.running = true;
+        Services.NetworkService.toggleVpn();
     }
 
-    function refresh() { ipCheck.running = true; }
+    function refresh() { Services.NetworkService.refresh(); }
 
     onVisibleChanged: {
         if (visible) refresh();

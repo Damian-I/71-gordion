@@ -129,7 +129,7 @@ PanelWindow {
 
                 delegate: Rectangle {
                     width: ListView.view.width
-                    height: 50
+                    height: Theme.Theme.launcherItemHeight - 10
                     color: delegateMouseArea.containsMouse ? Theme.Theme.surfaceVariant : Theme.Theme.surface
                     radius: Theme.Theme.radiusMedium
 
@@ -150,8 +150,8 @@ PanelWindow {
 
                         Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 20
-                            height: 20
+                            width: Theme.Theme.badgeSize + 4
+                            height: Theme.Theme.badgeSize + 4
                             radius: Theme.Theme.radiusSmall
                             color: "transparent"
                             border.color: model.selected ? Theme.Theme.primary : Theme.Theme.textMuted
@@ -159,8 +159,8 @@ PanelWindow {
 
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: 12
-                                height: 12
+                                width: Theme.Theme.badgeSize - 4
+                                height: Theme.Theme.badgeSize - 4
                                 radius: Theme.Theme.radiusTiny
                                 color: Theme.Theme.primary
                                 visible: model.selected
@@ -176,7 +176,7 @@ PanelWindow {
 
                         Column {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 40 - 20 - Theme.Theme.spacingMedium
+                            width: parent.width - (Theme.Theme.badgeSize + 4) - Theme.Theme.iconFontSize - Theme.Theme.spacingMedium
 
                             Text {
                                 text: model.name || ""

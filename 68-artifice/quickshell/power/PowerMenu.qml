@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 import qs.theme as Theme
+import qs.services as Services
 
 PanelWindow {
     id: powerMenu
@@ -83,7 +84,7 @@ PanelWindow {
                 accentColor: Theme.Theme.primary
                 confirmDuration: 800
                 onTriggered: {
-                    lockProcess.running = true;
+                    Services.PowerService.lock();
                     powerMenu.visible = false;
                 }
             }
@@ -94,7 +95,7 @@ PanelWindow {
                 accentColor: Theme.Theme.textSecondary
                 confirmDuration: 1000
                 onTriggered: {
-                    sleepProcess.running = true;
+                    Services.PowerService.sleep();
                     powerMenu.visible = false;
                 }
             }
@@ -105,7 +106,7 @@ PanelWindow {
                 accentColor: Theme.Theme.textSecondary
                 confirmDuration: 1200
                 onTriggered: {
-                    hibernateProcess.running = true;
+                    Services.PowerService.hibernate();
                     powerMenu.visible = false;
                 }
             }
@@ -116,7 +117,7 @@ PanelWindow {
                 accentColor: Theme.Theme.warningAccent
                 confirmDuration: 1200
                 onTriggered: {
-                    logoutProcess.running = true;
+                    Services.PowerService.logout();
                     powerMenu.visible = false;
                 }
             }
@@ -127,7 +128,7 @@ PanelWindow {
                 accentColor: Theme.Theme.warningAccent
                 confirmDuration: 1500
                 onTriggered: {
-                    rebootProcess.running = true;
+                    Services.PowerService.reboot();
                     powerMenu.visible = false;
                 }
             }
@@ -138,41 +139,10 @@ PanelWindow {
                 accentColor: Theme.Theme.error
                 confirmDuration: 1500
                 onTriggered: {
-                    shutdownProcess.running = true;
+                    Services.PowerService.shutdown();
                     powerMenu.visible = false;
                 }
             }
         }
-    }
-
-    // ──── System Command Processes ────
-    Process {
-        id: lockProcess
-        command: ["loginctl", "lock-session"]
-    }
-
-    Process {
-        id: sleepProcess
-        command: ["systemctl", "suspend"]
-    }
-
-    Process {
-        id: hibernateProcess
-        command: ["systemctl", "hibernate"]
-    }
-
-    Process {
-        id: logoutProcess
-        command: ["hyprctl", "dispatch", "exit"]
-    }
-
-    Process {
-        id: rebootProcess
-        command: ["systemctl", "reboot"]
-    }
-
-    Process {
-        id: shutdownProcess
-        command: ["systemctl", "poweroff"]
     }
 }
