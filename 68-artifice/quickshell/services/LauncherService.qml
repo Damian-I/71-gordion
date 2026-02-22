@@ -40,13 +40,7 @@ QtObject {
     function searchWeb(query) {
         if (query.trim().length === 0) return;
         var encoded = encodeURIComponent(query.trim());
-        webSearchProcess.command = ["bash", "-c",
-            "if hyprctl clients -j | grep -q '\"class\": \"chromium\"'; then " +
-            "  chromium 'https://www.google.com/search?q=" + encoded + "'; " +
-            "else " +
-            "  chromium --new-window 'https://www.google.com/search?q=" + encoded + "'; " +
-            "fi"
-        ];
+        webSearchProcess.command = ["xdg-open", "https://google.com/search?q=" + encoded];
         webSearchProcess.running = true;
     }
 

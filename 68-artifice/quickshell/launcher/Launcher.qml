@@ -27,6 +27,10 @@ PanelWindow {
     property string currentMode: "apps"
     readonly property string modeQuery: searchInput.text
 
+    // ──── Calculator data ────
+    property string calcResult: ""
+    property string calcError: ""
+
     // ──── Emoji data ────
     property var emojiResults: Services.LauncherService.emojiResults
     property var allEmojis: []
@@ -44,6 +48,17 @@ PanelWindow {
         function toggle() { launcher.visible = !launcher.visible; }
         function open() { launcher.visible = true; }
         function close() { launcher.visible = false; }
+    }
+
+    Timer {
+        id: searchDebounceTimer
+        interval: 150
+        repeat: false
+        onTriggered: {
+            if (launcher.currentMode === "emoji" && launcher.modeQuery.length > 0) {
+                Services.LauncherService.searchEmoji(launcher.modeQuery);
+            }
+        }
     }
 
     MouseArea {
@@ -94,8 +109,11 @@ PanelWindow {
                             if (launcher.currentMode === "emoji") return Qt.rgba(Theme.Theme.modeEmoji.r, Theme.Theme.modeEmoji.g, Theme.Theme.modeEmoji.b, Theme.Theme.overlayOpacity);
                             if (launcher.currentMode === "web") return Qt.rgba(Theme.Theme.modeWeb.r, Theme.Theme.modeWeb.g, Theme.Theme.modeWeb.b, Theme.Theme.overlayOpacity);
                             if (launcher.currentMode === "scripts") return Qt.rgba(Theme.Theme.modeScripts.r, Theme.Theme.modeScripts.g, Theme.Theme.modeScripts.b, Theme.Theme.overlayOpacity);
+                            if (launcher.currentMode === "calc") return Qt.rgba(Theme.Theme.primary.r, Theme.Theme.primary.g, Theme.Theme.primary.b, Theme.Theme.overlayOpacity);
                             return "transparent";
                         }
+                        clip: true
+                        Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
                         Text {
                             id: modeBadgeText
@@ -104,6 +122,7 @@ PanelWindow {
                                 if (launcher.currentMode === "emoji") return "😀 Emoji";
                                 if (launcher.currentMode === "web") return "🌐 Web";
                                 if (launcher.currentMode === "scripts") return "⚡ Scripts";
+                                if (launcher.currentMode === "calc") return " Calculator";
                                 return "";
                             }
                             font.pixelSize: Theme.Theme.fontSizeSmall
@@ -136,12 +155,32 @@ PanelWindow {
                                     launcher.currentMode = "scripts";
                                     text = text.substring(2);
                                     return;
+                                } else if (text === "= " || text.startsWith("= ")) {
+                                    launcher.currentMode = "calc";
+                                    text = text.substring(2);
+                                    return;
                                 }
                             }
 
                             launcher._resetIndex();
                             if (launcher.currentMode === "emoji" && launcher.modeQuery.length > 0) {
-                                Services.LauncherService.searchEmoji(launcher.modeQuery);
+                                searchDebounceTimer.restart();
+                            } else if (launcher.currentMode === "calc") {
+                                if (launcher.modeQuery.trim().length === 0) {
+                                    launcher.calcResult = "";
+                                    launcher.calcError = "";
+                                } else {
+                                    try {
+                                        var res = eval(launcher.modeQuery);
+                                        if (res !== undefined) {
+                                            launcher.calcResult = res.toString();
+                                            launcher.calcError = "";
+                                        }
+                                    } catch (e) {
+                                        launcher.calcResult = "";
+                                        launcher.calcError = e.message;
+                                    }
+                                }
                             }
                         }
 
@@ -170,15 +209,17 @@ PanelWindow {
                                 if (searchInput.text === "e") { launcher.currentMode = "emoji"; searchInput.text = ""; event.accepted = true; }
                                 else if (searchInput.text === "w" || searchInput.text === "we" || searchInput.text === "web") { launcher.currentMode = "web"; searchInput.text = ""; event.accepted = true; }
                                 else if (searchInput.text === ">") { launcher.currentMode = "scripts"; searchInput.text = ""; event.accepted = true; }
+                                else if (searchInput.text === "=") { launcher.currentMode = "calc"; searchInput.text = ""; event.accepted = true; }
                             }
                         }
 
                         Text {
                             visible: searchInput.text.length === 0
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "Search apps...    e emoji · web search · > scripts"
+                            text: "Search..."
                             color: Theme.Theme.textMuted
                             font.pixelSize: Theme.Theme.fontSizeLarge
+                            leftPadding: 8
                         }
                     }
 
@@ -212,12 +253,14 @@ PanelWindow {
             // ──── Results area ────
             Item {
                 width: parent.width
-                height: parent.height - Theme.Theme.launcherSearchHeight - Theme.Theme.spacingLarge
+                height: parent.height - Theme.Theme.launcherSearchHeight - Theme.Theme.buttonHeight - (Theme.Theme.spacingLarge * 2)
 
                 // ──── List View ────
                 ListView {
                     id: resultListView
-                    visible: !launcher.gridMode
+                    visible: opacity > 0
+                    opacity: !launcher.gridMode ? 1.0 : 0.0
+                    Behavior on opacity { NumberAnimation { duration: 150 } }
                     anchors.fill: parent
                     clip: true
                     spacing: 2
@@ -243,7 +286,9 @@ PanelWindow {
                 // ──── Grid View ────
                 GridView {
                     id: resultGridView
-                    visible: launcher.gridMode
+                    visible: opacity > 0
+                    opacity: launcher.gridMode ? 1.0 : 0.0
+                    Behavior on opacity { NumberAnimation { duration: 150 } }
                     anchors.fill: parent
                     clip: true
                     cellWidth: Math.floor(width / Math.max(1, Math.floor(width / Theme.Theme.launcherGridCellWidth)))
@@ -345,6 +390,7 @@ PanelWindow {
                     text: {
                         if (launcher.currentMode === "emoji" && launcher.modeQuery.length === 0) return "Type to search emojis...";
                         if (launcher.currentMode === "scripts") return "No matching scripts";
+                        if (launcher.currentMode === "calc") return launcher.calcError !== "" ? launcher.calcError : "Enter a math expression...";
                         return "No results";
                     }
                     color: Theme.Theme.textMuted
@@ -395,6 +441,46 @@ PanelWindow {
                     font.pixelSize: Theme.Theme.fontSizeLarge
                 }
             }
+
+            // ──── Footer hints ────
+            Item {
+                id: footer
+                width: parent.width
+                height: Theme.Theme.buttonHeight
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: Theme.Theme.spacingLarge * 2
+
+                    Repeater {
+                        model: [
+                            { keys: "e", label: "Emoji" },
+                            { keys: "web", label: "Search" },
+                            { keys: ">", label: "Scripts" },
+                            { keys: "=", label: "Calculator" }
+                        ]
+
+                        Column {
+                            spacing: -2
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: modelData.keys
+                                color: Theme.Theme.text
+                                font.pixelSize: Theme.Theme.fontSizeSmall
+                                font.bold: true
+                                opacity: 0.7
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: modelData.label
+                                color: Theme.Theme.textMuted
+                                font.pixelSize: 10
+                                opacity: 0.5
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -404,6 +490,8 @@ PanelWindow {
         if (currentMode === "emoji") return emojiResults;
         if (currentMode === "web") return [];
         if (currentMode === "scripts") return _filteredScripts();
+        if (currentMode === "calc" && calcResult !== "") return ["calc"];
+        if (currentMode === "calc") return [];
         return _filteredApps();
     }
 
@@ -443,18 +531,21 @@ PanelWindow {
     function _delegateTitle(modelData) {
         if (currentMode === "emoji") return (modelData.e || "") + "  " + (modelData.n || "");
         if (currentMode === "scripts") return modelData;
+        if (currentMode === "calc") return calcResult;
         return modelData.name || "";
     }
 
     function _delegateSubtitle(modelData) {
         if (currentMode === "emoji") return "";
         if (currentMode === "scripts") return "~/.local/bin/" + modelData;
+        if (currentMode === "calc") return "Press Enter to copy result";
         return modelData.genericName || "";
     }
 
     function _delegateIcon(modelData) {
         if (currentMode === "emoji") return modelData.e || "";
         if (currentMode === "scripts") return "⚡";
+        if (currentMode === "calc") return "🖩";
         return "";
     }
 
@@ -479,8 +570,10 @@ PanelWindow {
             var cols = Math.max(1, Math.floor(resultGridView.width / resultGridView.cellWidth));
             var next = resultGridView.currentIndex + cols;
             if (next < resultGridView.count) resultGridView.currentIndex = next;
+            else resultGridView.currentIndex = next % Math.max(1, cols); // wrap to top of same column ideally
         } else {
-            resultListView.incrementCurrentIndex();
+            if (resultListView.currentIndex >= resultListView.count - 1) resultListView.currentIndex = 0;
+            else resultListView.incrementCurrentIndex();
         }
     }
 
@@ -489,19 +582,28 @@ PanelWindow {
             var cols = Math.max(1, Math.floor(resultGridView.width / resultGridView.cellWidth));
             var next = resultGridView.currentIndex - cols;
             if (next >= 0) resultGridView.currentIndex = next;
+            else {
+                // simple wrap to bottom
+                var currCol = resultGridView.currentIndex % cols;
+                var totalRows = Math.ceil(resultGridView.count / cols);
+                var potentialBottom = ((totalRows - 1) * cols) + currCol;
+                if (potentialBottom >= resultGridView.count) potentialBottom -= cols;
+                resultGridView.currentIndex = Math.max(0, potentialBottom);
+            }
         } else {
-            resultListView.decrementCurrentIndex();
+            if (resultListView.currentIndex <= 0) resultListView.currentIndex = resultListView.count - 1;
+            else resultListView.decrementCurrentIndex();
         }
     }
 
     function _navRight() {
-        if (resultGridView.currentIndex < resultGridView.count - 1)
-            resultGridView.currentIndex++;
+        if (resultGridView.currentIndex < resultGridView.count - 1) resultGridView.currentIndex++;
+        else resultGridView.currentIndex = 0;
     }
 
     function _navLeft() {
-        if (resultGridView.currentIndex > 0)
-            resultGridView.currentIndex--;
+        if (resultGridView.currentIndex > 0) resultGridView.currentIndex--;
+        else resultGridView.currentIndex = resultGridView.count - 1;
     }
 
     // ──── Actions ────
@@ -528,23 +630,28 @@ PanelWindow {
         if (currentMode === "emoji") {
             // Copy emoji to clipboard
             Services.LauncherService.copyEmoji(modelData.e);
-            launcher.visible = false;
+            launcher.close();
+            searchInput.text = "";
+        } else if (currentMode === "calc") {
+            // Copy math result
+            Services.LauncherService.copyEmoji(launcher.calcResult);
+            launcher.close();
             searchInput.text = "";
         } else if (currentMode === "scripts") {
             Services.LauncherService.runScript(modelData);
-            launcher.visible = false;
+            launcher.close();
             searchInput.text = "";
         } else {
             // App mode
             modelData.execute();
-            launcher.visible = false;
+            launcher.close();
             searchInput.text = "";
         }
     }
 
     function _webSearch(query) {
         Services.LauncherService.searchWeb(query);
-        launcher.visible = false;
+        launcher.close();
         searchInput.text = "";
     }
 
