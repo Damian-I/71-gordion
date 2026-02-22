@@ -89,8 +89,7 @@ PanelWindow {
             Rectangle {
                 width: parent.width
                 height: infoCol.height + Theme.Theme.spacingMedium * 2
-                color: Theme.Theme.surfaceVariant
-                opacity: 0.5
+                color: Theme.Theme.primary
                 radius: Theme.Theme.radiusMedium
                 
                 Column {
@@ -101,14 +100,14 @@ PanelWindow {
 
                     Row {
                         width: parent.width
-                        Text { text: "Interface"; color: Theme.Theme.textMuted; font.pixelSize: Theme.Theme.fontSizeSmall; width: 80 }
-                        Text { text: networkPanel.activeInterface; color: Theme.Theme.text; font.pixelSize: Theme.Theme.fontSizeNormal; font.bold: true }
+                        Text { text: "Interface"; color: Theme.Theme.primaryText; opacity: 0.8; font.pixelSize: Theme.Theme.fontSizeSmall; width: 80 }
+                        Text { text: networkPanel.activeInterface; color: Theme.Theme.primaryText; font.pixelSize: Theme.Theme.fontSizeNormal; font.bold: true }
                     }
 
                     Row {
                         width: parent.width
-                        Text { text: "IPv4"; color: Theme.Theme.textMuted; font.pixelSize: Theme.Theme.fontSizeSmall; width: 80 }
-                        Text { text: networkPanel.ipv4; color: Theme.Theme.text; font.pixelSize: Theme.Theme.fontSizeNormal; font.bold: true }
+                        Text { text: "IPv4"; color: Theme.Theme.primaryText; opacity: 0.8; font.pixelSize: Theme.Theme.fontSizeSmall; width: 80 }
+                        Text { text: networkPanel.ipv4; color: Theme.Theme.primaryText; font.pixelSize: Theme.Theme.fontSizeNormal; font.bold: true }
                     }
                 }
             }
