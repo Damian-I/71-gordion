@@ -4,6 +4,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Io
 import qs.theme as Theme
+import qs.services as Services
 
 PanelWindow {
     id: launcher
@@ -38,13 +39,13 @@ PanelWindow {
     }
 
     // ──── Emoji data ────
-    property var emojiResults: []
+    property var emojiResults: Services.LauncherService.emojiResults
     property var allEmojis: []
     property bool emojisLoaded: false
 
     // ──── Script data ────
-    property var scriptList: []
-    property bool scriptsLoaded: false
+    property var scriptList: Services.LauncherService.scriptList
+    property bool scriptsLoaded: Services.LauncherService.scriptsLoaded
 
     // ──── Layout ────
     property bool gridMode: false
@@ -135,8 +136,7 @@ PanelWindow {
                         onTextChanged: {
                             launcher._resetIndex();
                             if (launcher.currentMode === "emoji" && launcher.modeQuery.length > 0) {
-                                emojiSearchProcess.command = ["qs-tools", "emoji", "search", launcher.modeQuery];
-                                emojiSearchProcess.running = true;
+                                Services.LauncherService.searchEmoji(launcher.modeQuery);
                             }
                         }
 
@@ -519,13 +519,11 @@ PanelWindow {
     function _executeItem(modelData) {
         if (currentMode === "emoji") {
             // Copy emoji to clipboard
-            emojiCopyProcess.command = ["wl-copy", modelData.e];
-            emojiCopyProcess.running = true;
+            Services.LauncherService.copyEmoji(modelData.e);
             launcher.visible = false;
             searchInput.text = "";
         } else if (currentMode === "scripts") {
-            scriptRunProcess.command = ["/home/zemmy/.local/bin/" + modelData];
-            scriptRunProcess.running = true;
+            Services.LauncherService.runScript(modelData);
             launcher.visible = false;
             searchInput.text = "";
         } else {
@@ -537,58 +535,16 @@ PanelWindow {
     }
 
     function _webSearch(query) {
-        if (query.trim().length === 0) return;
-        var encoded = encodeURIComponent(query.trim());
-        webSearchProcess.command = ["bash", "-c",
-            "if hyprctl clients -j | grep -q '\"class\": \"chromium\"'; then " +
-            "  chromium 'https://www.google.com/search?q=" + encoded + "'; " +
-            "else " +
-            "  chromium --new-window 'https://www.google.com/search?q=" + encoded + "'; " +
-            "fi"
-        ];
-        webSearchProcess.running = true;
+        Services.LauncherService.searchWeb(query);
         launcher.visible = false;
         searchInput.text = "";
     }
 
     // ──── Processes ────
 
-    Process {
-        id: emojiSearchProcess
-        stdout: SplitParser {
-            onRead: data => {
-                try {
-                    launcher.emojiResults = JSON.parse(data);
-                } catch (e) {
-                    launcher.emojiResults = [];
-                }
-            }
-        }
-    }
+    // Processes have been moved to LauncherService
 
-    Process {
-        id: emojiCopyProcess
-    }
 
-    Process {
-        id: scriptListProcess
-        command: ["bash", "-c", "ls ~/.local/bin/"]
-        stdout: SplitParser {
-            splitMarker: ""
-            onRead: data => {
-                launcher.scriptList = data.trim().split("\n").filter(function(s) { return s.length > 0; });
-                launcher.scriptsLoaded = true;
-            }
-        }
-    }
-
-    Process {
-        id: scriptRunProcess
-    }
-
-    Process {
-        id: webSearchProcess
-    }
 
     // ──── Lifecycle ────
 
@@ -599,9 +555,7 @@ PanelWindow {
             resultListView.currentIndex = 0;
 
             // Load scripts list
-            if (!scriptsLoaded) {
-                scriptListProcess.running = true;
-            }
+            Services.LauncherService.loadScripts();
         }
     }
 }

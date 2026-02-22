@@ -2,16 +2,12 @@ import QtQuick
 import Quickshell.Hyprland
 import Quickshell.Io
 import qs.theme as Theme
+import qs.services as Services
 
 Row {
     spacing: Theme.Theme.spacingSmall
 
-    Process {
-        id: openOverview
-        command: ["quickshell", "ipc", "-c", Qt.resolvedUrl("../overview").toString().replace("file://", ""), "call", "overview", "toggle"]
-        stdout: SplitParser { onRead: data => console.log("Overview IPC stdout:", data) }
-        stderr: SplitParser { onRead: data => console.log("Overview IPC stderr:", data) }
-    }
+    // Process moved to WorkspaceService
 
     Repeater {
         model: Hyprland.workspaces
@@ -65,7 +61,7 @@ Row {
 
                 onClicked: (mouse) => {
                     if (mouse.button === Qt.RightButton) {
-                        openOverview.running = true
+                        Services.WorkspaceService.toggleOverview()
                     } else {
                         if (modelData.name.startsWith("special:")) {
                             Hyprland.dispatch("togglespecialworkspace " + modelData.name.substring(8));
