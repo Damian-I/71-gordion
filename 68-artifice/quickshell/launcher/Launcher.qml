@@ -24,19 +24,8 @@ PanelWindow {
     color: Theme.Theme.overlayColor
 
     // ──── Mode detection ────
-    readonly property string rawText: searchInput.text
-    readonly property string currentMode: {
-        if (rawText.startsWith("e ")) return "emoji";
-        if (rawText.startsWith("web ")) return "web";
-        if (rawText.startsWith("> ")) return "scripts";
-        return "apps";
-    }
-    readonly property string modeQuery: {
-        if (currentMode === "emoji") return rawText.substring(2);
-        if (currentMode === "web") return rawText.substring(4);
-        if (currentMode === "scripts") return rawText.substring(2);
-        return rawText;
-    }
+    property string currentMode: "apps"
+    readonly property string modeQuery: searchInput.text
 
     // ──── Emoji data ────
     property var emojiResults: Services.LauncherService.emojiResults
@@ -134,6 +123,22 @@ PanelWindow {
                         clip: true
 
                         onTextChanged: {
+                            if (launcher.currentMode === "apps") {
+                                if (text === "e " || text.startsWith("e ")) {
+                                    launcher.currentMode = "emoji";
+                                    text = text.substring(2);
+                                    return;
+                                } else if (text === "web " || text.startsWith("web ")) {
+                                    launcher.currentMode = "web";
+                                    text = text.substring(4);
+                                    return;
+                                } else if (text === "> " || text.startsWith("> ")) {
+                                    launcher.currentMode = "scripts";
+                                    text = text.substring(2);
+                                    return;
+                                }
+                            }
+
                             launcher._resetIndex();
                             if (launcher.currentMode === "emoji" && launcher.modeQuery.length > 0) {
                                 Services.LauncherService.searchEmoji(launcher.modeQuery);
@@ -141,7 +146,10 @@ PanelWindow {
                         }
 
                         Keys.onPressed: event => {
-                            if (event.key === Qt.Key_Escape) {
+                            if (event.key === Qt.Key_Backspace && searchInput.text.length === 0 && launcher.currentMode !== "apps") {
+                                launcher.currentMode = "apps";
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Escape) {
                                 launcher.visible = false;
                             } else if (event.key === Qt.Key_Down) {
                                 launcher._navDown();
@@ -158,10 +166,10 @@ PanelWindow {
                             } else if (event.key === Qt.Key_Return) {
                                 launcher._executeCurrentItem();
                                 event.accepted = true;
-                            } else if (event.key === Qt.Key_Tab) {
-                                if (searchInput.text === "e") { searchInput.text = "e "; event.accepted = true; }
-                                else if (searchInput.text === "w" || searchInput.text === "we" || searchInput.text === "web") { searchInput.text = "web "; event.accepted = true; }
-                                else if (searchInput.text === ">") { searchInput.text = "> "; event.accepted = true; }
+                            } else if (event.key === Qt.Key_Tab && launcher.currentMode === "apps") {
+                                if (searchInput.text === "e") { launcher.currentMode = "emoji"; searchInput.text = ""; event.accepted = true; }
+                                else if (searchInput.text === "w" || searchInput.text === "we" || searchInput.text === "web") { launcher.currentMode = "web"; searchInput.text = ""; event.accepted = true; }
+                                else if (searchInput.text === ">") { launcher.currentMode = "scripts"; searchInput.text = ""; event.accepted = true; }
                             }
                         }
 
@@ -550,6 +558,7 @@ PanelWindow {
 
     onVisibleChanged: {
         if (visible) {
+            launcher.currentMode = "apps";
             searchInput.text = "";
             searchInput.forceActiveFocus();
             resultListView.currentIndex = 0;
