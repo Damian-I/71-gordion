@@ -11,7 +11,7 @@ Item {
 
     property bool showing: false
     property string activeTab: "Recent"
-    property var screen
+    property var screen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
 
     function updateActiveScreen() {
         var focusedMonitor = Hyprland.focusedMonitor;
