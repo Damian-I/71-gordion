@@ -72,12 +72,15 @@ PanelWindow {
                         id: progressBar
                         anchors.bottom: parent.bottom
                         anchors.left: parent.left
-                        height: 2
+                        anchors.bottomMargin: Theme.Theme.spacingSmall
+                        anchors.leftMargin: Theme.Theme.spacingSmall
+                        height: 4
+                        radius: 2
                         color: Theme.Theme.accent
 
                         NumberAnimation on width {
                             id: widthAnim
-                            from: Theme.Theme.notificationWidth
+                            from: Theme.Theme.notificationWidth - (Theme.Theme.spacingSmall * 2)
                             to: 0
                             duration: 5000
                             paused: notificationPopup.stackHovered || dragArea.drag.active
