@@ -17,6 +17,8 @@ Item {
     // ──── Active (popup) notifications model ────
     property ListModel activeNotifications: ListModel {}
 
+    // Store actual notification objects to invoke actions
+    property var notificationObjectMap: ({})
 
     // ──── Notification Server ────
     NotificationServer {
@@ -35,6 +37,9 @@ Item {
 
             // Show popup if DnD is off
             if (!service.dndEnabled) {
+                console.log("[NotificationService] Storing notif object with id:", dataCopy.notifId);
+                notification.tracked = true; // Keep object alive in QML
+                service.notificationObjectMap[String(dataCopy.notifId)] = notification;
                 service.activeNotifications.append(dataCopy);
             }
 
@@ -154,6 +159,62 @@ Item {
                 break;
             }
         }
+        var notif = service.notificationObjectMap[String(id)];
+        if (notif) {
+            notif.tracked = false; // release reference
+            delete service.notificationObjectMap[String(id)];
+        }
+    }
+
+    function activateNotification(id) {
+        var strId = String(id);
+        var notif = service.notificationObjectMap[strId];
+        if (!notif) {
+            console.log("[NotificationService] Activating failed: notif " + strId + " not found in map. Keys:", Object.keys(service.notificationObjectMap));
+            return;
+        }
+
+        console.log("[NotificationService] Activating:", notif.summary);
+
+        var activated = false;
+
+        // 1. Try default action
+        if (notif.actions && notif.actions["default"]) {
+            notif.invokeAction("default");
+            activated = true;
+        } 
+        
+        // 2. Fallback to Desktop Entries
+        if (!activated) {
+            var appName = (notif.desktopEntry || notif.appName || "").toLowerCase();
+            if (appName) {
+                var apps = DesktopEntries.applications.values;
+                for (var i = 0; i < apps.length; i++) {
+                    var app = apps[i];
+                    var name = app.name.toLowerCase();
+                    var genericName = (app.genericName || "").toLowerCase();
+                    var desktopId = (app.desktopId || "").toLowerCase();
+                    
+                    if (desktopId.includes(appName) || name.includes(appName) || appName.includes(name)) {
+                        console.log("[NotificationService] Launching fallback app:", app.name);
+                        app.execute();
+                        activated = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        // 3. Fallback to first available action
+        if (!activated && notif.actions) {
+            var actionKeys = Object.keys(notif.actions);
+            if (actionKeys.length > 0 && actionKeys[0] !== "default") {
+                notif.invokeAction(actionKeys[0]);
+                activated = true;
+            }
+        }
+
+        dismissActiveNotification(id);
     }
 
     function markAllRead() {

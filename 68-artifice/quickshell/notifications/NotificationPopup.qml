@@ -102,6 +102,7 @@ PanelWindow {
                         }
 
                         onDoubleClicked: notificationPopup.dismiss(notifId)
+                        onClicked: Services.NotificationService.activateNotification(notifId)
                     }
 
                     Row {
