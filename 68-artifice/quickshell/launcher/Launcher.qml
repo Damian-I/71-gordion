@@ -630,28 +630,28 @@ PanelWindow {
         if (currentMode === "emoji") {
             // Copy emoji to clipboard
             Services.LauncherService.copyEmoji(modelData.e);
-            launcher.close();
+            launcher.visible = false;
             searchInput.text = "";
         } else if (currentMode === "calc") {
             // Copy math result
             Services.LauncherService.copyEmoji(launcher.calcResult);
-            launcher.close();
+            launcher.visible = false;
             searchInput.text = "";
         } else if (currentMode === "scripts") {
             Services.LauncherService.runScript(modelData);
-            launcher.close();
+            launcher.visible = false;
             searchInput.text = "";
         } else {
             // App mode
             modelData.execute();
-            launcher.close();
+            launcher.visible = false;
             searchInput.text = "";
         }
     }
 
     function _webSearch(query) {
         Services.LauncherService.searchWeb(query);
-        launcher.close();
+        launcher.visible = false;
         searchInput.text = "";
     }
 
