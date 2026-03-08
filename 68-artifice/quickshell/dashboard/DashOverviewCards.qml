@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Io
+import Quickshell.Services.Mpris
 import qs.theme as Theme
 import qs.services as Services
 
@@ -9,6 +10,21 @@ Column {
     spacing: Theme.Theme.overviewCardSpacing
 
     property string uptimeText: "..."
+
+    property var _activePlayer: {
+        for (var i = 0; i < Mpris.players.count; i++) {
+            var p = Mpris.players.get(i);
+            if (p.isPlaying) return p;
+        }
+        return Mpris.players.count > 0 ? Mpris.players.get(0) : null;
+    }
+
+    property string nowPlayingText: {
+        if (!_activePlayer || !_activePlayer.trackTitle) return "Nothing playing";
+        var t = _activePlayer.trackTitle;
+        if (_activePlayer.trackArtist) t += " — " + _activePlayer.trackArtist;
+        return t;
+    }
 
     Process {
         id: uptimeProcess
@@ -77,6 +93,12 @@ Column {
                 label: "Uptime",
                 value: cards.uptimeText,
                 accent: Theme.Theme.textSecondary
+            },
+            {
+                icon: cards._activePlayer && cards._activePlayer.isPlaying ? "󰐊" : "󰎈",
+                label: "Playing",
+                value: cards.nowPlayingText,
+                accent: cards._activePlayer && cards._activePlayer.isPlaying ? Theme.Theme.primary : Theme.Theme.textMuted
             }
         ]
 

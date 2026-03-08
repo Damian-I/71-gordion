@@ -146,6 +146,10 @@ Item {
     readonly property int overviewCardSpacing: 8
     readonly property int overviewClockSize: 48
 
+    readonly property int mediaCardHeight: 120
+    readonly property int mediaArtSize: 80
+    readonly property int mediaControlSize: 32
+
     // ──── Calendar ────
     readonly property int calendarWidth: 300
     readonly property int calendarHeight: 340

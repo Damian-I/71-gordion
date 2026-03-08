@@ -59,7 +59,7 @@ PanelWindow {
                 spacing: Theme.Theme.spacingMedium
 
                 Repeater {
-                    model: ["Overview", "Wallpapers"]
+                    model: ["Overview", "Media", "Wallpapers"]
 
                     Rectangle {
                         Layout.fillWidth: true
@@ -187,6 +187,13 @@ PanelWindow {
                                 Layout.alignment: Qt.AlignTop
                             }
                         }
+                    }
+                }
+
+                Item {
+                    id: mediaTab
+                    DashMedia {
+                        anchors.fill: parent
                     }
                 }
 
