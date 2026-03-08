@@ -11,21 +11,6 @@ Column {
 
     property string uptimeText: "..."
 
-    property var _activePlayer: {
-        for (var i = 0; i < Mpris.players.count; i++) {
-            var p = Mpris.players.get(i);
-            if (p.isPlaying) return p;
-        }
-        return Mpris.players.count > 0 ? Mpris.players.get(0) : null;
-    }
-
-    property string nowPlayingText: {
-        if (!_activePlayer || !_activePlayer.trackTitle) return "Nothing playing";
-        var t = _activePlayer.trackTitle;
-        if (_activePlayer.trackArtist) t += " — " + _activePlayer.trackArtist;
-        return t;
-    }
-
     Process {
         id: uptimeProcess
         command: ["cat", "/proc/uptime"]
@@ -93,12 +78,6 @@ Column {
                 label: "Uptime",
                 value: cards.uptimeText,
                 accent: Theme.Theme.textSecondary
-            },
-            {
-                icon: cards._activePlayer && cards._activePlayer.isPlaying ? "󰐊" : "󰎈",
-                label: "Playing",
-                value: cards.nowPlayingText,
-                accent: cards._activePlayer && cards._activePlayer.isPlaying ? Theme.Theme.primary : Theme.Theme.textMuted
             }
         ]
 
@@ -142,6 +121,57 @@ Column {
                     font.pixelSize: Theme.Theme.fontSizeMedium
                     font.bold: true
                 }
+            }
+        }
+    }
+
+    Rectangle {
+        id: nowPlayingCard
+        width: cards.width
+        height: Theme.Theme.overviewCardHeight
+        radius: Theme.Theme.radiusMedium
+        color: npHover.hovered ? Theme.Theme.hover : Theme.Theme.surface
+        border.color: Theme.Theme.border
+        border.width: Theme.Theme.borderWidth
+
+        property var player: Mpris.players.count > 0 ? Mpris.players.get(0) : null
+
+        HoverHandler { id: npHover }
+
+        Row {
+            anchors.fill: parent
+            anchors.leftMargin: Theme.Theme.spacingMedium
+            anchors.rightMargin: Theme.Theme.spacingMedium
+            spacing: Theme.Theme.spacingMedium
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: nowPlayingCard.player && nowPlayingCard.player.isPlaying ? "󰐊" : "󰎈"
+                color: nowPlayingCard.player && nowPlayingCard.player.isPlaying ? Theme.Theme.primary : Theme.Theme.textMuted
+                font.pixelSize: Theme.Theme.fontSizeLarge
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Playing"
+                color: Theme.Theme.textMuted
+                font.pixelSize: Theme.Theme.fontSizeNormal
+                width: 90
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: {
+                    if (!nowPlayingCard.player || !nowPlayingCard.player.trackTitle) return "Nothing playing";
+                    var t = nowPlayingCard.player.trackTitle;
+                    if (nowPlayingCard.player.trackArtist) t += " — " + nowPlayingCard.player.trackArtist;
+                    return t;
+                }
+                color: Theme.Theme.text
+                font.pixelSize: Theme.Theme.fontSizeMedium
+                font.bold: true
+                elide: Text.ElideRight
+                width: parent.width - 90 - Theme.Theme.fontSizeLarge - Theme.Theme.spacingMedium * 4
             }
         }
     }

@@ -184,6 +184,49 @@ Item {
 
                             Item { Layout.fillWidth: true }
                         }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Theme.Theme.spacingSmall
+                            visible: playerCard.modelData.length > 0
+
+                            function formatTime(seconds) {
+                                if (isNaN(seconds) || seconds < 0) return "0:00";
+                                var m = Math.floor(seconds / 60);
+                                var s = Math.floor(seconds % 60);
+                                return m + ":" + (s < 10 ? "0" : "") + s;
+                            }
+
+                            Text {
+                                text: parent.formatTime(playerCard.modelData.position)
+                                color: Theme.Theme.textMuted
+                                font.pixelSize: Theme.Theme.fontSizeSmall
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: Theme.Theme.progressBarHeight
+                                radius: Theme.Theme.progressBarRadius
+                                color: Theme.Theme.surfaceVariant
+
+                                Rectangle {
+                                    width: playerCard.modelData.length > 0
+                                        ? parent.width * (playerCard.modelData.position / playerCard.modelData.length)
+                                        : 0
+                                    height: parent.height
+                                    radius: parent.radius
+                                    color: Theme.Theme.primary
+
+                                    Behavior on width { NumberAnimation { duration: Theme.Theme.animationDuration } }
+                                }
+                            }
+
+                            Text {
+                                text: parent.formatTime(playerCard.modelData.length)
+                                color: Theme.Theme.textMuted
+                                font.pixelSize: Theme.Theme.fontSizeSmall
+                            }
+                        }
                     }
                 }
             }
