@@ -9,6 +9,24 @@ PanelWindow {
     id: powerMenu
     visible: false
 
+    property bool scheduleMode: false
+    onVisibleChanged: {
+        if (!visible) scheduleMode = false;
+    }
+
+    function handleAction(name, immediateFunc) {
+        if (scheduleMode) {
+            if (Services.PowerService.scheduleCustomEvent(name, timeInput.text)) {
+                powerMenu.visible = false;
+            } else {
+                errorAnim.start();
+            }
+        } else {
+            immediateFunc();
+            powerMenu.visible = false;
+        }
+    }
+
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "quickshell-power-menu"
@@ -78,15 +96,22 @@ PanelWindow {
                 bottomPadding: Theme.Theme.spacingSmall
             }
 
+            Text {
+                visible: Services.PowerService.isTimerActive
+                text: "Scheduled: " + Services.PowerService.scheduledActionName + " in " + Services.PowerService.formattedRemainingTime
+                color: Theme.Theme.warningAccent
+                font.pixelSize: Theme.Theme.fontSizeSmall
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                bottomPadding: Theme.Theme.spacingSmall
+            }
+
             PowerMenuItem {
                 label: "Lock"
                 icon: "󰌾"
                 accentColor: Theme.Theme.primary
                 confirmDuration: 800
-                onTriggered: {
-                    Services.PowerService.lock();
-                    powerMenu.visible = false;
-                }
+                onTriggered: powerMenu.handleAction("Lock", () => Services.PowerService.lock())
             }
 
             PowerMenuItem {
@@ -94,10 +119,7 @@ PanelWindow {
                 icon: "󰒲"
                 accentColor: Theme.Theme.textSecondary
                 confirmDuration: 1000
-                onTriggered: {
-                    Services.PowerService.sleep();
-                    powerMenu.visible = false;
-                }
+                onTriggered: powerMenu.handleAction("Sleep", () => Services.PowerService.sleep())
             }
 
             PowerMenuItem {
@@ -105,10 +127,7 @@ PanelWindow {
                 icon: "󰋊"
                 accentColor: Theme.Theme.textSecondary
                 confirmDuration: 1200
-                onTriggered: {
-                    Services.PowerService.hibernate();
-                    powerMenu.visible = false;
-                }
+                onTriggered: powerMenu.handleAction("Hibernate", () => Services.PowerService.hibernate())
             }
 
             PowerMenuItem {
@@ -116,10 +135,7 @@ PanelWindow {
                 icon: "󰍃"
                 accentColor: Theme.Theme.warningAccent
                 confirmDuration: 1200
-                onTriggered: {
-                    Services.PowerService.logout();
-                    powerMenu.visible = false;
-                }
+                onTriggered: powerMenu.handleAction("Log Out", () => Services.PowerService.logout())
             }
 
             PowerMenuItem {
@@ -127,10 +143,7 @@ PanelWindow {
                 icon: "󰜉"
                 accentColor: Theme.Theme.warningAccent
                 confirmDuration: 1500
-                onTriggered: {
-                    Services.PowerService.reboot();
-                    powerMenu.visible = false;
-                }
+                onTriggered: powerMenu.handleAction("Restart", () => Services.PowerService.reboot())
             }
 
             PowerMenuItem {
@@ -138,8 +151,57 @@ PanelWindow {
                 icon: "⏻"
                 accentColor: Theme.Theme.error
                 confirmDuration: 1500
+                onTriggered: powerMenu.handleAction("Shutdown", () => Services.PowerService.shutdown())
+            }
+
+            Rectangle {
+                id: customTimeContainer
+                visible: scheduleMode && !Services.PowerService.isTimerActive
+                width: parent.width
+                height: Theme.Theme.inputHeight
+                color: Theme.Theme.surfaceVariant
+                radius: Theme.Theme.inputRadius
+                border.color: timeInput.activeFocus ? Theme.Theme.primary : "transparent"
+                border.width: timeInput.activeFocus ? Theme.Theme.borderWidth : 0
+                
+                TextInput {
+                    id: timeInput
+                    anchors.fill: parent
+                    anchors.margins: Theme.Theme.spacingMedium
+                    anchors.leftMargin: Theme.Theme.spacingLarge
+                    anchors.rightMargin: Theme.Theme.spacingLarge
+                    color: Theme.Theme.text
+                    font.pixelSize: Theme.Theme.fontSizeNormal
+                    verticalAlignment: TextInput.AlignVCenter
+                    horizontalAlignment: TextInput.AlignHCenter
+                    selectByMouse: true
+                    text: "1h"
+                    
+                    SequentialAnimation {
+                        id: errorAnim
+                        ColorAnimation { target: customTimeContainer; property: "color"; to: Theme.Theme.error; duration: 150 }
+                        ColorAnimation { target: customTimeContainer; property: "color"; to: Theme.Theme.surfaceVariant; duration: 150 }
+                    }
+                }
+            }
+
+            PowerMenuItem {
+                visible: !Services.PowerService.isTimerActive
+                label: scheduleMode ? "Cancel Scheduling" : "Schedule Actions"
+                icon: "󱎫"
+                accentColor: Theme.Theme.warningAccent
+                confirmDuration: 0
+                onTriggered: scheduleMode = !scheduleMode
+            }
+
+            PowerMenuItem {
+                visible: Services.PowerService.isTimerActive
+                label: "Cancel Timer"
+                icon: "󰅖"
+                accentColor: Theme.Theme.textSecondary
+                confirmDuration: 1000
                 onTriggered: {
-                    Services.PowerService.shutdown();
+                    Services.PowerService.cancelScheduledEvent();
                     powerMenu.visible = false;
                 }
             }
