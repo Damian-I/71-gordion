@@ -190,6 +190,22 @@ Item {
                             spacing: Theme.Theme.spacingSmall
                             visible: playerCard.modelData.length > 0
 
+                            property real livePosition: playerCard.modelData.position
+
+                            Timer {
+                                interval: 500
+                                running: playerCard.modelData.isPlaying
+                                repeat: true
+                                onTriggered: parent.livePosition += 0.5
+                            }
+
+                            Connections {
+                                target: playerCard.modelData
+                                function onPositionChanged() {
+                                    parent.livePosition = playerCard.modelData.position;
+                                }
+                            }
+
                             function formatTime(seconds) {
                                 if (isNaN(seconds) || seconds < 0) return "0:00";
                                 var m = Math.floor(seconds / 60);
@@ -198,7 +214,7 @@ Item {
                             }
 
                             Text {
-                                text: parent.formatTime(playerCard.modelData.position)
+                                text: parent.formatTime(parent.livePosition)
                                 color: Theme.Theme.textMuted
                                 font.pixelSize: Theme.Theme.fontSizeSmall
                             }
@@ -211,7 +227,7 @@ Item {
 
                                 Rectangle {
                                     width: playerCard.modelData.length > 0
-                                        ? parent.width * (playerCard.modelData.position / playerCard.modelData.length)
+                                        ? parent.width * (Math.min(parent.parent.livePosition, playerCard.modelData.length) / playerCard.modelData.length)
                                         : 0
                                     height: parent.height
                                     radius: parent.radius
