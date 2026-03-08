@@ -140,7 +140,11 @@ Item {
 
     // ──── Dashboard ────
     readonly property int dashboardWidth: 600
-    readonly property int dashboardHeight: 600
+    readonly property int dashboardHeight: 700
+
+    readonly property int overviewCardHeight: 44
+    readonly property int overviewCardSpacing: 8
+    readonly property int overviewClockSize: 48
 
     // ──── Calendar ────
     readonly property int calendarWidth: 300
