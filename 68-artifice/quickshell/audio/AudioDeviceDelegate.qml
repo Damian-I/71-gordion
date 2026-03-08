@@ -5,7 +5,7 @@ import qs.theme as Theme
 Rectangle {
     id: delegate
     width: parent ? parent.width : 300
-    height: 60
+    height: Theme.Theme.audioDelegateHeight
     color: Theme.Theme.surface
     radius: Theme.Theme.radiusMedium
 
@@ -28,14 +28,14 @@ Rectangle {
 
     opacity: delegate.isHidden ? 0.5 : 1.0
     border.color: delegate.isDefault ? Theme.Theme.primary : "transparent"
-    border.width: delegate.isDefault ? 2 : 0
+    border.width: delegate.isDefault ? Theme.Theme.audioDelegateBorderWidth : 0
 
     property int overdriveLevel: Math.max(0, Math.floor((audioSlider.displayVolume - 1) / 100))
 
     Row {
         anchors.fill: parent
-        anchors.margins: 10
-        spacing: 15
+        anchors.margins: Theme.Theme.spacingMedium
+        spacing: Theme.Theme.spacingLarge
 
         AudioMuteButton {
             anchors.verticalCenter: parent.verticalCenter

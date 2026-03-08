@@ -117,6 +117,9 @@ Item {
     readonly property int notificationPopupMaxHeight: 800
     readonly property int notifLimit: 50
 
+    readonly property int progressBarHeight: 4
+    readonly property int progressBarRadius: 2
+
     // ──── Launcher ────
     readonly property int launcherWidth: 600
     readonly property int launcherHeight: 500
@@ -150,6 +153,9 @@ Item {
     readonly property int calendarGridWidth: 38
     readonly property int calendarGridHeight: 38
 
+    readonly property int checkboxSize: 20
+    readonly property int checkboxRadius: 4
+
     // ──── Buttons & Icons ────
     readonly property int buttonHeight: 30
     readonly property int filterButtonHeight: 24
@@ -177,6 +183,9 @@ Item {
     readonly property int windowTitleMaxWidth: 400
     readonly property int networkWidth: 360
 
+    readonly property int scrollbarWidth: 4
+    readonly property int scrollbarRadius: 2
+
     // ──── Accent Colors ────
     readonly property color audioAccent: "#fab387"
     readonly property color warningAccent: "#f9e2af"
@@ -184,6 +193,9 @@ Item {
     // ──── Power Menu ────
     readonly property int powerItemHeight: 56
     readonly property int powerMenuWidth: 280
+
+    readonly property int audioDelegateHeight: 60
+    readonly property int audioDelegateBorderWidth: 2
 
     // ──── Standardized Input ────
     readonly property int inputHeight: 36

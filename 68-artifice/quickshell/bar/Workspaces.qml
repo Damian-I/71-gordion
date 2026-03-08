@@ -7,8 +7,6 @@ import qs.services as Services
 Row {
     spacing: Theme.Theme.spacingSmall
 
-    // Process moved to WorkspaceService
-
     Repeater {
         model: Hyprland.workspaces
 

@@ -74,8 +74,8 @@ PanelWindow {
                         anchors.left: parent.left
                         anchors.bottomMargin: Theme.Theme.spacingSmall
                         anchors.leftMargin: Theme.Theme.spacingSmall
-                        height: 4
-                        radius: 2
+                        height: Theme.Theme.progressBarHeight
+                        radius: Theme.Theme.progressBarRadius
                         color: Theme.Theme.accent
 
                         NumberAnimation on width {

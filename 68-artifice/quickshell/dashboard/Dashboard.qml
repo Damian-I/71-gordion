@@ -122,11 +122,11 @@ PanelWindow {
                             onToggled: Services.WallpaperService.setShuffle(checked)
 
                             indicator: Rectangle {
-                                implicitWidth: 20
-                                implicitHeight: 20
+                                implicitWidth: Theme.Theme.checkboxSize
+                                implicitHeight: Theme.Theme.checkboxSize
                                 x: shuffleSwitch.leftPadding
                                 y: parent.height / 2 - height / 2
-                                radius: Theme.Theme.radiusSmall
+                                radius: Theme.Theme.checkboxRadius
                                 color: shuffleSwitch.down ? Theme.Theme.surfaceVariant : Theme.Theme.surface
                                 border.color: shuffleSwitch.checked ? Theme.Theme.primary : Theme.Theme.border
                                 border.width: 1

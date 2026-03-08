@@ -131,11 +131,11 @@ Column {
 
         Rectangle {
             visible: parent.contentHeight > parent.height
-            width: 4
+            width: Theme.Theme.scrollbarWidth
             height: parent.visibleArea.heightRatio * parent.height
             y: parent.visibleArea.yPosition * parent.height
             color: Theme.Theme.surfaceVariant
-            radius: Theme.Theme.radiusTiny
+            radius: Theme.Theme.scrollbarRadius
             anchors.right: parent.right
             anchors.rightMargin: 2
         }

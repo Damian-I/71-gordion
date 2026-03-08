@@ -56,7 +56,6 @@ ShellRoot {
                 }
             }
 
-            // Dashboard (lazy loaded)
             Loader {
                 id: dashboardLoader
                 active: false
@@ -75,12 +74,10 @@ ShellRoot {
 
     // ──── Global Windows (single instance) ────
 
-    // Launcher
     Launcher.Launcher {
         id: launcher
     }
 
-    // Clipboard
     Clipboard.ClipboardManager {
         id: clipboard
     }

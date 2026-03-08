@@ -655,12 +655,6 @@ PanelWindow {
         searchInput.text = "";
     }
 
-    // ──── Processes ────
-
-    // Processes have been moved to LauncherService
-
-
-
     // ──── Lifecycle ────
 
     onVisibleChanged: {
