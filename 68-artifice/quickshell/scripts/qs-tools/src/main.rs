@@ -125,13 +125,13 @@ enum NotificationCmd {
     },
     /// Toggle read status
     MarkRead {
-        #[arg(long)]
-        id: String,
+        #[arg(long, num_args = 1..)]
+        ids: Vec<String>,
     },
     /// Delete a notification
     Delete {
-        #[arg(long)]
-        id: String,
+        #[arg(long, num_args = 1..)]
+        ids: Vec<String>,
     },
     /// Clear all notifications
     Clear,
@@ -210,8 +210,8 @@ fn main() {
             }
             NotificationCmd::Dump { data } => notifications::run_dump(&data),
             NotificationCmd::Copy { text } => notifications::run_copy(&text),
-            NotificationCmd::MarkRead { id } => notifications::run_mark_read(&id),
-            NotificationCmd::Delete { id } => notifications::run_delete(&id),
+            NotificationCmd::MarkRead { ids } => notifications::run_mark_read(&ids),
+            NotificationCmd::Delete { ids } => notifications::run_delete(&ids),
             NotificationCmd::Clear => notifications::run_clear(),
         },
         Commands::Updates { cmd } => match cmd {

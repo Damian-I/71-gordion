@@ -83,7 +83,7 @@ pub fn run_copy(text: &str) {
     }
 }
 
-pub fn run_mark_read(id: &str) {
+pub fn run_mark_read(ids: &[String]) {
     let mut data = load();
     let mut found = false;
     for n in &mut data {
@@ -92,21 +92,20 @@ pub fn run_mark_read(id: &str) {
             serde_json::Value::String(s) => s.clone(),
             _ => continue,
         };
-        if n_id == id {
+        if ids.contains(&n_id) {
             n.read = !n.read;
             found = true;
-            break;
         }
     }
     if found {
         save(&data);
-        println!("Marked read/unread");
+        println!("Marked read/unread {}", ids.join(", "));
     } else {
         println!("Notification not found");
     }
 }
 
-pub fn run_delete(id: &str) {
+pub fn run_delete(ids: &[String]) {
     let mut data = load();
     let original_len = data.len();
     data.retain(|n| {
@@ -115,11 +114,11 @@ pub fn run_delete(id: &str) {
             serde_json::Value::String(s) => s.clone(),
             _ => return true,
         };
-        n_id != id
+        !ids.contains(&n_id)
     });
     if data.len() < original_len {
         save(&data);
-        println!("Deleted");
+        println!("Deleted {}", ids.join(", "));
     } else {
         println!("Notification not found");
     }
