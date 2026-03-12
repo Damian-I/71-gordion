@@ -74,7 +74,7 @@ pub fn run_update() {
  * @var text				accentcolor_s			    "Accent Color: [default] = 88, 101, 242"		190, 78, 180
  * @var checkbox			settingsicons_s			    "User Settings Icons"					        1
  * @var text				font_s				        "General Font"						            "gg sans", "Noto Sans"
- * @var text				textshadow_s			    "Text Shadow: [default] = rgba(0, 0, 0, 0)"		rgba(0, 0, 0, 0)
+ * @var text				textshadow_s			    "Text Shadow: [default] = rgba(0, 0, 0, 0)" rgba(0, 0, 0, 0)
  * @var text				background_s			    "Background: Can be an Image/Color/Gradient"	url(https://mwittrien.github.io/BetterDiscordAddons/Themes/BasicBackground/_res/background.jpg)
  * @var select				backgroundposition_s		"Background Position"					        ["center*", "top", "right", "bottom", "left"]
  * @var select				backgroundsize_s		    "Background Size"					            ["cover*", "contain", "auto"]
@@ -113,7 +113,7 @@ pub fn run_update() {
 	--font:				        "gg sans", "Noto Sans";
 	--textshadow:			    transparent;
 	
-	--background:			    rgba({bg_rgb}, 0.7);
+	--background:			    rgba({bg_rgb}, 0.6);
 	--backgroundposition:		center;
 	--backgroundsize:		    cover;
 	--backgroundblur:		    0;
