@@ -1,4 +1,5 @@
 mod audio;
+mod discord;
 mod audio_settings;
 mod clipboard;
 mod emoji;
@@ -47,6 +48,11 @@ enum Commands {
     Wallpaper {
         #[command(subcommand)]
         cmd: WallpaperCmd,
+    },
+    /// Discord theme management
+    Discord {
+        #[command(subcommand)]
+        cmd: DiscordCmd,
     },
     /// Emoji search and management
     Emoji {
@@ -182,6 +188,12 @@ enum EmojiCmd {
     Update,
 }
 
+#[derive(Subcommand)]
+enum DiscordCmd {
+    /// Update Discord theme from Quickshell colors
+    Update,
+}
+
 fn main() {
     let cli = Cli::parse();
 
@@ -230,6 +242,9 @@ fn main() {
                     wallpaper::run_config_set(set_shuffle, set_interval);
                 }
             }
+        },
+        Commands::Discord { cmd } => match cmd {
+            DiscordCmd::Update => discord::run_update(),
         },
         Commands::Emoji { cmd } => match cmd {
             EmojiCmd::Search { query } => emoji::run_search(&query),

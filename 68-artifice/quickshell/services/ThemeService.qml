@@ -27,9 +27,16 @@ Item {
         }
     }
 
+    // ──── Process to update Discord theme ────
+    Process {
+        id: updateDiscordProcess
+        command: ["qs-tools", "discord", "update"]
+    }
+
     // ──── Public API ────
     function reload() {
         readThemeProcess.running = false;
+        updateDiscordProcess.running = false;
         reloadDelayTimer.restart();
     }
 
@@ -39,11 +46,13 @@ Item {
         repeat: false
         onTriggered: {
             readThemeProcess.running = true;
+            updateDiscordProcess.running = true;
         }
     }
 
     // ──── Load on startup ────
     Component.onCompleted: {
         readThemeProcess.running = true;
+        updateDiscordProcess.running = true;
     }
 }
