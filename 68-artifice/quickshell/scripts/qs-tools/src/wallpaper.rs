@@ -117,8 +117,13 @@ fn get_matugen_color(colors: &Value, name: &str, default: &str) -> String {
                 obj.get("dark")
                     .or_else(|| obj.get("default"))
                     .or_else(|| obj.get("light"))
-                    .and_then(|v| v.as_str())
-                    .map(|s| s.to_string())
+                    .and_then(|v| {
+                        if let Some(s) = v.as_str() {
+                            Some(s.to_string())
+                        } else {
+                            v.get("color").and_then(|c| c.as_str()).map(|s| s.to_string())
+                        }
+                    })
             } else {
                 None
             }
@@ -133,7 +138,7 @@ fn generate_theme(path: &str) {
     eprintln!("Generating theme from {}...", path);
 
     let output = match Command::new("matugen")
-        .args(["image", path, "--json", "hex"])
+        .args(["image", path, "--json", "hex", "--source-color-index", "0"])
         .output()
     {
         Ok(o) if o.status.success() => o,
