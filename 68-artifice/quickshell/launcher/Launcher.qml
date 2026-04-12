@@ -496,15 +496,21 @@ PanelWindow {
     }
 
     function _filteredApps() {
-        var apps = DesktopEntries.applications;
-        if (modeQuery.length === 0) return apps;
+        var apps = DesktopEntries.applications.values;
+        var seen = {};
         var filtered = [];
         var search = modeQuery.toLowerCase();
-        for (var i = 0; i < apps.values.length; i++) {
-            var app = apps.values[i];
-            var name = app.name.toLowerCase();
+
+        for (var i = 0; i < apps.length; i++) {
+            var app = apps[i];
+            var id = app.desktopId || app.name;
+            if (seen[id]) continue;
+
+            var name = (app.name || "").toLowerCase();
             var desc = (app.genericName || "").toLowerCase();
-            if (name.includes(search) || desc.includes(search)) {
+
+            if (modeQuery.length === 0 || name.includes(search) || desc.includes(search)) {
+                seen[id] = true;
                 filtered.push(app);
             }
         }
