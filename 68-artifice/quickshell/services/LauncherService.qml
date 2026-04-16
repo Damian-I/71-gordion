@@ -12,6 +12,11 @@ QtObject {
     property var scriptList: []
     property bool scriptsLoaded: false
 
+    // ──── Configuration ────
+    // The launcher uses a custom wrapper to ensure interactive scripts 
+    // are spawned in a visible floating terminal.
+    readonly property string terminalWrapper: "/home/zemmy/.local/bin/launch-floating-terminal-with-presentation"
+
     // ──── API Methods ────
     
     function searchEmoji(query) {
@@ -33,7 +38,9 @@ QtObject {
     }
 
     function runScript(scriptName) {
-        scriptRunProcess.command = ["/home/zemmy/.local/bin/" + scriptName];
+        // Scripts in ~/.local/bin often require user interaction (e.g. package management),
+        // so they must be wrapped in a terminal emulator to be visible.
+        scriptRunProcess.command = [terminalWrapper, "/home/zemmy/.local/bin/" + scriptName];
         scriptRunProcess.running = true;
     }
 
