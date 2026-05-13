@@ -15,6 +15,14 @@ hl.config({
         layout = "dwindle",
     },
 
+    dwindle = {
+        preserve_split = true,
+    },
+
+    master = {
+        new_status = "master",
+    },
+
     decoration = {
         rounding = 0,
         active_opacity   = 1.0,
@@ -39,8 +47,9 @@ hl.config({
         enabled = true,
     },
 
-    master = {
-        new_status = "master",
+    cursor = {
+        no_hardware_cursors = false,
+        sync_gsettings_theme = true,
     },
 
     misc = {

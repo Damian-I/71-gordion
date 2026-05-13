@@ -60,7 +60,7 @@ hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = tr
 -- Applications
 hl.bind(mainMod .. " + RETURN",    hl.dsp.exec_cmd(vars.terminal))
 hl.bind(mainMod .. " + E",         hl.dsp.exec_cmd(vars.fileManager))
-hl.bind(mainMod .. " + SHIFT + E",   hl.dsp.exec_cmd(vars.terminal .. " -e yazi"))
+hl.bind(mainMod .. " + SHIFT + E",   hl.dsp.exec_cmd(vars.altFileManager))
 hl.bind(mainMod .. " + SPACE",     hl.dsp.exec_cmd(vars.menu))
 hl.bind(mainMod .. " + TAB",       hl.dsp.exec_cmd("qs --path ~/.config/quickshell/overview ipc call overview toggle"))
 hl.bind(mainMod .. " + SHIFT + V",   hl.dsp.exec_cmd(vars.clipboard))
