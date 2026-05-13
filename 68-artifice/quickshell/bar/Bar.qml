@@ -8,6 +8,7 @@ import qs.notifications
 import qs.updates
 import qs.clipboard
 import qs.power
+import qs.cheatsheet
 
 Rectangle {
     id: root
@@ -27,6 +28,7 @@ Rectangle {
         if (except !== audioControlCenterLoader && audioControlCenterLoader.active) audioControlCenterLoader.item.visible = false
         if (except !== networkPanelLoader && networkPanelLoader.active) networkPanelLoader.item.visible = false
         if (except !== powerMenuLoader && powerMenuLoader.active) powerMenuLoader.item.visible = false
+        if (except !== cheatSheetLoader && cheatSheetLoader.active) cheatSheetLoader.item.visible = false
     }
 
     MouseArea {
@@ -74,6 +76,18 @@ Rectangle {
 
         StatusTray {
             onClicked: {}
+        }
+
+        CheatSheetIcon {
+            id: cheatSheetIcon
+            onClicked: {
+                if (!cheatSheetLoader.active) {
+                    cheatSheetLoader.active = true;
+                } else {
+                    if (!cheatSheetLoader.item.visible) closePanels(cheatSheetLoader)
+                    cheatSheetLoader.item.visible = !cheatSheetLoader.item.visible
+                }
+            }
         }
 
         NetworkIcon {
@@ -210,6 +224,16 @@ Rectangle {
         }}
         onLoaded: {
             closePanels(powerMenuLoader)
+            item.visible = true
+        }
+    }
+
+    Loader {
+        id: cheatSheetLoader
+        active: false
+        sourceComponent: Component { CheatSheetPanel {} }
+        onLoaded: {
+            closePanels(cheatSheetLoader)
             item.visible = true
         }
     }

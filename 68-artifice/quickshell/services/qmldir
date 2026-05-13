@@ -8,3 +8,4 @@ singleton PowerService 1.0 PowerService.qml
 singleton NetworkService 1.0 NetworkService.qml
 singleton LauncherService 1.0 LauncherService.qml
 singleton WorkspaceService 1.0 WorkspaceService.qml
+singleton CheatSheetService 1.0 CheatSheetService.qml
