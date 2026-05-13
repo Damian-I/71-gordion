@@ -62,9 +62,9 @@ Row {
                         Services.WorkspaceService.toggleOverview()
                     } else {
                         if (modelData.name.startsWith("special:")) {
-                            Hyprland.dispatch("togglespecialworkspace " + modelData.name.substring(8));
+                            Hyprland.dispatch("togglespecialworkspace, " + modelData.name.substring(8));
                         } else {
-                            Hyprland.dispatch("workspace " + modelData.id);
+                            Hyprland.dispatch("workspace, " + modelData.id);
                         }
                     }
                 }

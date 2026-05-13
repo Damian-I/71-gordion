@@ -140,7 +140,7 @@ Scope {
                     }
 
                     if (targetId !== null) {
-                        Hyprland.dispatch("workspace " + targetId);
+                        Hyprland.dispatch("workspace," + targetId);
                         event.accepted = true;
                     }
                 }
