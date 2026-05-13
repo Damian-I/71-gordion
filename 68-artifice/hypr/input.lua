@@ -1,0 +1,23 @@
+-- Input configuration
+-- See https://wiki.hypr.land/Configuring/Variables/#input
+
+hl.config({
+    input = {
+        kb_layout  = "gb",
+        kb_variant = "",
+        kb_model   = "",
+        kb_options = "compose:caps",
+        kb_rules   = "",
+
+        follow_mouse = 1,
+
+        sensitivity = 0, -- -1.0 - 1.0, 0 means no modification.
+
+        touchpad = {
+            natural_scroll = false,
+        },
+
+        repeat_rate  = 40,
+        repeat_delay = 600,
+    },
+})
