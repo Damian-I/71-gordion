@@ -6,14 +6,14 @@ local mainMod = "SUPER"
 local appMod = "SUPER + CTRL + ALT"
 
 -- Window Manager Bindings
-hl.bind(mainMod .. " + W",       hl.dsp.window.close())
-hl.bind(mainMod .. " + SHIFT + W", hl.dsp.window.kill())
-hl.bind(mainMod .. " + V",       hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mainMod .. " + W",       hl.dsp.window.close())                                      --Desc: Close Window
+hl.bind(mainMod .. " + SHIFT + W", hl.dsp.window.kill())                                       --Desc: Force Kill Window
+hl.bind(mainMod .. " + V",       hl.dsp.window.float({ action = "toggle" }))                 --Desc: Toggle Floating
 hl.bind(mainMod .. " + P",       hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + SHIFT + P", hl.dsp.window.pin({ action = "toggle" }))
 hl.bind(mainMod .. " + J",       hl.dsp.layout("togglesplit"))
-hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exit())
-hl.bind(mainMod .. " + F",       hl.dsp.window.fullscreen())
+hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exit())                                              --Desc: Exit Hyprland
+hl.bind(mainMod .. " + F",       hl.dsp.window.fullscreen())                                 --Desc: Toggle Fullscreen
 
 -- Move focus with mainMod + arrow keys
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
@@ -42,9 +42,9 @@ for i = 1, 10 do
 end
 
 -- Special workspaces
-hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("magic"))
+hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("magic"))                 --Desc: Toggle Magic Workspace
 hl.bind(mainMod .. " + SHIFT + S",   hl.dsp.window.move({ workspace = "special:magic" }))
-hl.bind(mainMod .. " + G",         hl.dsp.workspace.toggle_special("game"))
+hl.bind(mainMod .. " + G",         hl.dsp.workspace.toggle_special("game"))                  --Desc: Toggle Game Workspace
 hl.bind(mainMod .. " + SHIFT + G",   hl.dsp.window.move({ workspace = "special:game" }))
 
 -- Multimedia keys
@@ -62,29 +62,29 @@ hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = tr
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
 
 -- Applications
-hl.bind(mainMod .. " + RETURN",    hl.dsp.exec_cmd(vars.terminal))
-hl.bind(mainMod .. " + E",         hl.dsp.exec_cmd(vars.fileManager))
+hl.bind(mainMod .. " + RETURN",    hl.dsp.exec_cmd(vars.terminal))                           --Desc: Open Terminal
+hl.bind(mainMod .. " + E",         hl.dsp.exec_cmd(vars.fileManager))                        --Desc: Open File Manager
 hl.bind(mainMod .. " + SHIFT + E",   hl.dsp.exec_cmd(vars.altFileManager))
-hl.bind(mainMod .. " + SPACE",     hl.dsp.exec_cmd(vars.menu))
-hl.bind(mainMod .. " + TAB",       hl.dsp.exec_cmd("qs --path ~/.config/quickshell/overview ipc call overview toggle"))
-hl.bind(mainMod .. " + SHIFT + V",   hl.dsp.exec_cmd(vars.clipboard))
+hl.bind(mainMod .. " + SPACE",     hl.dsp.exec_cmd(vars.menu))                               --Desc: Open App Launcher
+hl.bind(mainMod .. " + TAB",       hl.dsp.exec_cmd("qs --path ~/.config/quickshell/overview ipc call overview toggle")) --Desc: Toggle Overview
+hl.bind(mainMod .. " + SHIFT + V",   hl.dsp.exec_cmd(vars.clipboard))                          --Desc: Open Clipboard Manager
 
 -- Screenshots
-hl.bind(mainMod .. " + HOME",      hl.dsp.exec_cmd('grim -g "$(slurp)" - | tee ~/Pictures/Screenshots/shot-$(date "+%Y%m%d-%H:%M:%S").png | wl-copy'))
-hl.bind(mainMod .. " + CTRL + HOME", hl.dsp.exec_cmd('grim -g "$(slurp -o -r -c \'##ff0000ff\')" -t ppm - | satty --filename - --fullscreen --output-filename ~/Pictures/Screenshots/satty-$(date "+%Y%m%d-%H:%M:%S").png | wl-copy'))
+hl.bind(mainMod .. " + HOME",      hl.dsp.exec_cmd('grim -g "$(slurp)" - | tee ~/Pictures/Screenshots/shot-$(date "+%Y%m%d-%H:%M:%S").png | wl-copy')) --Desc: Capture Region
+hl.bind(mainMod .. " + CTRL + HOME", hl.dsp.exec_cmd('grim -g "$(slurp -o -r -c \'##ff0000ff\')" -t ppm - | satty --filename - --fullscreen --output-filename ~/Pictures/Screenshots/satty-$(date "+%Y%m%d-%H:%M:%S").png | wl-copy')) --Desc: Annotate Region
 
 -- Utilities
-hl.bind(mainMod .. " + C",         hl.dsp.exec_cmd("hyprpicker --autocopy --format=hex"))
-hl.bind("CTRL + F1",               hl.dsp.exec_cmd("hyprctl hyprsunset temperature -100"))
-hl.bind("CTRL + F2",               hl.dsp.exec_cmd("hyprctl hyprsunset temperature +100"))
+hl.bind(mainMod .. " + C",         hl.dsp.exec_cmd("hyprpicker --autocopy --format=hex"))    --Desc: Color Picker
+hl.bind("CTRL + F1",               hl.dsp.exec_cmd("hyprctl hyprsunset temperature -100"))   --Desc: Decrease Screen Temp
+hl.bind("CTRL + F2",               hl.dsp.exec_cmd("hyprctl hyprsunset temperature +100"))   --Desc: Increase Screen Temp
 
 -- App Mod Bindings
-hl.bind(appMod .. " + SLASH",      hl.dsp.exec_cmd("bitwarden-desktop"))
-hl.bind(appMod .. " + D",          hl.dsp.exec_cmd("vesktop"))
-hl.bind(appMod .. " + B",          hl.dsp.exec_cmd(vars.browser))
+hl.bind(appMod .. " + SLASH",      hl.dsp.exec_cmd("bitwarden-desktop"))                     --Desc: Open Bitwarden
+hl.bind(appMod .. " + D",          hl.dsp.exec_cmd("vesktop"))                               --Desc: Open Vesktop (Discord)
+hl.bind(appMod .. " + B",          hl.dsp.exec_cmd(vars.browser))                            --Desc: Open Web Browser
 hl.bind(appMod .. " + P",          hl.dsp.exec_cmd("plex-rich-presence"))
-hl.bind(appMod .. " + Y",          hl.dsp.exec_cmd('launch-webapp "https://youtube.com"'))
-hl.bind(appMod .. " + M",          hl.dsp.exec_cmd('launch-webapp "https://music.youtube.com"'))
-hl.bind(appMod .. " + A",          hl.dsp.exec_cmd('launch-webapp "https://chatgpt.com"'))
+hl.bind(appMod .. " + Y",          hl.dsp.exec_cmd('launch-webapp "https://youtube.com"'))   --Desc: YouTube App
+hl.bind(appMod .. " + M",          hl.dsp.exec_cmd('launch-webapp "https://music.youtube.com"')) --Desc: YouTube Music App
+hl.bind(appMod .. " + A",          hl.dsp.exec_cmd('launch-webapp "https://chatgpt.com"'))   --Desc: ChatGPT App
 hl.bind(appMod .. " + K",          hl.dsp.exec_cmd('launch-webapp "http://192.168.0.100:5000/login"'))
-hl.bind(appMod .. " + T",          hl.dsp.exec_cmd(vars.terminal .. " -e btop"))
+hl.bind(appMod .. " + T",          hl.dsp.exec_cmd(vars.terminal .. " -e btop"))             --Desc: Open System Monitor (btop)

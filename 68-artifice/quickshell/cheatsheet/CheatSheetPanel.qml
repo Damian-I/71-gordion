@@ -33,6 +33,8 @@ PanelWindow {
     onVisibleChanged: {
         if (visible) {
             Services.CheatSheetService.refresh();
+            searchField.text = "";
+            searchField.forceActiveFocus();
         }
     }
 
@@ -66,6 +68,28 @@ PanelWindow {
                 horizontalAlignment: Text.AlignLeft
             }
 
+            TextField {
+                id: searchField
+                width: parent.width
+                placeholderText: "Search bindings..."
+                color: Theme.Theme.text
+                placeholderTextColor: Theme.Theme.textMuted
+                font.pixelSize: Theme.Theme.fontSizeNormal
+                leftPadding: Theme.Theme.spacingMedium
+                rightPadding: Theme.Theme.spacingMedium
+                topPadding: Theme.Theme.spacingSmall
+                bottomPadding: Theme.Theme.spacingSmall
+                
+                background: Rectangle {
+                    color: Theme.Theme.surfaceVariant
+                    radius: Theme.Theme.radiusSmall
+                    border.color: searchField.activeFocus ? Theme.Theme.accent : Theme.Theme.border
+                    border.width: Theme.Theme.borderWidth
+                }
+                
+                onTextChanged: Services.CheatSheetService.searchQuery = text
+            }
+
             Rectangle {
                 height: 1
                 width: parent.width
@@ -81,7 +105,7 @@ PanelWindow {
 
                 ListView {
                     anchors.fill: parent
-                    model: Services.CheatSheetService.bindings
+                    model: Services.CheatSheetService.filteredBindings
                     spacing: Theme.Theme.spacingTiny
 
                     section.property: "category"
