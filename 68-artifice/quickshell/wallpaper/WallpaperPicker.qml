@@ -66,27 +66,48 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent
                         anchors.margins: Theme.Theme.spacingSmall
-                        color: "transparent"
-                        border.color: hoverHandler.hovered ? Theme.Theme.primary : "transparent"
-                        border.width: 2
+                        color: Theme.Theme.surface
                         radius: Theme.Theme.radiusMedium
+                        clip: true
+
+                        scale: hoverHandler.hovered ? 1.02 : 1.0
+                        Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
 
                         HoverHandler { id: hoverHandler }
 
                         Image {
                             anchors.fill: parent
-                            anchors.margins: 2
                             source: "file://" + modelData
                             fillMode: Image.PreserveAspectCrop
                             sourceSize.width: 200
                             sourceSize.height: 200
+                        }
 
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: {
-                                    Services.WallpaperService.setWallpaper(modelData);
-                                    wallpaperPicker.visible = false;
-                                }
+                        // Hover overlay
+                        Rectangle {
+                            anchors.fill: parent
+                            color: Theme.Theme.surfaceVariant
+                            opacity: hoverHandler.hovered ? 0.15 : 0.0
+                            Behavior on opacity { NumberAnimation { duration: 150 } }
+                        }
+
+                        // Border overlay
+                        Rectangle {
+                            anchors.fill: parent
+                            color: "transparent"
+                            border.color: hoverHandler.hovered ? Theme.Theme.primary : Theme.Theme.border
+                            border.width: Theme.Theme.borderWidth
+                            radius: Theme.Theme.radiusMedium
+
+                            Behavior on border.color { ColorAnimation { duration: 150 } }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                Services.WallpaperService.setWallpaper(modelData);
+                                wallpaperPicker.visible = false;
                             }
                         }
                     }
