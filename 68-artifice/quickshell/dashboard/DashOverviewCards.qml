@@ -24,6 +24,14 @@ ColumnLayout {
                     accent: Theme.Theme.audioAccent
                 },
                 {
+                    icon: Services.NightlightService.active ? "󰽥" : "󰽤",
+                    label: "Nightlight",
+                    value: Services.NightlightService.active ? "Active" : "Off",
+                    accent: Theme.Theme.warningAccent,
+                    isToggle: true,
+                    onToggle: function() { Services.NightlightService.toggle(); }
+                },
+                {
                     icon: Services.NetworkService.ethernetConnected ? "󰈀"
                         : Services.NetworkService.wifiConnected ? "󰤨" : "󰤭",
                     label: "Network",
@@ -56,12 +64,13 @@ ColumnLayout {
             ]
 
             Rectangle {
+                id: cardRect
                 required property var modelData
                 required property int index
                 
                 Layout.fillWidth: true
                 
-                height: Theme.Theme.overviewCardHeight
+                height: modelData.label === "Volume" && !Services.AudioService.muted ? Theme.Theme.overviewCardHeight + 14 : Theme.Theme.overviewCardHeight
                 radius: Theme.Theme.radiusLarge
                 color: cardHover.hovered ? Theme.Theme.surfaceVariant : Theme.Theme.surface
                 border.color: cardHover.hovered ? Theme.Theme.primary : Theme.Theme.border
@@ -94,33 +103,87 @@ ColumnLayout {
                             color: modelData.accent
                             font.pixelSize: Theme.Theme.fontSizeLarge
                         }
+
+                        // Clicking the volume icon toggles mute!
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: modelData.label === "Volume"
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Services.AudioService.toggleMute()
+                        }
                     }
 
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 2
-                        
-                        Text {
-                            text: modelData.label
-                            color: Theme.Theme.textMuted
-                            font.pixelSize: Theme.Theme.fontSizeSmall
+
+                        RowLayout {
                             Layout.fillWidth: true
+
+                            Text {
+                                text: modelData.label
+                                color: Theme.Theme.textMuted
+                                font.pixelSize: Theme.Theme.fontSizeSmall
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Text {
+                                text: modelData.value
+                                color: Theme.Theme.text
+                                font.pixelSize: Theme.Theme.fontSizeNormal
+                                font.bold: true
+                                visible: modelData.label !== "Volume" || Services.AudioService.muted
+                            }
                         }
 
-                        Text {
-                            text: modelData.value
-                            color: Theme.Theme.text
-                            font.pixelSize: Theme.Theme.fontSizeNormal
-                            font.bold: true
+                        // Sleek Slider for the Volume Card!
+                        Rectangle {
+                            id: volumeSliderBg
+                            visible: modelData.label === "Volume" && !Services.AudioService.muted
                             Layout.fillWidth: true
-                            fontSizeMode: Text.HorizontalFit
-                            minimumPixelSize: 10
-                            elide: Text.ElideRight
+                            Layout.preferredHeight: visible ? 6 : 0
+                            height: Layout.preferredHeight
+                            radius: 3
+                            color: Theme.Theme.surfaceVariant
+
+                            Rectangle {
+                                width: parent.width * (Services.AudioService.volume / 100)
+                                height: parent.height
+                                radius: parent.radius
+                                color: Theme.Theme.primary
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.margins: -6 // Larger touch target
+                                onClicked: mouse => {
+                                    var vol = Math.max(0, Math.min(100, Math.round((mouse.x / width) * 100)));
+                                    Services.AudioService.setVolume(vol);
+                                }
+                                onPositionChanged: mouse => {
+                                    if (pressed) {
+                                        var vol = Math.max(0, Math.min(100, Math.round((mouse.x / width) * 100)));
+                                        Services.AudioService.setVolume(vol);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Whole-card click target for toggle cards (like Nightlight)!
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: modelData.isToggle || false
+                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: {
+                        if (modelData.onToggle) {
+                            modelData.onToggle();
                         }
                     }
                 }
             }
         }
     }
-
 }

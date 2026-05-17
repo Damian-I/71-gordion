@@ -211,6 +211,10 @@ PanelWindow {
                             }
                         }
 
+                        DashResources {
+                            Layout.fillWidth: true
+                        }
+
                         DashNowPlaying {
                             Layout.fillWidth: true
                         }

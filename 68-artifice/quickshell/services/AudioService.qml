@@ -98,6 +98,11 @@ Item {
         audioControlProcess.running = true;
     }
 
+    function setVolume(vol) {
+        audioControlProcess.command = ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", vol + "%"];
+        audioControlProcess.running = true;
+    }
+
     function toggleMute() {
         audioControlProcess.command = ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"];
         audioControlProcess.running = true;
