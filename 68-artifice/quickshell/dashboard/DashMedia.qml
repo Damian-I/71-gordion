@@ -5,6 +5,8 @@ import qs.theme as Theme
 
 Item {
     id: mediaTab
+    implicitHeight: mediaColumn.implicitHeight
+    implicitWidth: parent ? parent.width : Theme.Theme.dashboardWidth
 
     property var activePlayer: {
         for (var i = 0; i < Mpris.players.count; i++) {
@@ -15,7 +17,10 @@ Item {
     }
 
     ColumnLayout {
-        anchors.fill: parent
+        id: mediaColumn
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
         spacing: Theme.Theme.spacingMedium
 
         Repeater {
@@ -319,7 +324,7 @@ Item {
 
         Item {
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            Layout.preferredHeight: 180
             visible: Mpris.players.count === 0
 
             Column {
@@ -341,7 +346,5 @@ Item {
                 }
             }
         }
-
-        Item { Layout.fillHeight: true; visible: Mpris.players.count > 0 }
     }
 }

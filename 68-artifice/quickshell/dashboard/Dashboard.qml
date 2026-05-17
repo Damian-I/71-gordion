@@ -37,7 +37,14 @@ PanelWindow {
         y: Theme.Theme.spacingSmall
 
         width: Theme.Theme.dashboardWidth
-        height: Theme.Theme.dashboardHeight
+        height: mainLayout.implicitHeight + Theme.Theme.spacingLarge * 2
+
+        Behavior on height {
+            NumberAnimation {
+                duration: Theme.Theme.animationDuration
+                easing.type: Easing.InOutQuad
+            }
+        }
 
         color: Theme.Theme.background
         radius: Theme.Theme.radiusLarge
@@ -50,7 +57,10 @@ PanelWindow {
         }
 
         ColumnLayout {
-            anchors.fill: parent
+            id: mainLayout
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
             anchors.margins: Theme.Theme.spacingLarge
             spacing: Theme.Theme.spacingMedium
 
@@ -89,14 +99,25 @@ PanelWindow {
             StackLayout {
                 id: stackLayout
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                Layout.preferredHeight: {
+                    switch (currentIndex) {
+                        case 0: return overviewTab.implicitHeight;
+                        case 1: return mediaTab.implicitHeight;
+                        case 2: return wallpaperTab.implicitHeight;
+                        default: return 0;
+                    }
+                }
                 currentIndex: 0
 
                 Item {
                     id: overviewTab
+                    implicitHeight: overviewColumn.implicitHeight
 
                     ColumnLayout {
-                        anchors.fill: parent
+                        id: overviewColumn
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
                         spacing: Theme.Theme.spacingMedium
 
                         RowLayout {
@@ -174,11 +195,13 @@ PanelWindow {
 
                         RowLayout {
                             Layout.fillWidth: true
-                            Layout.fillHeight: true
                             spacing: Theme.Theme.spacingMedium
 
                             Loader {
+                                id: calendarLoader
                                 Layout.alignment: Qt.AlignTop
+                                Layout.preferredWidth: item ? item.width : 0
+                                Layout.preferredHeight: item ? item.height : 0
                                 source: "DashCalendar.qml"
                             }
 
@@ -196,13 +219,19 @@ PanelWindow {
 
                 Item {
                     id: mediaTab
+                    implicitHeight: dashMedia.implicitHeight
                     DashMedia {
-                        anchors.fill: parent
+                        id: dashMedia
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
                     }
                 }
 
                 Item {
                     id: wallpaperTab
+                    implicitHeight: 620
+                    height: 620
 
                     RowLayout {
                         id: shuffleControls

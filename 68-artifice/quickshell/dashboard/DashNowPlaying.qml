@@ -13,7 +13,8 @@ ColumnLayout {
         Rectangle {
             visible: index === 0
             Layout.fillWidth: true
-            height: Theme.Theme.overviewCardHeight + 10
+            Layout.preferredHeight: visible ? Theme.Theme.overviewCardHeight + 10 : 0
+            height: Layout.preferredHeight
             radius: Theme.Theme.radiusLarge
             color: npHover.hovered ? Theme.Theme.surfaceVariant : Theme.Theme.surface
             border.color: npHover.hovered ? Theme.Theme.primary : Theme.Theme.border
@@ -87,7 +88,8 @@ ColumnLayout {
     Rectangle {
         visible: Mpris.players.count === 0
         Layout.fillWidth: true
-        height: Theme.Theme.overviewCardHeight + 10
+        Layout.preferredHeight: visible ? Theme.Theme.overviewCardHeight + 10 : 0
+        height: Layout.preferredHeight
         radius: Theme.Theme.radiusLarge
         color: Theme.Theme.surface
         border.color: Theme.Theme.border
