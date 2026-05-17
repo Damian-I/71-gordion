@@ -13,10 +13,22 @@ Item {
     property bool shuffleEnabled: false
     property int shuffleInterval: 15
     property var wallpaperList: []
+    property string transitionType: "fade"
+    property bool transitionShuffle: false
+    property string activeTransitionType: "fade"
 
 
     // ──── Public API ────
     function setWallpaper(path) {
+        if (service.transitionShuffle) {
+            var transitions = ["fade", "circle-reveal"];
+            var randomIndex = Math.floor(Math.random() * transitions.length);
+            service.activeTransitionType = transitions[randomIndex];
+            console.log("[WallpaperService] Transition Shuffle: Picked random animation:", service.activeTransitionType);
+        } else {
+            service.activeTransitionType = service.transitionType;
+        }
+
         setWallpaperProcess.command = ["qs-tools", "wallpaper", "set", path];
         setWallpaperProcess.running = true;
         service.currentWallpaper = path;
@@ -34,6 +46,28 @@ Item {
         if (interval !== service.shuffleInterval) {
             service.shuffleInterval = interval;
             saveConfigProcess.command = ["qs-tools", "wallpaper", "config", "--set-interval", String(interval)];
+            saveConfigProcess.running = true;
+        }
+    }
+
+    function setTransitionType(type) {
+        if (type !== service.transitionType) {
+            service.transitionType = type;
+            if (!service.transitionShuffle) {
+                service.activeTransitionType = type;
+            }
+            saveConfigProcess.command = ["qs-tools", "wallpaper", "config", "--set-transition", type];
+            saveConfigProcess.running = true;
+        }
+    }
+
+    function setTransitionShuffle(enabled) {
+        if (enabled !== service.transitionShuffle) {
+            service.transitionShuffle = enabled;
+            if (!enabled) {
+                service.activeTransitionType = service.transitionType;
+            }
+            saveConfigProcess.command = ["qs-tools", "wallpaper", "config", "--set-transition-shuffle", enabled ? "true" : "false"];
             saveConfigProcess.running = true;
         }
     }
@@ -84,6 +118,9 @@ Item {
                     var config = JSON.parse(data);
                     service.shuffleEnabled = config.shuffle;
                     service.shuffleInterval = config.shuffle_interval;
+                    service.transitionType = config.transition_type || "fade";
+                    service.transitionShuffle = config.transition_shuffle || false;
+                    service.activeTransitionType = service.transitionType;
                 } catch(e) {
                     console.log("[WallpaperService] Error parsing config:", e);
                 }

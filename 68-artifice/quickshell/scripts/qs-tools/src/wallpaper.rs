@@ -6,16 +6,33 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
-#[derive(Serialize, Deserialize, Default)]
+#[derive(Serialize, Deserialize)]
 struct WallpaperConfig {
     current_wallpaper: String,
     #[serde(default)]
     shuffle: bool,
     #[serde(default = "default_interval")]
     shuffle_interval: u32,
+    #[serde(default = "default_transition")]
+    transition_type: String,
+    #[serde(default)]
+    transition_shuffle: bool,
+}
+
+impl Default for WallpaperConfig {
+    fn default() -> Self {
+        Self {
+            current_wallpaper: String::new(),
+            shuffle: false,
+            shuffle_interval: default_interval(),
+            transition_type: default_transition(),
+            transition_shuffle: false,
+        }
+    }
 }
 
 fn default_interval() -> u32 { 15 }
+fn default_transition() -> String { "fade".to_string() }
 
 fn config_path() -> PathBuf {
     util::data_dir().join("wallpaper.json")
@@ -228,7 +245,12 @@ pub fn run_config_get() {
     println!("{}", serde_json::to_string(&config).unwrap());
 }
 
-pub fn run_config_set(shuffle: Option<bool>, interval: Option<u32>) {
+pub fn run_config_set(
+    shuffle: Option<bool>,
+    interval: Option<u32>,
+    transition_type: Option<String>,
+    transition_shuffle: Option<bool>,
+) {
     let mut config = load_config();
     let mut changed = false;
 
@@ -238,6 +260,14 @@ pub fn run_config_set(shuffle: Option<bool>, interval: Option<u32>) {
     }
     if let Some(i) = interval {
         config.shuffle_interval = i;
+        changed = true;
+    }
+    if let Some(t) = transition_type {
+        config.transition_type = t;
+        changed = true;
+    }
+    if let Some(ts) = transition_shuffle {
+        config.transition_shuffle = ts;
         changed = true;
     }
 

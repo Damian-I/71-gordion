@@ -172,6 +172,10 @@ enum WallpaperCmd {
         set_shuffle: Option<bool>,
         #[arg(long)]
         set_interval: Option<u32>,
+        #[arg(long)]
+        set_transition: Option<String>,
+        #[arg(long)]
+        set_transition_shuffle: Option<bool>,
     },
 }
 
@@ -235,11 +239,22 @@ fn main() {
             WallpaperCmd::Get => wallpaper::run_get(),
             WallpaperCmd::Set { path } => wallpaper::run_set(&path),
             WallpaperCmd::GenerateTheme => wallpaper::run_generate_theme(),
-            WallpaperCmd::Config { get, set_shuffle, set_interval } => {
+            WallpaperCmd::Config {
+                get,
+                set_shuffle,
+                set_interval,
+                set_transition,
+                set_transition_shuffle,
+            } => {
                 if get {
                     wallpaper::run_config_get();
                 } else {
-                    wallpaper::run_config_set(set_shuffle, set_interval);
+                    wallpaper::run_config_set(
+                        set_shuffle,
+                        set_interval,
+                        set_transition,
+                        set_transition_shuffle,
+                    );
                 }
             }
         },
