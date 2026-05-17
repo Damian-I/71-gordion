@@ -95,6 +95,7 @@ PanelWindow {
                         drag.axis: Drag.XAxis
                         drag.minimumX: 0
                         drag.maximumX: mainRect.width
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
 
                         onReleased: {
                             if (mainRect.x > mainRect.width / 3) {
@@ -105,7 +106,13 @@ PanelWindow {
                         }
 
                         onDoubleClicked: notificationPopup.dismiss(notifId)
-                        onClicked: Services.NotificationService.activateNotification(notifId)
+                        onClicked: (mouse) => {
+                            if (mouse.button === Qt.RightButton) {
+                                notificationPopup.dismiss(notifId);
+                            } else {
+                                Services.NotificationService.activateNotification(notifId);
+                            }
+                        }
                     }
 
                     Row {

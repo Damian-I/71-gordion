@@ -218,7 +218,64 @@ Item {
     }
 
     function markAllRead() {
-        service.unreadCount = 0;
+        var list = service.allNotifications;
+        var newList = [];
+        var changed = false;
+        for (var i = 0; i < list.length; i++) {
+            var item = list[i];
+            if (!item.read) {
+                var newItem = Object.assign({}, item);
+                newItem.read = true;
+                newList.push(newItem);
+                changed = true;
+            } else {
+                newList.push(item);
+            }
+        }
+
+        if (changed) {
+            service.allNotifications = newList;
+            service.unreadCount = 0;
+            dumpProcess.command = ["qs-tools", "notifications", "dump", "--data", JSON.stringify(newList)];
+            dumpProcess.running = true;
+        }
+    }
+
+    function activateHistoryNotification(id, appName) {
+        var activated = false;
+        
+        // Dismiss it from active popups if it is there
+        dismissActiveNotification(id);
+        
+        // Mark it as read
+        var list = service.allNotifications;
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].id == id) {
+                if (!list[i].read) {
+                    toggleRead(id);
+                }
+                break;
+            }
+        }
+
+        // Launch app by appName fallback
+        if (appName) {
+            var appLower = appName.toLowerCase();
+            var apps = DesktopEntries.applications.values;
+            for (var i = 0; i < apps.length; i++) {
+                var app = apps[i];
+                var name = app.name.toLowerCase();
+                var genericName = (app.genericName || "").toLowerCase();
+                var desktopId = (app.desktopId || "").toLowerCase();
+                
+                if (desktopId.includes(appLower) || name.includes(appLower) || appLower.includes(name)) {
+                    console.log("[NotificationService] Launching history app fallback:", app.name);
+                    app.execute();
+                    activated = true;
+                    break;
+                }
+            }
+        }
     }
 
     function toggleDnd() {

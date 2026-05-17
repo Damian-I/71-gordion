@@ -27,9 +27,15 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         onClicked: (mouse) => {
-            root.readClicked(modelData.id);
+            if (mouse.button === Qt.RightButton) {
+                root.deleteClicked(modelData.id);
+            } else if (mouse.button === Qt.MiddleButton) {
+                root.readClicked(modelData.id);
+            } else {
+                Services.NotificationService.activateHistoryNotification(modelData.id, modelData.appName);
+            }
         }
     }
 

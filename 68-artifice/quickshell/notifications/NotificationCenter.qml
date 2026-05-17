@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import qs.theme as Theme
@@ -204,7 +205,7 @@ Rectangle {
             ]
             property bool dropdownOpen: false
 
-            Row {
+            RowLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
@@ -215,10 +216,12 @@ Rectangle {
                 // ──── Split button: action | dropdown arrow ────
                 Rectangle {
                     id: dropdownBtn
-                    width: parent.width - clearAllBtn.width - Theme.Theme.spacingSmall
-                    height: parent.height
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
                     color: Theme.Theme.surface
                     radius: Theme.Theme.radiusMedium
+                    border.color: Theme.Theme.border
+                    border.width: Theme.Theme.borderWidth
 
                     Row {
                         anchors.fill: parent
@@ -283,61 +286,44 @@ Rectangle {
                             }
                         }
                     }
+                }
 
-                    // ──── Dropdown menu (opens downward) ────
-                    Column {
-                        id: dropdownMenu
-                        visible: footer.dropdownOpen
-                        anchors.top: parent.bottom
-                        anchors.topMargin: Theme.Theme.spacingSmall
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        spacing: 2
-                        z: 100
+                // ──── Read All button ────
+                Rectangle {
+                    id: readAllBtn
+                    Layout.preferredWidth: 90
+                    Layout.fillHeight: true
+                    color: readAllMouse.containsMouse ? Theme.Theme.primary : Theme.Theme.surface
+                    radius: Theme.Theme.radiusMedium
+                    border.color: Theme.Theme.border
+                    border.width: Theme.Theme.borderWidth
 
-                        Repeater {
-                            model: footer.options
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Read All"
+                        font.bold: true
+                        font.pixelSize: Theme.Theme.fontSizeSmall
+                        color: readAllMouse.containsMouse ? Theme.Theme.primaryText : Theme.Theme.text
+                    }
 
-                            Rectangle {
-                                required property var modelData
-                                required property int index
-                                width: dropdownMenu.width
-                                height: 36
-                                color: optMouse.containsMouse ? Theme.Theme.surfaceVariant : Theme.Theme.surface
-                                radius: Theme.Theme.radiusMedium
-                                border.color: index === footer.selectedIndex ? Theme.Theme.primary : "transparent"
-                                border.width: 1
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "Clear " + modelData.label
-                                    font.pixelSize: Theme.Theme.fontSizeSmall
-                                    font.bold: true
-                                    color: index === footer.selectedIndex ? Theme.Theme.primary : Theme.Theme.text
-                                }
-
-                                MouseArea {
-                                    id: optMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        footer.selectedIndex = index;
-                                        footer.dropdownOpen = false;
-                                    }
-                                }
-                            }
-                        }
+                    MouseArea {
+                        id: readAllMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Services.NotificationService.markAllRead()
                     }
                 }
 
                 // ──── Clear All button ────
                 Rectangle {
                     id: clearAllBtn
-                    width: 100
-                    height: parent.height
+                    Layout.preferredWidth: 90
+                    Layout.fillHeight: true
                     color: clearAllMouse.containsMouse ? Theme.Theme.error : Theme.Theme.surface
                     radius: Theme.Theme.radiusMedium
+                    border.color: Theme.Theme.border
+                    border.width: Theme.Theme.borderWidth
 
                     Text {
                         anchors.centerIn: parent
@@ -353,6 +339,68 @@ Rectangle {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: Services.NotificationService.clearAll()
+                    }
+                }
+            }
+        }
+
+        // ──── Dropdown menu (opens upward) ────
+        Rectangle {
+            id: dropdownMenuContainer
+            visible: footer.dropdownOpen
+            anchors.bottom: footer.top
+            anchors.bottomMargin: Theme.Theme.spacingSmall
+            anchors.left: footer.left
+            width: dropdownBtn.width
+            height: dropdownCol.height
+            color: Theme.Theme.surface
+            radius: Theme.Theme.radiusMedium
+            border.color: Theme.Theme.border
+            border.width: Theme.Theme.borderWidth
+            z: 200
+            clip: true
+
+            Column {
+                id: dropdownCol
+                width: parent.width
+                spacing: 0
+
+                Repeater {
+                    model: footer.options
+
+                    Rectangle {
+                        required property var modelData
+                        required property int index
+                        width: parent.width
+                        height: 36
+                        color: optMouse.containsMouse ? Theme.Theme.surfaceVariant : "transparent"
+
+                        Rectangle {
+                            anchors.bottom: parent.bottom
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            height: index < footer.options.length - 1 ? 1 : 0
+                            color: Theme.Theme.border
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "Clear " + modelData.label
+                            font.pixelSize: Theme.Theme.fontSizeSmall
+                            font.bold: true
+                            color: index === footer.selectedIndex ? Theme.Theme.primary : Theme.Theme.text
+                        }
+
+                        MouseArea {
+                            id: optMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                footer.selectedIndex = index;
+                                footer.dropdownOpen = false;
+                            }
+                        }
                     }
                 }
             }
