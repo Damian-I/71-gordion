@@ -35,6 +35,11 @@ Item {
                 clip: true
                 color: Theme.Theme.surface
 
+                scale: playerHover.hovered ? 1.02 : 1.0
+                Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
+
+                HoverHandler { id: playerHover }
+
                 // Background Art for Glassmorphism effect
                 Image {
                     anchors.fill: parent
@@ -55,13 +60,23 @@ Item {
                     }
                 }
 
+                // Hover overlay to match overview card's responsive background
+                Rectangle {
+                    anchors.fill: parent
+                    color: Theme.Theme.surfaceVariant
+                    opacity: playerHover.hovered ? 0.15 : 0.0
+                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                }
+
                 // Border overlay
                 Rectangle {
                     anchors.fill: parent
                     color: "transparent"
-                    border.color: playerCard.modelData.isPlaying ? Theme.Theme.primary : Theme.Theme.border
+                    border.color: playerHover.hovered ? Theme.Theme.primary : Theme.Theme.border
                     border.width: Theme.Theme.borderWidth
                     radius: Theme.Theme.radiusLarge
+
+                    Behavior on border.color { ColorAnimation { duration: 150 } }
                 }
 
                 RowLayout {
