@@ -9,6 +9,7 @@ import qs.updates
 import qs.clipboard
 import qs.power
 import qs.cheatsheet
+import qs.nightlight
 
 Rectangle {
     id: root
@@ -29,6 +30,7 @@ Rectangle {
         if (except !== networkPanelLoader && networkPanelLoader.active) networkPanelLoader.item.visible = false
         if (except !== powerMenuLoader && powerMenuLoader.active) powerMenuLoader.item.visible = false
         if (except !== cheatSheetLoader && cheatSheetLoader.active) cheatSheetLoader.item.visible = false
+        if (except !== nightlightPanelLoader && nightlightPanelLoader.active) nightlightPanelLoader.item.visible = false
     }
 
     MouseArea {
@@ -111,6 +113,22 @@ Rectangle {
                     audioControlCenterLoader.item.visible = !audioControlCenterLoader.item.visible
                 } else {
                     volumeIcon.toggleMute()
+                }
+            }
+        }
+
+        NightlightIcon {
+            id: nightlightIcon
+            onClicked: (mouse) => {
+                if (mouse.button === Qt.LeftButton) {
+                    if (!nightlightPanelLoader.active) {
+                        nightlightPanelLoader.active = true;
+                    } else {
+                        if (!nightlightPanelLoader.item.visible) closePanels(nightlightPanelLoader)
+                        nightlightPanelLoader.item.visible = !nightlightPanelLoader.item.visible
+                    }
+                } else {
+                    Services.NightlightService.toggle()
                 }
             }
         }
@@ -234,6 +252,18 @@ Rectangle {
         sourceComponent: Component { CheatSheetPanel {} }
         onLoaded: {
             closePanels(cheatSheetLoader)
+            item.visible = true
+        }
+    }
+
+    Loader {
+        id: nightlightPanelLoader
+        active: false
+        sourceComponent: Component { NightlightPanel {
+            screen: root.activeScreen
+        }}
+        onLoaded: {
+            closePanels(nightlightPanelLoader)
             item.visible = true
         }
     }
