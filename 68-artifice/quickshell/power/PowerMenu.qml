@@ -199,7 +199,7 @@ PanelWindow {
                 label: "Cancel Timer"
                 icon: "󰅖"
                 accentColor: Theme.Theme.textSecondary
-                confirmDuration: 1000
+                confirmDuration: 0
                 onTriggered: {
                     Services.PowerService.cancelScheduledEvent();
                     powerMenu.visible = false;
