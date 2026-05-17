@@ -187,6 +187,10 @@ PanelWindow {
                                 Layout.alignment: Qt.AlignTop
                             }
                         }
+
+                        DashNowPlaying {
+                            Layout.fillWidth: true
+                        }
                     }
                 }
 

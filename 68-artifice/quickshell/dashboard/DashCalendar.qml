@@ -48,7 +48,7 @@ Item {
 
     property int firstDayIndex: getFirstDayOfMonth(currentMonth, currentYear)
     property int daysInMonth: getDaysInMonth(currentMonth, currentYear)
-    property int requiredRows: Math.ceil((firstDayIndex + daysInMonth) / 7)
+    property int requiredRows: 6
     property int totalCells: requiredRows * 7
 
     property int gridHeight: requiredRows * Theme.Theme.calendarGridHeight + (requiredRows - 1) * Theme.Theme.calendarGridSpacing

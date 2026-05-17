@@ -25,23 +25,57 @@ Item {
                 id: playerCard
                 required property var modelData
                 Layout.fillWidth: true
-                height: Theme.Theme.mediaCardHeight
-                color: Theme.Theme.surface
+                height: 180
                 radius: Theme.Theme.radiusLarge
-                border.color: modelData.isPlaying ? Theme.Theme.primary : Theme.Theme.border
-                border.width: Theme.Theme.borderWidth
+                clip: true
+                color: Theme.Theme.surface
+
+                // Background Art for Glassmorphism effect
+                Image {
+                    anchors.fill: parent
+                    source: playerCard.modelData.trackArtUrl ?? ""
+                    fillMode: Image.PreserveAspectCrop
+                    visible: source !== ""
+                    opacity: 0.4
+                    
+                    Behavior on opacity { NumberAnimation { duration: 300 } }
+                }
+
+                // Dark gradient overlay to ensure text readability
+                Rectangle {
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(Theme.Theme.background.r, Theme.Theme.background.g, Theme.Theme.background.b, 0.7) }
+                        GradientStop { position: 1.0; color: Qt.rgba(Theme.Theme.background.r, Theme.Theme.background.g, Theme.Theme.background.b, 0.95) }
+                    }
+                }
+
+                // Border overlay
+                Rectangle {
+                    anchors.fill: parent
+                    color: "transparent"
+                    border.color: playerCard.modelData.isPlaying ? Theme.Theme.primary : Theme.Theme.border
+                    border.width: Theme.Theme.borderWidth
+                    radius: Theme.Theme.radiusLarge
+                }
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.margins: Theme.Theme.spacingMedium
-                    spacing: Theme.Theme.spacingMedium
+                    anchors.margins: Theme.Theme.spacingLarge
+                    spacing: Theme.Theme.spacingLarge
 
+                    // Album Art Box
                     Rectangle {
-                        width: Theme.Theme.mediaArtSize
-                        height: Theme.Theme.mediaArtSize
+                        width: 120
+                        height: 120
                         radius: Theme.Theme.radiusMedium
                         color: Theme.Theme.surfaceVariant
                         clip: true
+                        
+                        // subtle shadow effect could be added here if QT graphical effects were loaded, 
+                        // but we rely on border and clean shapes.
+                        border.color: Theme.Theme.border
+                        border.width: 1
 
                         Image {
                             anchors.fill: parent
@@ -54,11 +88,12 @@ Item {
                             anchors.centerIn: parent
                             text: "󰎈"
                             color: Theme.Theme.textMuted
-                            font.pixelSize: Theme.Theme.fontSizeHeader
+                            font.pixelSize: Theme.Theme.fontSizeHeader * 1.5
                             visible: !parent.children[0].visible
                         }
                     }
 
+                    // Content & Controls
                     ColumnLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -66,8 +101,9 @@ Item {
 
                         Text {
                             text: playerCard.modelData.identity ?? "Media Player"
-                            color: Theme.Theme.textMuted
+                            color: Theme.Theme.primary
                             font.pixelSize: Theme.Theme.fontSizeCaption
+                            font.bold: true
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                         }
@@ -75,7 +111,7 @@ Item {
                         Text {
                             text: playerCard.modelData.trackTitle || "No track"
                             color: Theme.Theme.text
-                            font.pixelSize: Theme.Theme.fontSizeMedium
+                            font.pixelSize: Theme.Theme.fontSizeHeader
                             font.bold: true
                             Layout.fillWidth: true
                             elide: Text.ElideRight
@@ -84,16 +120,7 @@ Item {
                         Text {
                             text: playerCard.modelData.trackArtist || "Unknown artist"
                             color: Theme.Theme.textSecondary
-                            font.pixelSize: Theme.Theme.fontSizeNormal
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            visible: text.length > 0
-                        }
-
-                        Text {
-                            text: playerCard.modelData.trackAlbum || ""
-                            color: Theme.Theme.textMuted
-                            font.pixelSize: Theme.Theme.fontSizeSmall
+                            font.pixelSize: Theme.Theme.fontSizeMedium
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             visible: text.length > 0
@@ -101,16 +128,84 @@ Item {
 
                         Item { Layout.fillHeight: true }
 
+                        // Progress Bar
                         RowLayout {
+                            id: progressBarLayout
                             Layout.fillWidth: true
                             spacing: Theme.Theme.spacingSmall
+                            visible: playerCard.modelData.length > 0 && playerCard.modelData.length < 360000 // hide for infinite/live streams
+
+                            property real livePosition: playerCard.modelData.position
+
+                            Timer {
+                                interval: 500
+                                running: playerCard.modelData.isPlaying
+                                repeat: true
+                                onTriggered: progressBarLayout.livePosition += 0.5
+                            }
+
+                            Connections {
+                                target: playerCard.modelData
+                                function onPositionChanged() {
+                                    progressBarLayout.livePosition = playerCard.modelData.position;
+                                }
+                                function onTrackTitleChanged() {
+                                    progressBarLayout.livePosition = 0;
+                                }
+                                function onLengthChanged() {
+                                    progressBarLayout.livePosition = 0;
+                                }
+                            }
+
+                            function formatTime(seconds) {
+                                if (isNaN(seconds) || seconds < 0) return "0:00";
+                                var m = Math.floor(seconds / 60);
+                                var s = Math.floor(seconds % 60);
+                                return m + ":" + (s < 10 ? "0" : "") + s;
+                            }
+
+                            Text {
+                                text: progressBarLayout.formatTime(progressBarLayout.livePosition)
+                                color: Theme.Theme.textMuted
+                                font.pixelSize: Theme.Theme.fontSizeSmall
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: Theme.Theme.progressBarHeight
+                                radius: Theme.Theme.progressBarRadius
+                                color: Qt.rgba(Theme.Theme.surfaceVariant.r, Theme.Theme.surfaceVariant.g, Theme.Theme.surfaceVariant.b, 0.5)
+
+                                Rectangle {
+                                    width: playerCard.modelData.length > 0
+                                        ? parent.width * (Math.min(progressBarLayout.livePosition, playerCard.modelData.length) / playerCard.modelData.length)
+                                        : 0
+                                    height: parent.height
+                                    radius: parent.radius
+                                    color: Theme.Theme.primary
+
+                                    Behavior on width { NumberAnimation { duration: 200 } }
+                                }
+                            }
+
+                            Text {
+                                text: progressBarLayout.formatTime(playerCard.modelData.length)
+                                color: Theme.Theme.textMuted
+                                font.pixelSize: Theme.Theme.fontSizeSmall
+                            }
+                        }
+
+                        // Playback Controls
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Theme.Theme.spacingMedium
 
                             Item { Layout.fillWidth: true }
 
                             Rectangle {
-                                width: Theme.Theme.mediaControlSize
-                                height: Theme.Theme.mediaControlSize
-                                radius: Theme.Theme.mediaControlSize / 2
+                                width: 40
+                                height: 40
+                                radius: 20
                                 color: prevHover.hovered ? Theme.Theme.hover : "transparent"
                                 opacity: playerCard.modelData.canGoPrevious ? 1.0 : 0.3
 
@@ -120,7 +215,7 @@ Item {
                                     anchors.centerIn: parent
                                     text: "󰒮"
                                     color: Theme.Theme.text
-                                    font.pixelSize: Theme.Theme.fontSizeLarge
+                                    font.pixelSize: Theme.Theme.fontSizeLarge + 2
                                 }
 
                                 MouseArea {
@@ -132,18 +227,20 @@ Item {
                             }
 
                             Rectangle {
-                                width: Theme.Theme.mediaControlSize + 8
-                                height: Theme.Theme.mediaControlSize + 8
-                                radius: (Theme.Theme.mediaControlSize + 8) / 2
-                                color: playHover.hovered ? Theme.Theme.primary : Theme.Theme.surfaceVariant
+                                width: 50
+                                height: 50
+                                radius: 25
+                                color: playHover.hovered ? Qt.lighter(Theme.Theme.primary, 1.2) : Theme.Theme.primary
+                                
+                                Behavior on color { ColorAnimation { duration: 150 } }
 
                                 HoverHandler { id: playHover }
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: playerCard.modelData.isPlaying ? "󰏤" : "󰐊"
-                                    color: playHover.hovered ? Theme.Theme.primaryText : Theme.Theme.text
-                                    font.pixelSize: Theme.Theme.fontSizeLarge + 2
+                                    color: Theme.Theme.background
+                                    font.pixelSize: Theme.Theme.fontSizeHeader + 4
                                 }
 
                                 MouseArea {
@@ -159,9 +256,9 @@ Item {
                             }
 
                             Rectangle {
-                                width: Theme.Theme.mediaControlSize
-                                height: Theme.Theme.mediaControlSize
-                                radius: Theme.Theme.mediaControlSize / 2
+                                width: 40
+                                height: 40
+                                radius: 20
                                 color: nextHover.hovered ? Theme.Theme.hover : "transparent"
                                 opacity: playerCard.modelData.canGoNext ? 1.0 : 0.3
 
@@ -171,7 +268,7 @@ Item {
                                     anchors.centerIn: parent
                                     text: "󰒭"
                                     color: Theme.Theme.text
-                                    font.pixelSize: Theme.Theme.fontSizeLarge
+                                    font.pixelSize: Theme.Theme.fontSizeLarge + 2
                                 }
 
                                 MouseArea {
@@ -183,65 +280,6 @@ Item {
                             }
 
                             Item { Layout.fillWidth: true }
-                        }
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Theme.Theme.spacingSmall
-                            visible: playerCard.modelData.length > 0
-
-                            property real livePosition: playerCard.modelData.position
-
-                            Timer {
-                                interval: 500
-                                running: playerCard.modelData.isPlaying
-                                repeat: true
-                                onTriggered: parent.livePosition += 0.5
-                            }
-
-                            Connections {
-                                target: playerCard.modelData
-                                function onPositionChanged() {
-                                    parent.livePosition = playerCard.modelData.position;
-                                }
-                            }
-
-                            function formatTime(seconds) {
-                                if (isNaN(seconds) || seconds < 0) return "0:00";
-                                var m = Math.floor(seconds / 60);
-                                var s = Math.floor(seconds % 60);
-                                return m + ":" + (s < 10 ? "0" : "") + s;
-                            }
-
-                            Text {
-                                text: parent.formatTime(parent.livePosition)
-                                color: Theme.Theme.textMuted
-                                font.pixelSize: Theme.Theme.fontSizeSmall
-                            }
-
-                            Rectangle {
-                                Layout.fillWidth: true
-                                height: Theme.Theme.progressBarHeight
-                                radius: Theme.Theme.progressBarRadius
-                                color: Theme.Theme.surfaceVariant
-
-                                Rectangle {
-                                    width: playerCard.modelData.length > 0
-                                        ? parent.width * (Math.min(parent.parent.livePosition, playerCard.modelData.length) / playerCard.modelData.length)
-                                        : 0
-                                    height: parent.height
-                                    radius: parent.radius
-                                    color: Theme.Theme.primary
-
-                                    Behavior on width { NumberAnimation { duration: Theme.Theme.animationDuration } }
-                                }
-                            }
-
-                            Text {
-                                text: parent.formatTime(playerCard.modelData.length)
-                                color: Theme.Theme.textMuted
-                                font.pixelSize: Theme.Theme.fontSizeSmall
-                            }
                         }
                     }
                 }
@@ -260,8 +298,8 @@ Item {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "󰎊"
-                    color: Theme.Theme.textMuted
-                    font.pixelSize: Theme.Theme.overviewClockSize
+                    color: Theme.Theme.surfaceVariant
+                    font.pixelSize: 80
                 }
 
                 Text {

@@ -9,3 +9,4 @@ singleton NetworkService 1.0 NetworkService.qml
 singleton LauncherService 1.0 LauncherService.qml
 singleton WorkspaceService 1.0 WorkspaceService.qml
 singleton CheatSheetService 1.0 CheatSheetService.qml
+singleton SystemService 1.0 SystemService.qml
