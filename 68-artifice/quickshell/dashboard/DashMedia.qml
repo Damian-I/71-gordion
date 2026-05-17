@@ -195,6 +195,37 @@ Item {
                             }
                         }
 
+                        // LIVE Indicator (replaces progress bar for streams)
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Theme.Theme.spacingSmall
+                            visible: playerCard.modelData.length <= 0 || playerCard.modelData.length >= 360000
+
+                            Rectangle {
+                                width: 8
+                                height: 8
+                                radius: 4
+                                color: "#FF4B4B"
+                                
+                                SequentialAnimation on opacity {
+                                    loops: Animation.Infinite
+                                    running: parent.visible && playerCard.modelData.isPlaying
+                                    NumberAnimation { to: 0.2; duration: 800 }
+                                    NumberAnimation { to: 1.0; duration: 800 }
+                                }
+                            }
+                            
+                            Text {
+                                text: "LIVE"
+                                color: "#FF4B4B"
+                                font.pixelSize: Theme.Theme.fontSizeSmall
+                                font.bold: true
+                                font.letterSpacing: 1
+                            }
+                            
+                            Item { Layout.fillWidth: true }
+                        }
+
                         // Playback Controls
                         RowLayout {
                             Layout.fillWidth: true

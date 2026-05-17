@@ -28,3 +28,4 @@ node_modules/
 **/target/
 **/*.rs.bk
 
+68-artifice/quickshell/README.md
