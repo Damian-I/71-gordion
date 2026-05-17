@@ -146,24 +146,50 @@ ColumnLayout {
                             height: Layout.preferredHeight
                             radius: 3
                             color: Theme.Theme.surfaceVariant
+                            clip: true
 
+                            property int overdriveLevel: Math.max(0, Math.floor((Services.AudioService.volume - 1) / 100))
+
+                            function getOverdriveColor(level) {
+                                if (level <= 0) return Theme.Theme.primary;
+                                var baseColor = Theme.Theme.audioAccent || Theme.Theme.primary;
+                                return Qt.lighter(baseColor, 1.0 + (level - 1) * 0.2);
+                            }
+
+                            // Layer 1: Previous overdrive level fill
                             Rectangle {
-                                width: parent.width * (Services.AudioService.volume / 100)
+                                visible: volumeSliderBg.overdriveLevel > 0
+                                width: parent.width
                                 height: parent.height
                                 radius: parent.radius
-                                color: Theme.Theme.primary
+                                color: volumeSliderBg.getOverdriveColor(volumeSliderBg.overdriveLevel - 1)
+                            }
+
+                            // Layer 2: Main active fill
+                            Rectangle {
+                                width: {
+                                    var vol = Services.AudioService.volume;
+                                    if (vol <= 0) return 0;
+                                    var p = ((vol - 1) % 100) + 1;
+                                    return parent.width * (p / 100);
+                                }
+                                height: parent.height
+                                radius: parent.radius
+                                color: volumeSliderBg.getOverdriveColor(volumeSliderBg.overdriveLevel)
                             }
 
                             MouseArea {
                                 anchors.fill: parent
                                 anchors.margins: -6 // Larger touch target
                                 onClicked: mouse => {
-                                    var vol = Math.max(0, Math.min(100, Math.round((mouse.x / width) * 100)));
+                                    var base = volumeSliderBg.overdriveLevel * 100;
+                                    var vol = Math.max(0, Math.min(150, Math.round(base + (mouse.x / width) * 100)));
                                     Services.AudioService.setVolume(vol);
                                 }
                                 onPositionChanged: mouse => {
                                     if (pressed) {
-                                        var vol = Math.max(0, Math.min(100, Math.round((mouse.x / width) * 100)));
+                                        var base = volumeSliderBg.overdriveLevel * 100;
+                                        var vol = Math.max(0, Math.min(150, Math.round(base + (mouse.x / width) * 100)));
                                         Services.AudioService.setVolume(vol);
                                     }
                                 }
@@ -181,6 +207,19 @@ ColumnLayout {
                         if (modelData.onToggle) {
                             modelData.onToggle();
                         }
+                    }
+                }
+
+                // Wheel scroll support on the entire Volume card!
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: modelData.label === "Volume"
+                    acceptedButtons: Qt.NoButton // Transparent to all hover, clicks, and drag events!
+                    
+                    onWheel: wheel => {
+                        var step = wheel.angleDelta.y > 0 ? 2 : -2;
+                        var newVol = Math.max(0, Math.min(150, Services.AudioService.volume + step));
+                        Services.AudioService.setVolume(newVol);
                     }
                 }
             }

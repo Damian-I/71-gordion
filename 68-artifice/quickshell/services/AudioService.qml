@@ -11,6 +11,32 @@ Item {
     property int volume: 0
     property bool muted: false
 
+    property bool overdriveUnlocked: false
+
+    Timer {
+        id: overdriveUnlockTimer
+        interval: 2000
+        repeat: false
+        onTriggered: {
+            service.overdriveUnlocked = true;
+            console.log("[AudioService] Overdrive unlocked after 2 seconds at 100% volume!");
+        }
+    }
+
+    onVolumeChanged: {
+        if (volume < 100) {
+            overdriveUnlockTimer.stop();
+            overdriveUnlocked = false;
+        } else if (volume === 100) {
+            if (!overdriveUnlocked && !overdriveUnlockTimer.running) {
+                overdriveUnlockTimer.start();
+            }
+        } else if (volume > 100) {
+            overdriveUnlockTimer.stop();
+            overdriveUnlocked = true;
+        }
+    }
+
     // ──── Device & Stream Models ────
     property alias sinkModel: sinkModelObj
     property alias sourceModel: sourceModelObj
@@ -93,13 +119,32 @@ Item {
     // ──── Public API ────
 
     function adjustVolume(delta) {
-        var sign = delta > 0 ? "+" : "-";
-        audioControlProcess.command = ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", Math.abs(delta) + "%" + sign];
-        audioControlProcess.running = true;
+        var currentVol = service.volume;
+        var targetVol = currentVol + delta;
+        
+        if (targetVol > 100 && !service.overdriveUnlocked) {
+            targetVol = 100;
+        }
+        
+        if (targetVol > 150) targetVol = 150;
+        if (targetVol < 0) targetVol = 0;
+        
+        var diff = targetVol - currentVol;
+        if (diff === 0) return;
+        
+        service.setVolume(targetVol);
     }
 
     function setVolume(vol) {
-        audioControlProcess.command = ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", vol + "%"];
+        var targetVol = vol;
+        if (targetVol > 100 && !service.overdriveUnlocked) {
+            targetVol = 100;
+        }
+        
+        if (targetVol > 150) targetVol = 150;
+        if (targetVol < 0) targetVol = 0;
+        
+        audioControlProcess.command = ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", targetVol + "%"];
         audioControlProcess.running = true;
     }
 
