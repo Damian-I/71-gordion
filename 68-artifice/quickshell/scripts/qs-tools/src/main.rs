@@ -7,6 +7,7 @@ mod notifications;
 mod updates;
 mod util;
 mod wallpaper;
+mod sysmon;
 
 use clap::{Parser, Subcommand};
 
@@ -59,6 +60,8 @@ enum Commands {
         #[command(subcommand)]
         cmd: EmojiCmd,
     },
+    /// System monitor daemon
+    Sysmon,
 }
 
 #[derive(Subcommand)]
@@ -266,5 +269,6 @@ fn main() {
             EmojiCmd::List => emoji::run_list(),
             EmojiCmd::Update => emoji::run_update(),
         },
+        Commands::Sysmon => sysmon::run(),
     }
 }

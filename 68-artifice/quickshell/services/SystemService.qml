@@ -13,68 +13,45 @@ Item {
     property string ramText: "..."
 
     Process {
-        id: uptimeProcess
-        command: ["cat", "/proc/uptime"]
-        stdout: SplitParser {
-            onRead: data => {
-                var seconds = Math.floor(parseFloat(data.split(" ")[0]));
-                var days = Math.floor(seconds / 86400);
-                var hours = Math.floor((seconds % 86400) / 3600);
-                var mins = Math.floor((seconds % 3600) / 60);
-                
-                if (days > 0) {
-                    service.uptimeText = days + "d " + hours + "h " + mins + "m";
-                } else if (hours > 0) {
-                    service.uptimeText = hours + "h " + mins + "m";
-                } else {
-                    service.uptimeText = mins + "m";
-                }
-            }
-        }
-    }
-
-    Process {
-        id: resourceProcess
-        command: ["sh", "-c", "top -bn1 | grep 'Cpu(s)' | awk '{print 100 - $8}'; free -m | awk 'NR==2{print $3, $2}'"]
+        id: sysmonProcess
+        command: ["qs-tools", "sysmon"]
+        running: true
         stdout: SplitParser {
             onRead: data => {
                 var trimmed = data.trim();
                 if (!trimmed) return;
-                
-                var parts = trimmed.split(/\s+/);
-                if (parts.length === 2) {
-                    var used = parseInt(parts[0]);
-                    var total = parseInt(parts[1]);
-                    if (!isNaN(used) && !isNaN(total) && total > 0) {
-                        service.ramUsage = (used / total) * 100;
-                        service.ramText = (used / 1024).toFixed(1) + " / " + (total / 1024).toFixed(1) + " GB";
+
+                try {
+                    var parsed = JSON.parse(trimmed);
+                    if (parsed.cpu !== undefined) {
+                        service.cpuUsage = parsed.cpu;
                     }
-                } else if (parts.length === 1) {
-                    var cpu = parseFloat(parts[0]);
-                    if (!isNaN(cpu)) {
-                        service.cpuUsage = cpu;
+                    if (parsed.ram_used !== undefined && parsed.ram_total !== undefined && parsed.ram_total > 0) {
+                        service.ramUsage = (parsed.ram_used / parsed.ram_total) * 100;
+                        service.ramText = (parsed.ram_used / 1024).toFixed(1) + " / " + (parsed.ram_total / 1024).toFixed(1) + " GB";
                     }
+                    if (parsed.uptime !== undefined) {
+                        var seconds = Math.floor(parsed.uptime);
+                        var days = Math.floor(seconds / 86400);
+                        var hours = Math.floor((seconds % 86400) / 3600);
+                        var mins = Math.floor((seconds % 3600) / 60);
+                        
+                        if (days > 0) {
+                            service.uptimeText = days + "d " + hours + "h " + mins + "m";
+                        } else if (hours > 0) {
+                            service.uptimeText = hours + "h " + mins + "m";
+                        } else {
+                            service.uptimeText = mins + "m";
+                        }
+                    }
+                } catch (e) {
+                    console.error("Failed to parse sysmon output: " + e);
                 }
             }
         }
     }
 
-    Timer {
-        interval: 60000 // Update every minute
-        running: true
-        repeat: true
-        onTriggered: uptimeProcess.running = true
-    }
-
-    Timer {
-        interval: 3000 // Update resource monitors every 3 seconds
-        running: true
-        repeat: true
-        onTriggered: resourceProcess.running = true
-    }
-
     Component.onCompleted: {
-        uptimeProcess.running = true;
-        resourceProcess.running = true;
+        sysmonProcess.running = true;
     }
 }
