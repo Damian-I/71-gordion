@@ -7,14 +7,7 @@ Item {
     id: mediaTab
     implicitHeight: mediaColumn.implicitHeight
     implicitWidth: parent ? parent.width : Theme.Theme.dashboardWidth
-
-    property var activePlayer: {
-        for (var i = 0; i < Mpris.players.count; i++) {
-            var p = Mpris.players.get(i);
-            if (p.isPlaying) return p;
-        }
-        return Mpris.players.count > 0 ? Mpris.players.get(0) : null;
-    }
+    property int validPlayerCount: 0
 
     ColumnLayout {
         id: mediaColumn
@@ -29,8 +22,35 @@ Item {
             Rectangle {
                 id: playerCard
                 required property var modelData
+                
+                property bool isValid: modelData.trackTitle && modelData.trackTitle.trim() !== ""
+                property bool _counted: false
+                
+                onIsValidChanged: {
+                    if (isValid && !_counted) {
+                        mediaTab.validPlayerCount++;
+                        _counted = true;
+                    } else if (!isValid && _counted) {
+                        mediaTab.validPlayerCount--;
+                        _counted = false;
+                    }
+                }
+                Component.onCompleted: {
+                    if (isValid && !_counted) {
+                        mediaTab.validPlayerCount++;
+                        _counted = true;
+                    }
+                }
+                Component.onDestruction: {
+                    if (_counted) {
+                        mediaTab.validPlayerCount--;
+                    }
+                }
+
+                visible: isValid
                 Layout.fillWidth: true
-                height: 180
+                Layout.preferredHeight: isValid ? 180 : 0
+                height: Layout.preferredHeight
                 radius: Theme.Theme.radiusLarge
                 clip: true
                 color: Theme.Theme.surface
@@ -340,7 +360,7 @@ Item {
         Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 180
-            visible: Mpris.players.count === 0
+            visible: mediaTab.validPlayerCount === 0
 
             Column {
                 anchors.centerIn: parent

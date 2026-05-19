@@ -5,13 +5,23 @@ import Quickshell.Services.Mpris
 import qs.theme as Theme
 
 ColumnLayout {
+    id: rootLayout
     spacing: 0
 
     Repeater {
         model: Mpris.players
 
         Rectangle {
-            visible: index === 0
+            property bool isValid: modelData.trackTitle && modelData.trackTitle.trim() !== ""
+            property bool isFirstValid: {
+                for (var i = 0; i < index; i++) {
+                    var p = Mpris.players.get(i);
+                    if (p && p.trackTitle && p.trackTitle.trim() !== "") return false;
+                }
+                return isValid;
+            }
+
+            visible: isFirstValid
             Layout.fillWidth: true
             Layout.preferredHeight: visible ? Theme.Theme.overviewCardHeight + 10 : 0
             height: Layout.preferredHeight
@@ -80,58 +90,6 @@ ColumnLayout {
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
-                }
-            }
-        }
-    }
-
-    Rectangle {
-        visible: Mpris.players.count === 0
-        Layout.fillWidth: true
-        Layout.preferredHeight: visible ? Theme.Theme.overviewCardHeight + 10 : 0
-        height: Layout.preferredHeight
-        radius: Theme.Theme.radiusLarge
-        color: Theme.Theme.surface
-        border.color: Theme.Theme.border
-        border.width: Theme.Theme.borderWidth
-
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: Theme.Theme.spacingMedium
-            anchors.rightMargin: Theme.Theme.spacingMedium
-            spacing: Theme.Theme.spacingMedium
-
-            Rectangle {
-                width: 44
-                height: 44
-                radius: Theme.Theme.radiusMedium
-                color: Qt.rgba(Theme.Theme.primary.r, Theme.Theme.primary.g, Theme.Theme.primary.b, 0.15)
-                
-                Text {
-                    anchors.centerIn: parent
-                    text: "󰎈"
-                    color: Theme.Theme.textMuted
-                    font.pixelSize: Theme.Theme.fontSizeLarge + 4
-                }
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 2
-                
-                Text {
-                    text: "Now Playing"
-                    color: Theme.Theme.textMuted
-                    font.pixelSize: Theme.Theme.fontSizeSmall
-                    Layout.fillWidth: true
-                }
-
-                Text {
-                    text: "Nothing playing"
-                    color: Theme.Theme.textMuted
-                    font.pixelSize: Theme.Theme.fontSizeMedium
-                    font.bold: true
-                    Layout.fillWidth: true
                 }
             }
         }
