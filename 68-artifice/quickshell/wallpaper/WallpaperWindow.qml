@@ -31,7 +31,7 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
-        color: "black"
+        color: Theme.Theme.background
         opacity: 0.2
         visible: false
     }

@@ -25,6 +25,7 @@ Item {
 
     property color accent: "#deb8f7"
     property color error: "#ffb4ab"
+    property color live: "#FF4B4B"
     property color border: "#968e98"
     property color hover: "#4b454d"
 

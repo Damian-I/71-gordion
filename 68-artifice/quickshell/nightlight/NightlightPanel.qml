@@ -58,7 +58,7 @@ PanelWindow {
             anchors.margins: Theme.Theme.spacingLarge
             spacing: Theme.Theme.spacingLarge
 
-            // ──── Header ────
+
             Rectangle {
                 width: parent.width
                 height: 22
@@ -83,7 +83,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
-                // Switch button
+
                 Rectangle {
                     width: 44
                     height: 22
@@ -113,7 +113,7 @@ PanelWindow {
                 }
             }
 
-            // ──── Separator ────
+
             Rectangle {
                 width: parent.width
                 height: 1
@@ -121,7 +121,7 @@ PanelWindow {
                 opacity: 0.3
             }
 
-            // ──── Color Temp Slider ────
+
             Column {
                 width: parent.width
                 spacing: Theme.Theme.spacingSmall
@@ -152,7 +152,7 @@ PanelWindow {
                     width: parent.width
                     height: 24
 
-                    // Premium gradient track representing temperature (warm orange to light blue)
+
                     Rectangle {
                         id: sliderTrack
                         width: parent.width
@@ -168,7 +168,7 @@ PanelWindow {
                         }
                     }
 
-                    // Slider Handle
+
                     Rectangle {
                         width: 14
                         height: 14
@@ -178,7 +178,7 @@ PanelWindow {
                         border.width: 2
                         anchors.verticalCenter: parent.verticalCenter
 
-                        // Convert temperature [2000, 8000] to position [0, width]
+
                         x: {
                             var min = 2000;
                             var max = 8000;
@@ -215,7 +215,7 @@ PanelWindow {
                             var max = 8000;
                             var percent = Math.max(0, Math.min(1, mouse.x / width));
                             var temp = Math.round(min + percent * (max - min));
-                            // Round to nearest 100K
+
                             temp = Math.round(temp / 100) * 100;
                             Services.NightlightService.setTemperature(temp);
                         }
@@ -223,7 +223,7 @@ PanelWindow {
                 }
             }
 
-            // ──── Separator ────
+
             Rectangle {
                 width: parent.width
                 height: 1
@@ -232,7 +232,7 @@ PanelWindow {
                 visible: Services.NightlightService.profiles.length > 0
             }
 
-            // ──── Profiles Section ────
+
             Column {
                 width: parent.width
                 spacing: Theme.Theme.spacingSmall

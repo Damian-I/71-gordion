@@ -60,7 +60,7 @@ Item {
 
                 HoverHandler { id: playerHover }
 
-                // Background Art for Glassmorphism effect
+
                 Image {
                     anchors.fill: parent
                     source: playerCard.modelData.trackArtUrl ?? ""
@@ -71,7 +71,7 @@ Item {
                     Behavior on opacity { NumberAnimation { duration: 300 } }
                 }
 
-                // Dark gradient overlay to ensure text readability
+
                 Rectangle {
                     anchors.fill: parent
                     gradient: Gradient {
@@ -80,7 +80,7 @@ Item {
                     }
                 }
 
-                // Hover overlay to match overview card's responsive background
+
                 Rectangle {
                     anchors.fill: parent
                     color: Theme.Theme.surfaceVariant
@@ -88,7 +88,7 @@ Item {
                     Behavior on opacity { NumberAnimation { duration: 150 } }
                 }
 
-                // Border overlay
+
                 Rectangle {
                     anchors.fill: parent
                     color: "transparent"
@@ -104,7 +104,7 @@ Item {
                     anchors.margins: Theme.Theme.spacingLarge
                     spacing: Theme.Theme.spacingLarge
 
-                    // Album Art Box
+
                     Rectangle {
                         width: 120
                         height: 120
@@ -112,8 +112,7 @@ Item {
                         color: Theme.Theme.surfaceVariant
                         clip: true
                         
-                        // subtle shadow effect could be added here if QT graphical effects were loaded, 
-                        // but we rely on border and clean shapes.
+
                         border.color: Theme.Theme.border
                         border.width: 1
 
@@ -133,7 +132,7 @@ Item {
                         }
                     }
 
-                    // Content & Controls
+
                     ColumnLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -168,12 +167,12 @@ Item {
 
                         Item { Layout.fillHeight: true }
 
-                        // Progress Bar
+
                         RowLayout {
                             id: progressBarLayout
                             Layout.fillWidth: true
                             spacing: Theme.Theme.spacingSmall
-                            visible: playerCard.modelData.length > 0 && playerCard.modelData.length < 360000 // hide for infinite/live streams
+                            visible: playerCard.modelData.length > 0 && playerCard.modelData.length < 360000
 
                             property real livePosition: playerCard.modelData.position
 
@@ -235,7 +234,7 @@ Item {
                             }
                         }
 
-                        // LIVE Indicator (replaces progress bar for streams)
+
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: Theme.Theme.spacingSmall
@@ -245,7 +244,7 @@ Item {
                                 width: 8
                                 height: 8
                                 radius: 4
-                                color: "#FF4B4B"
+                                color: Theme.Theme.live
                                 
                                 SequentialAnimation on opacity {
                                     loops: Animation.Infinite
@@ -257,7 +256,7 @@ Item {
                             
                             Text {
                                 text: "LIVE"
-                                color: "#FF4B4B"
+                                color: Theme.Theme.live
                                 font.pixelSize: Theme.Theme.fontSizeSmall
                                 font.bold: true
                                 font.letterSpacing: 1
@@ -266,7 +265,7 @@ Item {
                             Item { Layout.fillWidth: true }
                         }
 
-                        // Playback Controls
+
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: Theme.Theme.spacingMedium

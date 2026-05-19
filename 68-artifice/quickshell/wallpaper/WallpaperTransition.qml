@@ -39,7 +39,7 @@ Item {
             width: 0
             height: width
             radius: width / 2
-            color: "black"
+            color: Theme.Theme.background
             anchors.centerIn: parent
         }
     }

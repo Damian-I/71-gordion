@@ -79,7 +79,7 @@ ColumnLayout {
                 Behavior on color { ColorAnimation { duration: 150 } }
                 Behavior on border.color { ColorAnimation { duration: 150 } }
                 
-                // Scale animation for premium feel
+
                 scale: cardHover.hovered ? 1.02 : 1.0
                 Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
 
@@ -104,7 +104,7 @@ ColumnLayout {
                             font.pixelSize: Theme.Theme.fontSizeLarge
                         }
 
-                        // Clicking the volume icon toggles mute!
+
                         MouseArea {
                             anchors.fill: parent
                             enabled: modelData.label === "Volume"
@@ -137,7 +137,7 @@ ColumnLayout {
                             }
                         }
 
-                        // Sleek Slider for the Volume Card!
+
                         Rectangle {
                             id: volumeSliderBg
                             visible: modelData.label === "Volume" && !Services.AudioService.muted
@@ -156,7 +156,7 @@ ColumnLayout {
                                 return Qt.lighter(baseColor, 1.0 + (level - 1) * 0.2);
                             }
 
-                            // Layer 1: Previous overdrive level fill
+
                             Rectangle {
                                 visible: volumeSliderBg.overdriveLevel > 0
                                 width: parent.width
@@ -165,7 +165,7 @@ ColumnLayout {
                                 color: volumeSliderBg.getOverdriveColor(volumeSliderBg.overdriveLevel - 1)
                             }
 
-                            // Layer 2: Main active fill
+
                             Rectangle {
                                 width: {
                                     var vol = Services.AudioService.volume;
@@ -198,7 +198,7 @@ ColumnLayout {
                     }
                 }
 
-                // Whole-card click target for toggle cards (like Nightlight)!
+
                 MouseArea {
                     anchors.fill: parent
                     enabled: modelData.isToggle || false
@@ -210,7 +210,7 @@ ColumnLayout {
                     }
                 }
 
-                // Wheel scroll support on the entire Volume card!
+
                 MouseArea {
                     anchors.fill: parent
                     enabled: modelData.label === "Volume"

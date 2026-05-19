@@ -8,7 +8,7 @@ RowLayout {
     spacing: Theme.Theme.spacingMedium
     Layout.fillWidth: true
 
-    // CPU Monitor Card
+
     Rectangle {
         Layout.fillWidth: true
         height: Theme.Theme.overviewCardHeight + 16
@@ -78,7 +78,7 @@ RowLayout {
         }
     }
 
-    // RAM Monitor Card
+
     Rectangle {
         Layout.fillWidth: true
         height: Theme.Theme.overviewCardHeight + 16

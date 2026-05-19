@@ -303,7 +303,7 @@ Item {
                         sourceSize.height: 200
                     }
 
-                    // Hover overlay
+
                     Rectangle {
                         anchors.fill: parent
                         color: Theme.Theme.surfaceVariant
@@ -311,7 +311,7 @@ Item {
                         Behavior on opacity { NumberAnimation { duration: 150 } }
                     }
 
-                    // Border overlay
+
                     Rectangle {
                         anchors.fill: parent
                         color: "transparent"
