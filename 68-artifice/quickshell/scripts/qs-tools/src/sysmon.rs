@@ -5,16 +5,34 @@ use serde::Serialize;
 use serde_json;
 
 #[derive(Serialize)]
+struct NetworkData {
+    ethernet_connected: bool,
+    wifi_connected: bool,
+    vpn_connected: bool,
+    pia_running: bool,
+    wifi_signal: u8,
+    active_interface: String,
+    ipv4: String,
+    download_speed: f64,
+    upload_speed: f64,
+}
+
+#[derive(Serialize)]
 struct SysMonData {
     cpu: f64,
     ram_used: u64,
     ram_total: u64,
     uptime: f64,
+    network: NetworkData,
 }
 
 pub fn run() {
     let mut prev_idle = 0;
     let mut prev_total = 0;
+    let mut prev_rx = 0;
+    let mut prev_tx = 0;
+    let mut prev_iface = String::new();
+    let mut cached_ipv4 = String::from("N/A");
 
     // Initial read for CPU delta
     if let Some((idle, total)) = read_cpu_stats() {
@@ -23,9 +41,6 @@ pub fn run() {
     }
 
     loop {
-        // Sleep for 2 seconds between updates (we do it first so that the initial output happens after sleep? No, the user wants 2s intervals)
-        // Wait, if I do it 1s apart twice, I sleep 1s, compute delta, wait 1s.
-        // If I sleep 2s, the delta is computed over 2 seconds, which is perfectly fine. The user said "every 2 seconds".
         thread::sleep(Duration::from_secs(2));
 
         let mut cpu_usage = 0.0;
@@ -42,11 +57,44 @@ pub fn run() {
         let (ram_used, ram_total) = read_mem_stats().unwrap_or((0, 0));
         let uptime = read_uptime().unwrap_or(0.0);
 
+        let active_interface = get_active_interface();
+
+        let ipv4 = get_ipv4(&active_interface);
+
+        let mut download_speed = 0.0;
+        let mut upload_speed = 0.0;
+
+        if let Some((rx, tx)) = read_net_dev_stats(&active_interface) {
+            if active_interface == prev_iface {
+                download_speed = (rx.saturating_sub(prev_rx) as f64) / 2.0; // 2 seconds sleep
+                upload_speed = (tx.saturating_sub(prev_tx) as f64) / 2.0;
+            }
+            prev_rx = rx;
+            prev_tx = tx;
+        } else {
+            prev_rx = 0;
+            prev_tx = 0;
+        }
+        prev_iface = active_interface.clone();
+
+        let net_data = NetworkData {
+            ethernet_connected: get_ethernet_connected(),
+            wifi_connected: get_wifi_connected(),
+            vpn_connected: get_vpn_connected(),
+            pia_running: get_pia_running(),
+            wifi_signal: get_wifi_signal(),
+            active_interface,
+            ipv4,
+            download_speed,
+            upload_speed,
+        };
+
         let data = SysMonData {
             cpu: cpu_usage,
             ram_used,
             ram_total,
             uptime,
+            network: net_data,
         };
 
         if let Ok(json) = serde_json::to_string(&data) {
@@ -115,4 +163,125 @@ fn read_uptime() -> Option<f64> {
     let uptime_str = fs::read_to_string("/proc/uptime").ok()?;
     let uptime = uptime_str.split_whitespace().next()?;
     uptime.parse().ok()
+}
+
+fn read_net_operstate(iface: &str) -> bool {
+    if let Ok(state) = fs::read_to_string(format!("/sys/class/net/{}/operstate", iface)) {
+        let s = state.trim();
+        s == "up" || s == "unknown"
+    } else {
+        false
+    }
+}
+
+fn get_ethernet_connected() -> bool {
+    if let Ok(entries) = fs::read_dir("/sys/class/net") {
+        for entry in entries.flatten() {
+            if let Ok(name) = entry.file_name().into_string() {
+                if (name.starts_with("en") || name.starts_with("eth")) && read_net_operstate(&name) {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+fn get_wifi_connected() -> bool {
+    read_net_operstate("wlan0")
+}
+
+fn get_vpn_connected() -> bool {
+    if let Ok(entries) = fs::read_dir("/sys/class/net") {
+        for entry in entries.flatten() {
+            if let Ok(name) = entry.file_name().into_string() {
+                if (name.starts_with("tun") || name.starts_with("wg") || name.starts_with("pia")) && read_net_operstate(&name) {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+fn get_wifi_signal() -> u8 {
+    if let Ok(wireless) = fs::read_to_string("/proc/net/wireless") {
+        for line in wireless.lines() {
+            if line.contains("wlan0:") {
+                let parts: Vec<&str> = line.split_whitespace().collect();
+                if let Some(quality_str) = parts.get(2) {
+                    let q_clean = quality_str.trim_end_matches('.');
+                    if let Ok(quality) = q_clean.parse::<f64>() {
+                        let mut percent = ((quality / 70.0) * 100.0) as u8;
+                        if percent > 100 { percent = 100; }
+                        return percent;
+                    }
+                }
+            }
+        }
+    }
+    0
+}
+
+fn get_pia_running() -> bool {
+    if let Ok(entries) = fs::read_dir("/proc") {
+        for entry in entries.flatten() {
+            if entry.file_name().to_string_lossy().chars().all(|c| c.is_digit(10)) {
+                if let Ok(comm) = fs::read_to_string(entry.path().join("comm")) {
+                    if comm.trim() == "pia-client" {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    false
+}
+
+fn get_active_interface() -> String {
+    if let Ok(route) = fs::read_to_string("/proc/net/route") {
+        for line in route.lines().skip(1) {
+            let parts: Vec<&str> = line.split_whitespace().collect();
+            if parts.len() >= 2 && parts[1] == "00000000" {
+                return parts[0].to_string();
+            }
+        }
+    }
+    "N/A".to_string()
+}
+
+fn get_ipv4(iface: &str) -> String {
+    if iface == "N/A" { return "N/A".to_string(); }
+    
+    use std::process::Command;
+    if let Ok(output) = Command::new("ip").args(["-4", "addr", "show", iface]).output() {
+        if let Ok(s) = String::from_utf8(output.stdout) {
+            for line in s.lines() {
+                if line.contains("inet ") {
+                    let parts: Vec<&str> = line.split_whitespace().collect();
+                    if let Some(ip_cidr) = parts.get(1) {
+                        return ip_cidr.split('/').next().unwrap_or("").to_string();
+                    }
+                }
+            }
+        }
+    }
+    "N/A".to_string()
+}
+
+fn read_net_dev_stats(iface: &str) -> Option<(u64, u64)> {
+    if iface == "N/A" { return None; }
+    if let Ok(dev) = fs::read_to_string("/proc/net/dev") {
+        for line in dev.lines() {
+            if line.contains(&format!("{}:", iface)) {
+                let parts: Vec<&str> = line.split_whitespace().collect();
+                if let (Some(rx_str), Some(tx_str)) = (parts.get(1), parts.get(9)) {
+                    if let (Ok(rx), Ok(tx)) = (rx_str.parse::<u64>(), tx_str.parse::<u64>()) {
+                        return Some((rx, tx));
+                    }
+                }
+            }
+        }
+    }
+    None
 }

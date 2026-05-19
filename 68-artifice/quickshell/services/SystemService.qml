@@ -11,6 +11,7 @@ Item {
     property double cpuUsage: 0
     property double ramUsage: 0
     property string ramText: "..."
+    property var networkData: ({})
 
     Process {
         id: sysmonProcess
@@ -25,6 +26,9 @@ Item {
                     var parsed = JSON.parse(trimmed);
                     if (parsed.cpu !== undefined) {
                         service.cpuUsage = parsed.cpu;
+                    }
+                    if (parsed.network !== undefined) {
+                        service.networkData = parsed.network;
                     }
                     if (parsed.ram_used !== undefined && parsed.ram_total !== undefined && parsed.ram_total > 0) {
                         service.ramUsage = (parsed.ram_used / parsed.ram_total) * 100;

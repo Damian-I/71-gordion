@@ -86,4 +86,3 @@
 - [ ] Image preview / thumbnail cache optimization
 - [ ] Search clipboard history
 - [ ] Ignore secrets / password manager exclusion
-- [ ] Sync across devices
