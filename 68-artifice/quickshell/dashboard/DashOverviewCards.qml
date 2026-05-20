@@ -79,7 +79,6 @@ ColumnLayout {
                 Behavior on color { ColorAnimation { duration: 150 } }
                 Behavior on border.color { ColorAnimation { duration: 150 } }
                 
-
                 scale: cardHover.hovered ? 1.02 : 1.0
                 Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
 

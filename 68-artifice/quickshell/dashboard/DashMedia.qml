@@ -132,7 +132,7 @@ Item {
                         }
                     }
 
-
+                    // Content & Controls
                     ColumnLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -167,12 +167,12 @@ Item {
 
                         Item { Layout.fillHeight: true }
 
-
+                        // Progress Bar
                         RowLayout {
                             id: progressBarLayout
                             Layout.fillWidth: true
                             spacing: Theme.Theme.spacingSmall
-                            visible: playerCard.modelData.length > 0 && playerCard.modelData.length < 360000
+                            visible: playerCard.modelData.length > 0 && playerCard.modelData.length < 360000 // hide for infinite/live streams
 
                             property real livePosition: playerCard.modelData.position
 

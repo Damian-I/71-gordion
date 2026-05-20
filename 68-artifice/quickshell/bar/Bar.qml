@@ -39,7 +39,7 @@ Rectangle {
         z: -1
     }
 
-
+    // ──── Left side ────
     Row {
         anchors {
             left: parent.left
@@ -56,7 +56,7 @@ Rectangle {
         }
     }
 
-
+    // ──── Center ────
     Row {
         anchors.centerIn: parent
         spacing: Theme.Theme.spacingMedium
@@ -67,7 +67,7 @@ Rectangle {
         }
     }
 
-
+    // ──── Right side ────
     Row {
         anchors {
             right: parent.right

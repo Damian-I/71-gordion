@@ -1,5 +1,20 @@
-## Notifications
+# Top Bar
+- [ ] Dashboard Tab
+  - [ ] Overview
+    - [x] Right click workspaces to open overview
+    - [ ] Online calendar sync
+  - [ ] Media Tab
+    - [ ] Show all active media players
+- [ ] Audio
+  - [x] Audio device monitoring
+  - [x] Audio device visibility settings (hide/unhide)
+- [ ] Network
+- [ ] Nightlight
+- [ ] Power
+- [ ] Updates
+  - [x] System update checking
 
+# Notifications
 - [x] Add visual progress timer
   - [x] Pause visual progress timer on hover
 - [ ] Auto-dismiss after configurable timeout
@@ -15,16 +30,13 @@
   - [ ] Expand / collapse long notifications
   - [ ] Sticky (pinned) notifications
   - [ ] Group notifications by app
-
 - [ ] Sounds
 - [x] Add Silent / DND mode
 - [ ] Time-based DND schedules
-
 - [ ] Per-app notification rules
   - [ ] Mute app
   - [ ] Always silent
   - [ ] Always urgent
-
 - [x] Create notification center to view all notifications
   - [ ] Filter by app / time / priority
   - [x] Search notifications
@@ -36,28 +48,28 @@
 - [x] Persist notifications across restarts
 - [ ] Rate limiting / spam protection
 
-## System / Backend
-
-- [x] Rust-based unified backend (`qs-tools`)
-- [x] System resource monitoring (CPU/RAM/Uptime daemon)
-- [x] System update checking
-
-## Audio
-
-- [x] Audio device monitoring
-- [x] Audio device visibility settings (hide/unhide)
-
-## Emoji Picker
-
+# Launcher
+- [x] Include scripts
+- [x] Emoji picker (type `e`)
+- [x] Web search (type `web`)
+- [x] Math Calculator (type `=`)
+- [x] Grid and List Layout toggles
+- [ ] Search files
+  - [ ] Screenshots
 - [x] Emoji search and management
 - [x] Unicode emoji data updates
+- [ ] Cheatsheet
 
-## Overview
+# Clipboard
+- [x] Text & Image clipboard history support
+- [x] Smart screenshot detection (auto-save recent shots)
+- [x] Pin items to protect from clearing
+- [x] Clear unpinned history
+- [ ] Image preview / thumbnail cache optimization
+- [ ] Search clipboard history
+- [ ] Ignore secrets / password manager exclusion
 
-- [x] Right click workspaces to open overview
-
-## Theming
-
+# Theme & Wallpaper
 - [x] Add a theme file(s) to not make all colour variables static
   - [ ] Choose theme colours based on:
     - [x] Background
@@ -66,23 +78,6 @@
 - [x] Wallpaper transitions and shuffling
 - [x] Generate Discord theme from Quickshell colors
 
-## Launcher
-
-- [x] Include scripts
-- [x] Emoji picker (type `e `)
-- [x] Web search (type `web `)
-- [x] Math Calculator (type `= `)
-- [x] Grid and List Layout toggles
-- [ ] Search files
-  - [ ] Screenshots
-
-## Clipboard History
-
-- [x] Replace clipse
-- [x] Text & Image clipboard history support
-- [x] Smart screenshot detection (auto-save recent shots)
-- [x] Pin items to protect from clearing
-- [x] Clear unpinned history
-- [ ] Image preview / thumbnail cache optimization
-- [ ] Search clipboard history
-- [ ] Ignore secrets / password manager exclusion
+# Services & Backend
+- [x] Rust-based unified backend (`qs-tools`)
+- [x] System resource monitoring (CPU/RAM/Uptime daemon)
