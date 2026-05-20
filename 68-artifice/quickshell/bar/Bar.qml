@@ -76,6 +76,8 @@ Rectangle {
         }
         spacing: Theme.Theme.spacingMedium
 
+        ObsIndicator {}
+
         StatusTray {
             onClicked: {}
         }

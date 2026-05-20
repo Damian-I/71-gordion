@@ -12,6 +12,8 @@ Item {
     property double ramUsage: 0
     property string ramText: "..."
     property var networkData: ({})
+    property bool obsRecording: false
+    property bool obsStreaming: false
 
     Process {
         id: sysmonProcess
@@ -29,6 +31,12 @@ Item {
                     }
                     if (parsed.network !== undefined) {
                         service.networkData = parsed.network;
+                    }
+                    if (parsed.obs_recording !== undefined) {
+                        service.obsRecording = parsed.obs_recording;
+                    }
+                    if (parsed.obs_streaming !== undefined) {
+                        service.obsStreaming = parsed.obs_streaming;
                     }
                     if (parsed.ram_used !== undefined && parsed.ram_total !== undefined && parsed.ram_total > 0) {
                         service.ramUsage = (parsed.ram_used / parsed.ram_total) * 100;

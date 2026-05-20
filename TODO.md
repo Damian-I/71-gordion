@@ -1,4 +1,5 @@
 # Top Bar
+
 - [ ] Dashboard Tab
   - [ ] Overview
     - [x] Right click workspaces to open overview
@@ -13,8 +14,10 @@
 - [ ] Power
 - [ ] Updates
   - [x] System update checking
+- [x] OBS recording/streaming status indicator
 
 # Notifications
+
 - [x] Add visual progress timer
   - [x] Pause visual progress timer on hover
 - [ ] Auto-dismiss after configurable timeout
@@ -49,6 +52,7 @@
 - [ ] Rate limiting / spam protection
 
 # Launcher
+
 - [x] Include scripts
 - [x] Emoji picker (type `e`)
 - [x] Web search (type `web`)
@@ -61,6 +65,7 @@
 - [ ] Cheatsheet
 
 # Clipboard
+
 - [x] Text & Image clipboard history support
 - [x] Smart screenshot detection (auto-save recent shots)
 - [x] Pin items to protect from clearing
@@ -70,6 +75,7 @@
 - [ ] Ignore secrets / password manager exclusion
 
 # Theme & Wallpaper
+
 - [x] Add a theme file(s) to not make all colour variables static
   - [ ] Choose theme colours based on:
     - [x] Background
@@ -79,5 +85,8 @@
 - [x] Generate Discord theme from Quickshell colors
 
 # Services & Backend
+
 - [x] Rust-based unified backend (`qs-tools`)
 - [x] System resource monitoring (CPU/RAM/Uptime daemon)
+- [x] OBS recording/streaming status monitoring
+  - [ ] Screensharing indicator

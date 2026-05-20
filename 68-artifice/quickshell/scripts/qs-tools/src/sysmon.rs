@@ -24,6 +24,8 @@ struct SysMonData {
     ram_total: u64,
     uptime: f64,
     network: NetworkData,
+    obs_recording: bool,
+    obs_streaming: bool,
 }
 
 pub fn run() {
@@ -32,7 +34,6 @@ pub fn run() {
     let mut prev_rx = 0;
     let mut prev_tx = 0;
     let mut prev_iface = String::new();
-    let mut cached_ipv4 = String::from("N/A");
 
     // Initial read for CPU delta
     if let Some((idle, total)) = read_cpu_stats() {
@@ -89,12 +90,16 @@ pub fn run() {
             upload_speed,
         };
 
+        let (obs_recording, obs_streaming) = get_obs_status();
+
         let data = SysMonData {
             cpu: cpu_usage,
             ram_used,
             ram_total,
             uptime,
             network: net_data,
+            obs_recording,
+            obs_streaming,
         };
 
         if let Ok(json) = serde_json::to_string(&data) {
@@ -284,4 +289,73 @@ fn read_net_dev_stats(iface: &str) -> Option<(u64, u64)> {
         }
     }
     None
+}
+
+fn get_obs_status() -> (bool, bool) {
+    let mut obs_running = false;
+    if let Ok(entries) = fs::read_dir("/proc") {
+        for entry in entries.flatten() {
+            if entry.file_name().to_string_lossy().chars().all(|c| c.is_digit(10)) {
+                if let Ok(comm) = fs::read_to_string(entry.path().join("comm")) {
+                    let comm_trimmed = comm.trim();
+                    if comm_trimmed == "obs" || comm_trimmed == "obs-studio" || comm_trimmed.contains("obsproject") {
+                        obs_running = true;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    if !obs_running {
+        return (false, false);
+    }
+
+    let home = std::env::var("HOME").unwrap_or_default();
+    if home.is_empty() {
+        return (false, false);
+    }
+
+    let standard_log_dir = std::path::Path::new(&home).join(".config/obs-studio/logs");
+    let flatpak_log_dir = std::path::Path::new(&home).join(".var/app/com.obsproject.Studio/config/obs-studio/logs");
+
+    let mut log_files = Vec::new();
+    for dir in &[standard_log_dir, flatpak_log_dir] {
+        if let Ok(entries) = fs::read_dir(dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_file() && path.extension().map_or(false, |ext| ext == "txt") {
+                    if let Ok(metadata) = path.metadata() {
+                        if let Ok(modified) = metadata.modified() {
+                            log_files.push((modified, path));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    log_files.sort_by_key(|k| k.0);
+    let Some((_, log_path)) = log_files.pop() else {
+        return (false, false);
+    };
+
+    let mut recording = false;
+    let mut streaming = false;
+
+    if let Ok(content) = fs::read_to_string(log_path) {
+        for line in content.lines() {
+            if line.contains("==== Recording Start") {
+                recording = true;
+            } else if line.contains("==== Recording Stop") {
+                recording = false;
+            } else if line.contains("==== Streaming Start") {
+                streaming = true;
+            } else if line.contains("==== Streaming Stop") {
+                streaming = false;
+            }
+        }
+    }
+
+    (recording, streaming)
 }
