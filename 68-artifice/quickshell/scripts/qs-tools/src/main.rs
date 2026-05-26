@@ -8,6 +8,7 @@ mod updates;
 mod util;
 mod wallpaper;
 mod sysmon;
+mod monitors;
 
 use clap::{Parser, Subcommand};
 
@@ -62,6 +63,28 @@ enum Commands {
     },
     /// System monitor daemon
     Sysmon,
+    /// Monitor management
+    Monitors {
+        #[command(subcommand)]
+        cmd: MonitorsCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum MonitorsCmd {
+    /// List all monitors (JSON)
+    List,
+    /// Set a monitor config
+    Set {
+        #[arg(long)]
+        output: String,
+        #[arg(long)]
+        mode: String,
+        #[arg(long)]
+        position: String,
+        #[arg(long)]
+        scale: f64,
+    },
 }
 
 #[derive(Subcommand)]
@@ -270,5 +293,17 @@ fn main() {
             EmojiCmd::Update => emoji::run_update(),
         },
         Commands::Sysmon => sysmon::run(),
+        Commands::Monitors { cmd } => match cmd {
+            MonitorsCmd::List => {
+                let list = monitors::list_monitors();
+                println!("{}", serde_json::to_string(&list).unwrap());
+            }
+            MonitorsCmd::Set { output, mode, position, scale } => {
+                if let Err(e) = monitors::set_monitor(&output, &mode, &position, scale) {
+                    eprintln!("Error setting monitor: {}", e);
+                    std::process::exit(1);
+                }
+            }
+        },
     }
 }

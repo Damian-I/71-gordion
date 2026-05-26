@@ -69,7 +69,7 @@ PanelWindow {
                 spacing: Theme.Theme.spacingMedium
 
                 Repeater {
-                    model: ["Overview", "Media", "Wallpapers"]
+                    model: ["Overview", "Media", "Wallpapers", "Monitors"]
 
                     Rectangle {
                         Layout.fillWidth: true
@@ -104,6 +104,7 @@ PanelWindow {
                         case 0: return overviewTab.implicitHeight;
                         case 1: return mediaTab.implicitHeight;
                         case 2: return wallpaperTab.implicitHeight;
+                        case 3: return monitorsTabItem.implicitHeight;
                         default: return 0;
                     }
                 }
@@ -136,6 +137,17 @@ PanelWindow {
                     implicitHeight: dashWallpapers.implicitHeight
                     DashWallpapers {
                         id: dashWallpapers
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                    }
+                }
+
+                Item {
+                    id: monitorsTabItem
+                    implicitHeight: dashMonitors.implicitHeight
+                    DashMonitors {
+                        id: dashMonitors
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.top: parent.top

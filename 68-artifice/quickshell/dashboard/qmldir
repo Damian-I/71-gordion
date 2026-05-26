@@ -6,3 +6,4 @@ DashNowPlaying 1.0 DashNowPlaying.qml
 DashOverview 1.0 DashOverview.qml
 DashResources 1.0 DashResources.qml
 DashWallpapers 1.0 DashWallpapers.qml
+DashMonitors 1.0 DashMonitors.qml
