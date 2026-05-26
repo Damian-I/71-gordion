@@ -11,6 +11,8 @@ Item {
 
     property var monitorList: []
 
+    signal monitorPositionsUpdated()
+
     function refresh() {
         listProcess.running = false;
         listProcess.running = true;
@@ -51,6 +53,7 @@ Item {
         onExited: {
             // Refresh monitor list after updating config
             service.refresh();
+            service.monitorPositionsUpdated();
         }
     }
 
@@ -63,6 +66,7 @@ Item {
             if (event.indexOf("monitor") !== -1 || event.indexOf("screen") !== -1) {
                 console.log("[MonitorService] Monitor event detected:", event);
                 service.refresh();
+                service.monitorPositionsUpdated();
             }
         }
     }

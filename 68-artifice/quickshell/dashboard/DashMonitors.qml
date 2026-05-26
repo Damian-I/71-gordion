@@ -262,6 +262,8 @@ Item {
                                 // Alignment / Edge Snapping (Threshold: 60 actual pixels)
                                 var snapThreshold = 80;
                                 var list = Services.MonitorService.monitorList;
+                                var w = modelData.width;
+                                var h = modelData.height;
                                 
                                 for (var i = 0; i < list.length; i++) {
                                     var other = list[i];
@@ -301,8 +303,40 @@ Item {
                                     }
                                 }
 
+                                // Overlap Resolution: Check if target position overlaps with any other monitor
+                                for (var i = 0; i < list.length; i++) {
+                                    var other = list[i];
+                                    if (other.output === modelData.output) continue;
+
+                                    var ox = getMonitorX(other);
+                                    var oy = getMonitorY(other);
+                                    var ow = other.width;
+                                    var oh = other.height;
+
+                                    // Check intersection
+                                    if (targetX < ox + ow && targetX + w > ox && targetY < oy + oh && targetY + h > oy) {
+                                        // Intersecting! Resolve overlap by pushing to the closest non-overlapping edge
+                                        var shiftLeft = (targetX + w) - ox;
+                                        var shiftRight = (ox + ow) - targetX;
+                                        var shiftUp = (targetY + h) - oy;
+                                        var shiftDown = (oy + oh) - targetY;
+
+                                        var minShift = Math.min(shiftLeft, shiftRight, shiftUp, shiftDown);
+
+                                        if (minShift === shiftLeft) {
+                                            targetX = ox - w;
+                                        } else if (minShift === shiftRight) {
+                                            targetX = ox + ow;
+                                        } else if (minShift === shiftUp) {
+                                            targetY = oy - h;
+                                        } else {
+                                            targetY = oy + oh;
+                                        }
+                                    }
+                                }
+
                                 var posStr = targetX + "x" + targetY;
-                                console.log("[DashMonitors] Snapped position:", modelData.output, posStr);
+                                console.log("[DashMonitors] Position set (overlap resolved):", modelData.output, posStr);
                                 Services.MonitorService.setMonitor(modelData.output, modelData.mode, posStr, modelData.scale);
                             }
                         }
