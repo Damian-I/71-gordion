@@ -18,13 +18,15 @@ Item {
         listProcess.running = true;
     }
 
-    function setMonitor(output, mode, position, scale) {
+    function setMonitor(output, mode, position, scale, transform) {
+        if (transform === undefined) transform = 0;
         setProcess.command = [
             "qs-tools", "monitors", "set",
             "--output", output,
             "--mode", mode,
             "--position", position,
-            "--scale", String(scale)
+            "--scale", String(scale),
+            "--transform", String(transform)
         ];
         setProcess.running = false;
         setProcess.running = true;

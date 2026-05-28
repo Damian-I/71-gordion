@@ -84,6 +84,8 @@ enum MonitorsCmd {
         position: String,
         #[arg(long)]
         scale: f64,
+        #[arg(long, default_value_t = 0)]
+        transform: i32,
     },
 }
 
@@ -298,8 +300,8 @@ fn main() {
                 let list = monitors::list_monitors();
                 println!("{}", serde_json::to_string(&list).unwrap());
             }
-            MonitorsCmd::Set { output, mode, position, scale } => {
-                if let Err(e) = monitors::set_monitor(&output, &mode, &position, scale) {
+            MonitorsCmd::Set { output, mode, position, scale, transform } => {
+                if let Err(e) = monitors::set_monitor(&output, &mode, &position, scale, transform) {
                     eprintln!("Error setting monitor: {}", e);
                     std::process::exit(1);
                 }

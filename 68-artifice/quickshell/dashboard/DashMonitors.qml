@@ -6,7 +6,7 @@ import qs.services as Services
 
 Item {
     id: monitorsTab
-    implicitHeight: 620
+    implicitHeight: mainColumn.implicitHeight
     implicitWidth: parent ? parent.width : Theme.Theme.dashboardWidth
 
     property var selectedMonitor: null
@@ -21,6 +21,20 @@ Item {
         if (!monitor || !monitor.position) return 0;
         var parts = monitor.position.split('x');
         return parseInt(parts[1]) || 0;
+    }
+
+    function isMonitorPortrait(m) {
+        return m && (m.transform === 1 || m.transform === 3 || m.transform === 5 || m.transform === 7);
+    }
+
+    function getMonitorWidth(m) {
+        if (!m) return 0;
+        return isMonitorPortrait(m) ? m.height : m.width;
+    }
+
+    function getMonitorHeight(m) {
+        if (!m) return 0;
+        return isMonitorPortrait(m) ? m.width : m.height;
     }
 
     // Refresh selected monitor details when monitorList updates
@@ -56,7 +70,10 @@ Item {
     }
 
     ColumnLayout {
-        anchors.fill: parent
+        id: mainColumn
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
         spacing: Theme.Theme.spacingMedium
 
         Text {
@@ -109,19 +126,21 @@ Item {
                 var fy = getMonitorY(first);
                 
                 var l_minX = fx;
-                var l_maxX = fx + first.width;
+                var l_maxX = fx + getMonitorWidth(first);
                 var l_minY = fy;
-                var l_maxY = fy + first.height;
+                var l_maxY = fy + getMonitorHeight(first);
 
                 for (var i = 1; i < list.length; i++) {
                     var m = list[i];
                     var mx = getMonitorX(m);
                     var my = getMonitorY(m);
+                    var mw = getMonitorWidth(m);
+                    var mh = getMonitorHeight(m);
                     
                     if (mx < l_minX) l_minX = mx;
-                    if (mx + m.width > l_maxX) l_maxX = mx + m.width;
+                    if (mx + mw > l_maxX) l_maxX = mx + mw;
                     if (my < l_minY) l_minY = my;
-                    if (my + m.height > l_maxY) l_maxY = my + m.height;
+                    if (my + mh > l_maxY) l_maxY = my + mh;
                 }
 
                 minX = l_minX;
@@ -170,8 +189,8 @@ Item {
                         
                         x: (actualX - layoutCanvas.minX) * layoutCanvas.visualScale
                         y: (actualY - layoutCanvas.minY) * layoutCanvas.visualScale
-                        width: modelData.width * layoutCanvas.visualScale
-                        height: modelData.height * layoutCanvas.visualScale
+                        width: getMonitorWidth(modelData) * layoutCanvas.visualScale
+                        height: getMonitorHeight(modelData) * layoutCanvas.visualScale
 
                         color: selectedMonitor && selectedMonitor.output === modelData.output
                                ? Theme.Theme.surfaceVariant
@@ -199,7 +218,7 @@ Item {
                         // Monitor Label / Details
                         Column {
                             anchors.centerIn: parent
-                            spacing: 2
+                            spacing: 4
                             
                             Text {
                                 text: modelData.output
@@ -213,6 +232,30 @@ Item {
                                 text: modelData.width + "x" + modelData.height + " @ " + Math.round(modelData.refresh_rate) + "Hz"
                                 color: Theme.Theme.textMuted
                                 font.pixelSize: Theme.Theme.fontSizeSmall
+                                anchors.horizontalCenter: parent.horizontalCenter
+                            }
+
+                            // Faint orientation arrow pointing to top of monitor
+                            Text {
+                                text: {
+                                    var t = modelData.transform || 0;
+                                    if (t === 0 || t === 4) return "↑";
+                                    if (t === 1 || t === 5) return "→";
+                                    if (t === 2 || t === 6) return "↓";
+                                    if (t === 3 || t === 7) return "←";
+                                    return "↑";
+                                }
+                                color: Theme.Theme.text
+                                opacity: 0.15
+                                font.pixelSize: 24
+                                anchors.horizontalCenter: parent.horizontalCenter
+                            }
+
+                            Text {
+                                text: isMonitorPortrait(modelData) ? "Vertical" : "Horizontal"
+                                color: Theme.Theme.textMuted
+                                font.pixelSize: Theme.Theme.fontSizeCaption
+                                font.bold: true
                                 anchors.horizontalCenter: parent.horizontalCenter
                             }
                         }
@@ -240,30 +283,24 @@ Item {
                                 var dx = mouse.x - dragStartX;
                                 var dy = mouse.y - dragStartY;
                                 
-                                // Scaled actual coordinate offsets
                                 var actualDx = Math.round(dx / layoutCanvas.visualScale);
                                 var actualDy = Math.round(dy / layoutCanvas.visualScale);
                                 
-                                // Drag visual position immediately for smooth feedback
-                                monitorRect.x = Math.max(0, Math.min(layoutCanvas.virtualWidth * layoutCanvas.visualScale - monitorRect.width, 
-                                                (monitorStartX + actualDx - layoutCanvas.minX) * layoutCanvas.visualScale));
-                                monitorRect.y = Math.max(0, Math.min(layoutCanvas.virtualHeight * layoutCanvas.visualScale - monitorRect.height, 
-                                                (monitorStartY + actualDy - layoutCanvas.minY) * layoutCanvas.visualScale));
+                                monitorRect.x = (monitorStartX + actualDx - layoutCanvas.minX) * layoutCanvas.visualScale;
+                                monitorRect.y = (monitorStartY + actualDy - layoutCanvas.minY) * layoutCanvas.visualScale;
                             }
 
                             onReleased: {
                                 if (!dragging) return;
                                 dragging = false;
                                 
-                                // Calculate actual target coordinates
                                 var targetX = layoutCanvas.minX + Math.round(monitorRect.x / layoutCanvas.visualScale);
                                 var targetY = layoutCanvas.minY + Math.round(monitorRect.y / layoutCanvas.visualScale);
 
-                                // Alignment / Edge Snapping (Threshold: 60 actual pixels)
                                 var snapThreshold = 80;
                                 var list = Services.MonitorService.monitorList;
-                                var w = modelData.width;
-                                var h = modelData.height;
+                                var w = getMonitorWidth(modelData);
+                                var h = getMonitorHeight(modelData);
                                 
                                 for (var i = 0; i < list.length; i++) {
                                     var other = list[i];
@@ -271,73 +308,77 @@ Item {
                                     
                                     var otherX = getMonitorX(other);
                                     var otherY = getMonitorY(other);
+                                    var otherW = getMonitorWidth(other);
+                                    var otherH = getMonitorHeight(other);
 
-                                    // Snap Left-Right Alignments
-                                    if (Math.abs(targetX - (otherX + other.width)) < snapThreshold) {
-                                        targetX = otherX + other.width;
+                                    if (Math.abs(targetX - (otherX + otherW)) < snapThreshold) {
+                                        targetX = otherX + otherW;
                                     }
-                                    if (Math.abs((targetX + modelData.width) - otherX) < snapThreshold) {
-                                        targetX = otherX - modelData.width;
-                                    }
-
-                                    // Snap Top-Bottom Alignments
-                                    if (Math.abs(targetY - (otherY + other.height)) < snapThreshold) {
-                                        targetY = otherY + other.height;
-                                    }
-                                    if (Math.abs((targetY + modelData.height) - otherY) < snapThreshold) {
-                                        targetY = otherY - modelData.height;
+                                    if (Math.abs((targetX + w) - otherX) < snapThreshold) {
+                                        targetX = otherX - w;
                                     }
 
-                                    // Edge alignments
+                                    if (Math.abs(targetY - (otherY + otherH)) < snapThreshold) {
+                                        targetY = otherY + otherH;
+                                    }
+                                    if (Math.abs((targetY + h) - otherY) < snapThreshold) {
+                                        targetY = otherY - h;
+                                    }
+
                                     if (Math.abs(targetY - otherY) < snapThreshold) {
                                         targetY = otherY;
                                     }
-                                    if (Math.abs((targetY + modelData.height) - (otherY + other.height)) < snapThreshold) {
-                                        targetY = otherY + other.height - modelData.height;
+                                    if (Math.abs((targetY + h) - (otherY + otherH)) < snapThreshold) {
+                                        targetY = otherY + otherH - h;
                                     }
                                     if (Math.abs(targetX - otherX) < snapThreshold) {
                                         targetX = otherX;
                                     }
-                                    if (Math.abs((targetX + modelData.width) - (otherX + other.width)) < snapThreshold) {
-                                        targetX = otherX + other.width - modelData.width;
+                                    if (Math.abs((targetX + w) - (otherX + otherW)) < snapThreshold) {
+                                        targetX = otherX + otherW - w;
                                     }
                                 }
 
-                                // Overlap Resolution: Check if target position overlaps with any other monitor
-                                for (var i = 0; i < list.length; i++) {
-                                    var other = list[i];
-                                    if (other.output === modelData.output) continue;
+                                var hasOverlap = true;
+                                var iterations = 0;
+                                while (hasOverlap && iterations < 10) {
+                                    hasOverlap = false;
+                                    for (var i = 0; i < list.length; i++) {
+                                        var other = list[i];
+                                        if (other.output === modelData.output) continue;
 
-                                    var ox = getMonitorX(other);
-                                    var oy = getMonitorY(other);
-                                    var ow = other.width;
-                                    var oh = other.height;
+                                        var ox = getMonitorX(other);
+                                        var oy = getMonitorY(other);
+                                        var ow = getMonitorWidth(other);
+                                        var oh = getMonitorHeight(other);
 
-                                    // Check intersection
-                                    if (targetX < ox + ow && targetX + w > ox && targetY < oy + oh && targetY + h > oy) {
-                                        // Intersecting! Resolve overlap by pushing to the closest non-overlapping edge
-                                        var shiftLeft = (targetX + w) - ox;
-                                        var shiftRight = (ox + ow) - targetX;
-                                        var shiftUp = (targetY + h) - oy;
-                                        var shiftDown = (oy + oh) - targetY;
+                                        if (targetX < ox + ow && targetX + w > ox && targetY < oy + oh && targetY + h > oy) {
+                                            hasOverlap = true;
+                                            var shiftLeft = (targetX + w) - ox;
+                                            var shiftRight = (ox + ow) - targetX;
+                                            var shiftUp = (targetY + h) - oy;
+                                            var shiftDown = (oy + oh) - targetY;
 
-                                        var minShift = Math.min(shiftLeft, shiftRight, shiftUp, shiftDown);
+                                            var minShift = Math.min(shiftLeft, shiftRight, shiftUp, shiftDown);
 
-                                        if (minShift === shiftLeft) {
-                                            targetX = ox - w;
-                                        } else if (minShift === shiftRight) {
-                                            targetX = ox + ow;
-                                        } else if (minShift === shiftUp) {
-                                            targetY = oy - h;
-                                        } else {
-                                            targetY = oy + oh;
+                                            if (minShift === shiftLeft) {
+                                                targetX = ox - w;
+                                            } else if (minShift === shiftRight) {
+                                                targetX = ox + ow;
+                                            } else if (minShift === shiftUp) {
+                                                targetY = oy - h;
+                                            } else {
+                                                targetY = oy + oh;
+                                            }
+                                            break;
                                         }
                                     }
+                                    iterations++;
                                 }
 
                                 var posStr = targetX + "x" + targetY;
                                 console.log("[DashMonitors] Position set (overlap resolved):", modelData.output, posStr);
-                                Services.MonitorService.setMonitor(modelData.output, modelData.mode, posStr, modelData.scale);
+                                Services.MonitorService.setMonitor(modelData.output, modelData.mode, posStr, modelData.scale, modelData.transform);
                             }
                         }
                     }
@@ -349,7 +390,7 @@ Item {
         Rectangle {
             id: detailsCard
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            Layout.preferredHeight: selectedMonitor !== null ? (detailsColumn.implicitHeight + Theme.Theme.spacingLarge * 2) : 60
             color: Theme.Theme.surface
             border.color: Theme.Theme.border
             border.width: Theme.Theme.borderWidth
@@ -357,7 +398,10 @@ Item {
             clip: true
 
             ColumnLayout {
-                anchors.fill: parent
+                id: detailsColumn
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
                 anchors.margins: Theme.Theme.spacingLarge
                 spacing: Theme.Theme.spacingMedium
                 visible: selectedMonitor !== null
@@ -439,7 +483,8 @@ Item {
                                 selectedMonitor.output, 
                                 newMode, 
                                 selectedMonitor.position, 
-                                selectedMonitor.scale
+                                selectedMonitor.scale,
+                                selectedMonitor.transform
                             );
                         }
 
@@ -518,7 +563,121 @@ Item {
                         }
                     }
 
-                    // 2. Scale Configuration
+                    // 2. Orientation Selection
+                    Text {
+                        text: "Orientation:"
+                        color: Theme.Theme.text
+                        font.pixelSize: Theme.Theme.fontSizeMedium
+                    }
+
+                    ComboBox {
+                        id: rotationComboBox
+                        Layout.fillWidth: true
+                        textRole: "text"
+                        model: [
+                            { text: "Horizontal", value: 0 },
+                            { text: "Vertical", value: 1 },
+                            { text: "Horizontal (Flipped)", value: 2 },
+                            { text: "Vertical (Flipped)", value: 3 }
+                        ]
+
+                        currentIndex: {
+                            if (!selectedMonitor) return -1;
+                            var t = selectedMonitor.transform || 0;
+                            for (var i = 0; i < model.length; i++) {
+                                if (model[i].value === t) return i;
+                            }
+                            return 0;
+                        }
+
+                        onActivated: (index) => {
+                            if (!selectedMonitor) return;
+                            var newTransform = model[index].value;
+                            Services.MonitorService.setMonitor(
+                                selectedMonitor.output, 
+                                selectedMonitor.mode, 
+                                selectedMonitor.position, 
+                                selectedMonitor.scale,
+                                newTransform
+                            );
+                        }
+
+                        delegate: ItemDelegate {
+                            width: rotationComboBox.width
+                            contentItem: Text {
+                                text: modelData.text
+                                color: Theme.Theme.text
+                                font.pixelSize: Theme.Theme.fontSizeMedium
+                                elide: Text.ElideRight
+                                verticalAlignment: Text.AlignVCenter
+                            }
+                            background: Rectangle {
+                                color: highlighted ? Theme.Theme.surfaceVariant : Theme.Theme.surface
+                            }
+                        }
+
+                        indicator: Canvas {
+                            x: rotationComboBox.width - width - Theme.Theme.spacingMedium
+                            y: (rotationComboBox.height - height) / 2
+                            width: 10
+                            height: 6
+                            contextType: "2d"
+
+                            onPaint: {
+                                context.reset();
+                                context.moveTo(0, 0);
+                                context.lineTo(width, 0);
+                                context.lineTo(width / 2, height);
+                                context.closePath();
+                                context.fillStyle = Theme.Theme.text;
+                                context.fill();
+                            }
+                        }
+
+                        contentItem: Text {
+                            leftPadding: Theme.Theme.spacingMedium
+                            rightPadding: rotationComboBox.indicator.width + rotationComboBox.spacing
+                            text: rotationComboBox.displayText
+                            font.pixelSize: Theme.Theme.fontSizeMedium
+                            color: Theme.Theme.text
+                            verticalAlignment: Text.AlignVCenter
+                            elide: Text.ElideRight
+                        }
+
+                        background: Rectangle {
+                            implicitWidth: 200
+                            implicitHeight: 30
+                            color: Theme.Theme.surface
+                            border.color: Theme.Theme.border
+                            border.width: 1
+                            radius: Theme.Theme.radiusSmall
+                        }
+
+                        popup: Popup {
+                            y: rotationComboBox.height
+                            width: rotationComboBox.width
+                            implicitHeight: Math.min(200, contentItem.implicitHeight)
+                            padding: 1
+
+                            contentItem: ListView {
+                                clip: true
+                                implicitHeight: contentHeight
+                                model: rotationComboBox.popup.visible ? rotationComboBox.delegateModel : null
+                                currentIndex: rotationComboBox.highlightedIndex
+
+                                ScrollIndicator.vertical: ScrollIndicator { }
+                            }
+
+                            background: Rectangle {
+                                border.color: Theme.Theme.border
+                                border.width: 1
+                                radius: Theme.Theme.radiusSmall
+                                color: Theme.Theme.surface
+                            }
+                        }
+                    }
+
+                    // 3. Scale Configuration
                     Text {
                         text: "Scale:"
                         color: Theme.Theme.text
@@ -543,7 +702,8 @@ Item {
                                         selectedMonitor.output,
                                         selectedMonitor.mode,
                                         selectedMonitor.position,
-                                        value
+                                        value,
+                                        selectedMonitor.transform
                                     );
                                 }
                             }
@@ -559,8 +719,6 @@ Item {
                         }
                     }
                 }
-
-                Item { Layout.fillHeight: true }
             }
 
             Text {

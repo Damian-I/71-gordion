@@ -9,6 +9,8 @@ pub struct MonitorConfig {
     pub mode: String,
     pub position: String,
     pub scale: f64,
+    #[serde(default)]
+    pub transform: i32,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -33,6 +35,7 @@ pub struct HyprctlMonitor {
     pub y: i32,
     pub active_workspace: ActiveWorkspace,
     pub scale: f64,
+    pub transform: i32,
     pub focused: bool,
     pub disabled: bool,
     pub available_modes: Vec<String>,
@@ -44,6 +47,7 @@ pub struct MonitorInfo {
     pub mode: String,
     pub position: String,
     pub scale: f64,
+    pub transform: i32,
     pub active: bool,
     pub description: String,
     pub width: i32,
@@ -76,6 +80,7 @@ pub fn read_monitors_lua() -> Vec<MonitorConfig> {
     let mut current_mode = None;
     let mut current_position = None;
     let mut current_scale = None;
+    let mut current_transform = None;
     let mut in_monitor_block = false;
 
     for line in content.lines() {
@@ -86,6 +91,7 @@ pub fn read_monitors_lua() -> Vec<MonitorConfig> {
             current_mode = None;
             current_position = None;
             current_scale = None;
+            current_transform = None;
             continue;
         }
 
@@ -101,6 +107,7 @@ pub fn read_monitors_lua() -> Vec<MonitorConfig> {
                         mode,
                         position,
                         scale: current_scale.unwrap_or(1.0),
+                        transform: current_transform.unwrap_or(0),
                     });
                 }
                 in_monitor_block = false;
@@ -138,6 +145,11 @@ pub fn read_monitors_lua() -> Vec<MonitorConfig> {
                             current_scale = Some(s);
                         }
                     }
+                    "transform" => {
+                        if let Ok(t) = clean_val.parse::<i32>() {
+                            current_transform = Some(t);
+                        }
+                    }
                     _ => {}
                 }
             }
@@ -156,10 +168,11 @@ pub fn write_monitors_lua(configs: &[MonitorConfig]) -> std::io::Result<()> {
 
     for config in configs {
         content.push_str("hl.monitor({\n");
-        content.push_str(&format!("    output   = \"{}\",\n", config.output));
-        content.push_str(&format!("    mode     = \"{}\",\n", config.mode));
-        content.push_str(&format!("    position = \"{}\",\n", config.position));
-        content.push_str(&format!("    scale    = {},\n", config.scale));
+        content.push_str(&format!("    output    = \"{}\",\n", config.output));
+        content.push_str(&format!("    mode      = \"{}\",\n", config.mode));
+        content.push_str(&format!("    position  = \"{}\",\n", config.position));
+        content.push_str(&format!("    scale     = {},\n", config.scale));
+        content.push_str(&format!("    transform = {},\n", config.transform));
         content.push_str("})\n\n");
     }
 
@@ -203,6 +216,7 @@ pub fn list_monitors() -> Vec<MonitorInfo> {
                     mode,
                     position,
                     scale: active.scale,
+                    transform: active.transform,
                 };
                 saved_configs.push(new_config.clone());
                 lua_changed = true;
@@ -257,6 +271,7 @@ pub fn list_monitors() -> Vec<MonitorInfo> {
             mode: config.mode,
             position: config.position,
             scale: config.scale,
+            transform: config.transform,
             active: true,
             description: active.description.clone(),
             width,
@@ -275,6 +290,7 @@ pub fn list_monitors() -> Vec<MonitorInfo> {
                 mode: saved.mode.clone(),
                 position: saved.position.clone(),
                 scale: saved.scale,
+                transform: saved.transform,
                 active: false,
                 description: "Disconnected monitor".to_string(),
                 width: 0,
@@ -294,7 +310,7 @@ pub fn list_monitors() -> Vec<MonitorInfo> {
     merged
 }
 
-pub fn set_monitor(output: &str, mode: &str, position: &str, scale: f64) -> std::io::Result<()> {
+pub fn set_monitor(output: &str, mode: &str, position: &str, scale: f64, transform: i32) -> std::io::Result<()> {
     // 1. Load saved configs
     let mut saved_configs = read_monitors_lua();
     let mut found = false;
@@ -304,6 +320,7 @@ pub fn set_monitor(output: &str, mode: &str, position: &str, scale: f64) -> std:
             config.mode = mode.to_string();
             config.position = position.to_string();
             config.scale = scale;
+            config.transform = transform;
             found = true;
             break;
         }
@@ -315,6 +332,7 @@ pub fn set_monitor(output: &str, mode: &str, position: &str, scale: f64) -> std:
             mode: mode.to_string(),
             position: position.to_string(),
             scale,
+            transform,
         });
     }
 
@@ -322,8 +340,8 @@ pub fn set_monitor(output: &str, mode: &str, position: &str, scale: f64) -> std:
     write_monitors_lua(&saved_configs)?;
 
     // 3. Apply changes immediately to the running Hyprland session
-    // hyprctl keyword monitor "NAME,RES@REFRESH,POS,SCALE"
-    let monitor_str = format!("{},{},{},{}", output, mode, position, scale);
+    // hyprctl keyword monitor "NAME,RES@REFRESH,POS,SCALE,transform,TRANSFORM"
+    let monitor_str = format!("{},{},{},{},transform,{}", output, mode, position, scale, transform);
     let _ = Command::new("hyprctl")
         .args(["keyword", "monitor", &monitor_str])
         .status();
