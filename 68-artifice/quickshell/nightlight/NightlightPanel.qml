@@ -200,11 +200,11 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                         property bool dragActive: false
 
-                        onPressed: {
+                        onPressed: (mouse) => {
                             dragActive = true;
                             updateTemperature(mouse);
                         }
-                        onPositionChanged: {
+                        onPositionChanged: (mouse) => {
                             if (dragActive) updateTemperature(mouse);
                         }
                         onReleased: dragActive = false;
@@ -223,6 +223,109 @@ PanelWindow {
                 }
             }
 
+            Column {
+                width: parent.width
+                spacing: Theme.Theme.spacingSmall
+
+                Rectangle {
+                    width: parent.width
+                    height: 20
+                    color: "transparent"
+
+                    Text {
+                        text: "Screen Gamma"
+                        color: Theme.Theme.text
+                        font.pixelSize: Theme.Theme.fontSizeNormal
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        text: Services.NightlightService.active ? Services.NightlightService.currentGamma + "%" : "Disabled"
+                        color: Services.NightlightService.active ? Theme.Theme.accent : Theme.Theme.textMuted
+                        font.pixelSize: Theme.Theme.fontSizeNormal
+                        font.bold: true
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+
+                Item {
+                    width: parent.width
+                    height: 24
+
+                    Rectangle {
+                        id: gammaSliderTrack
+                        width: parent.width
+                        height: 6
+                        radius: 3
+                        color: Theme.Theme.surfaceVariant
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        Rectangle {
+                            height: parent.height
+                            width: {
+                                var min = 20;
+                                var max = 150;
+                                var g = Services.NightlightService.currentGamma;
+                                var clamped = Math.max(min, Math.min(max, g));
+                                var percent = (clamped - min) / (max - min);
+                                return percent * parent.width;
+                            }
+                            color: Theme.Theme.accent
+                            radius: 3
+                        }
+                    }
+
+                    Rectangle {
+                        width: 14
+                        height: 14
+                        radius: 7
+                        color: Theme.Theme.text
+                        border.color: Theme.Theme.background
+                        border.width: 2
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        x: {
+                            var min = 20;
+                            var max = 150;
+                            var g = Services.NightlightService.currentGamma;
+                            var clamped = Math.max(min, Math.min(max, g));
+                            var percent = (clamped - min) / (max - min);
+                            return percent * (parent.width - width);
+                        }
+
+                        Behavior on x {
+                            enabled: !gammaSliderMouse.dragActive
+                            NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
+                        }
+                    }
+
+                    MouseArea {
+                        id: gammaSliderMouse
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        property bool dragActive: false
+
+                        onPressed: (mouse) => {
+                            dragActive = true;
+                            updateGamma(mouse);
+                        }
+                        onPositionChanged: (mouse) => {
+                            if (dragActive) updateGamma(mouse);
+                        }
+                        onReleased: dragActive = false;
+                        onCanceled: dragActive = false;
+
+                        function updateGamma(mouse) {
+                            var min = 20;
+                            var max = 150;
+                            var percent = Math.max(0, Math.min(1, mouse.x / width));
+                            var gamma = Math.round(min + percent * (max - min));
+                            Services.NightlightService.setGamma(gamma);
+                        }
+                    }
+                }
+            }
 
             Rectangle {
                 width: parent.width

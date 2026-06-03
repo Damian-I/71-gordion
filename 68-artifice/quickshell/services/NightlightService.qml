@@ -9,6 +9,7 @@ Item {
 
     property bool active: true
     property int currentTemperature: 4500
+    property int currentGamma: 100
     property list<var> profiles: []
     property string activeProfileName: ""
 
@@ -119,6 +120,11 @@ Item {
     }
 
     Process {
+        id: setGammaProcess
+        command: ["hyprctl", "hyprsunset", "gamma", service.currentGamma.toString()]
+    }
+
+    Process {
         id: setIdentityProcess
         command: ["hyprctl", "hyprsunset", "identity"]
     }
@@ -130,11 +136,19 @@ Item {
         setTempProcess.running = true;
     }
 
+    function setGamma(gamma) {
+        service.currentGamma = gamma;
+        service.active = true;
+        service.activeProfileName = "";
+        setGammaProcess.running = true;
+    }
+
     function setActive(isActive) {
         if (isActive === service.active) return;
         service.active = isActive;
         if (isActive) {
             setTempProcess.running = true;
+            setGammaProcess.running = true;
         } else {
             setIdentityProcess.running = true;
             service.activeProfileName = "";
@@ -152,8 +166,13 @@ Item {
             setIdentityProcess.running = true;
         } else {
             service.currentTemperature = prof.temperature;
+            if (prof.gamma !== undefined) {
+                service.currentGamma = Math.round(prof.gamma * 100);
+                setGammaProcess.running = true;
+            }
             service.active = true;
             setTempProcess.running = true;
         }
     }
 }
+
