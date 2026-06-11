@@ -41,6 +41,7 @@ PanelWindow {
     property var uploadHistory: Services.NetworkService.uploadHistory
 
     property int graphMode: 0 // 0: Combined, 1: Download, 2: Upload
+    property string selectedSsid: ""
 
     function formatSpeed(bytes) {
         if (bytes < 1024) return bytes.toFixed(0) + " B/s";
@@ -338,6 +339,280 @@ PanelWindow {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: networkPanel.toggleVpn()
+                    }
+                }
+            }
+
+            Rectangle { height: 1; width: parent.width; color: Theme.Theme.border; opacity: 0.3 }
+
+            // WiFi Header
+            RowLayout {
+                width: parent.width
+                spacing: Theme.Theme.spacingMedium
+
+                Text {
+                    text: "Wi-Fi Networks"
+                    color: Theme.Theme.text
+                    font.pixelSize: Theme.Theme.fontSizeMedium
+                    font.bold: true
+                    Layout.fillWidth: true
+                }
+
+                Text {
+                    text: Services.NetworkService.wifiScanning ? "⏳ Scanning..." : "↻ Scan"
+                    color: Theme.Theme.accent
+                    font.pixelSize: Theme.Theme.fontSizeSmall
+                    font.bold: true
+                    
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Services.NetworkService.scanWifi()
+                    }
+                }
+            }
+
+            // WiFi List
+            ListView {
+                width: parent.width
+                height: Math.min(count * 40 + (networkPanel.selectedSsid ? 40 : 0), 180)
+                clip: true
+                model: Services.NetworkService.wifiList
+                delegate: wifiDelegate
+                spacing: Theme.Theme.spacingTiny
+                interactive: true
+            }
+        }
+    }
+
+    // WiFi Delegate Component
+    Component {
+        id: wifiDelegate
+        Column {
+            width: parent.width
+            spacing: Theme.Theme.spacingTiny
+
+            property bool isSelected: networkPanel.selectedSsid === modelData.ssid
+
+            Rectangle {
+                width: parent.width
+                height: 36
+                radius: Theme.Theme.radiusSmall
+                color: modelData.connected ? Qt.rgba(Theme.Theme.accent.r, Theme.Theme.accent.g, Theme.Theme.accent.b, 0.15) : (mouseArea.containsMouse ? Theme.Theme.hover : "transparent")
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: Theme.Theme.spacingMedium
+                    anchors.rightMargin: Theme.Theme.spacingMedium
+                    spacing: Theme.Theme.spacingMedium
+
+                    Text {
+                        text: modelData.connected ? "●" : ""
+                        color: Theme.Theme.accent
+                        font.pixelSize: Theme.Theme.fontSizeSmall
+                        visible: modelData.connected
+                    }
+
+                    Text {
+                        text: modelData.ssid
+                        color: modelData.connected ? Theme.Theme.accent : Theme.Theme.text
+                        font.pixelSize: Theme.Theme.fontSizeNormal
+                        font.bold: modelData.connected
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                    }
+
+                    Text {
+                        text: modelData.security !== "open" ? "🔒" : ""
+                        color: Theme.Theme.textMuted
+                        font.pixelSize: Theme.Theme.fontSizeSmall
+                    }
+
+                    Text {
+                        text: {
+                            let sig = modelData.signal;
+                            if (sig >= 4) return "󰤨";
+                            if (sig == 3) return "󰤥";
+                            if (sig == 2) return "󰤢";
+                            if (sig == 1) return "󰤟";
+                            return "󰤯";
+                        }
+                        color: modelData.connected ? Theme.Theme.accent : Theme.Theme.text
+                        font.pixelSize: Theme.Theme.fontSizeLarge
+                    }
+                }
+
+                MouseArea {
+                    id: mouseArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (modelData.connected) {
+                            networkPanel.selectedSsid = networkPanel.selectedSsid === modelData.ssid ? "" : modelData.ssid;
+                        } else if (modelData.security === "open") {
+                            Services.NetworkService.connectWifi(modelData.ssid);
+                        } else {
+                            networkPanel.selectedSsid = networkPanel.selectedSsid === modelData.ssid ? "" : modelData.ssid;
+                        }
+                    }
+                }
+            }
+
+            Loader {
+                id: wifiDetailsLoader
+                width: parent.width
+                height: active ? (modelData.connected ? 36 : item ? item.implicitHeight : 40) : 0
+                active: isSelected
+                visible: active
+                sourceComponent: modelData.connected ? disconnectButtonComponent : connectFormComponent
+            }
+        }
+    }
+
+    Component {
+        id: disconnectButtonComponent
+        Rectangle {
+            width: parent.width
+            height: 36
+            color: "transparent"
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: Theme.Theme.spacingMedium
+                anchors.rightMargin: Theme.Theme.spacingMedium
+                spacing: Theme.Theme.spacingSmall
+
+                Item { Layout.fillWidth: true }
+
+                Rectangle {
+                    width: 90
+                    height: 28
+                    radius: Theme.Theme.radiusSmall
+                    color: Theme.Theme.surfaceVariant
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Forget"
+                        color: Theme.Theme.textMuted
+                        font.bold: true
+                        font.pixelSize: Theme.Theme.fontSizeSmall
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            Services.NetworkService.disconnectWifi();
+                            Services.NetworkService.forgetWifi(modelData.ssid);
+                            networkPanel.selectedSsid = "";
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: 100
+                    height: 28
+                    radius: Theme.Theme.radiusSmall
+                    color: Theme.Theme.error
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Disconnect"
+                        color: Theme.Theme.background
+                        font.bold: true
+                        font.pixelSize: Theme.Theme.fontSizeSmall
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            Services.NetworkService.disconnectWifi();
+                            networkPanel.selectedSsid = "";
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: connectFormComponent
+        Column {
+            width: parent.width
+            spacing: Theme.Theme.spacingTiny
+
+            // Error label
+            Text {
+                width: parent.width
+                text: Services.NetworkService.wifiConnectError
+                color: Theme.Theme.error
+                font.pixelSize: Theme.Theme.fontSizeSmall
+                wrapMode: Text.WordWrap
+                visible: Services.NetworkService.wifiConnectError !== ""
+            }
+
+            RowLayout {
+                width: parent.width
+                spacing: Theme.Theme.spacingMedium
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 30
+                    color: Theme.Theme.surfaceVariant
+                    radius: Theme.Theme.radiusSmall
+                    border.color: Theme.Theme.border
+                    border.width: 1
+
+                    TextInput {
+                        id: passwordInput
+                        anchors.fill: parent
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        verticalAlignment: TextInput.AlignVCenter
+                        color: Theme.Theme.text
+                        echoMode: TextInput.Password
+                        font.pixelSize: Theme.Theme.fontSizeNormal
+                        focus: true
+                        enabled: !Services.NetworkService.wifiConnecting
+                        Keys.onReturnPressed: {
+                            Services.NetworkService.connectWifi(modelData.ssid, passwordInput.text);
+                        }
+
+                        Text {
+                            text: "Enter password..."
+                            color: Theme.Theme.textMuted
+                            visible: !parent.text
+                            font.pixelSize: Theme.Theme.fontSizeNormal
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: 90
+                    height: 30
+                    radius: Theme.Theme.radiusSmall
+                    color: Services.NetworkService.wifiConnecting ? Theme.Theme.surfaceVariant : Theme.Theme.accent
+                    opacity: Services.NetworkService.wifiConnecting ? 0.6 : 1.0
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: Services.NetworkService.wifiConnecting ? "..." : "Connect"
+                        color: Services.NetworkService.wifiConnecting ? Theme.Theme.textMuted : Theme.Theme.primaryText
+                        font.bold: true
+                        font.pixelSize: Theme.Theme.fontSizeSmall
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Services.NetworkService.wifiConnecting ? Qt.ArrowCursor : Qt.PointingHandCursor
+                        enabled: !Services.NetworkService.wifiConnecting
+                        onClicked: {
+                            Services.NetworkService.connectWifi(modelData.ssid, passwordInput.text);
+                        }
                     }
                 }
             }

@@ -9,6 +9,7 @@ mod util;
 mod wallpaper;
 mod sysmon;
 mod monitors;
+mod wifi;
 
 use clap::{Parser, Subcommand};
 
@@ -67,6 +68,30 @@ enum Commands {
     Monitors {
         #[command(subcommand)]
         cmd: MonitorsCmd,
+    },
+    /// Wifi management
+    Wifi {
+        #[command(subcommand)]
+        cmd: WifiCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum WifiCmd {
+    /// Scan wifi networks
+    Scan,
+    /// List available networks in JSON
+    List,
+    /// Connect to a wifi network
+    Connect {
+        ssid: String,
+        passphrase: Option<String>,
+    },
+    /// Disconnect from wifi
+    Disconnect,
+    /// Forget a known network
+    Forget {
+        ssid: String,
     },
 }
 
@@ -306,6 +331,13 @@ fn main() {
                     std::process::exit(1);
                 }
             }
+        },
+        Commands::Wifi { cmd } => match cmd {
+            WifiCmd::Scan => wifi::scan(),
+            WifiCmd::List => wifi::list(),
+            WifiCmd::Connect { ssid, passphrase } => wifi::connect(&ssid, passphrase.as_deref()),
+            WifiCmd::Disconnect => wifi::disconnect(),
+            WifiCmd::Forget { ssid } => wifi::forget(&ssid),
         },
     }
 }
