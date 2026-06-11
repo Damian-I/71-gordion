@@ -466,6 +466,8 @@ PanelWindow {
                 active: isSelected
                 visible: active
                 sourceComponent: modelData.connected ? disconnectButtonComponent : connectFormComponent
+                property string networkSsid: modelData.ssid
+                property bool networkConnected: modelData.connected
             }
         }
     }
@@ -476,6 +478,8 @@ PanelWindow {
             width: parent.width
             height: 36
             color: "transparent"
+
+            readonly property string ssid: parent.networkSsid
 
             RowLayout {
                 anchors.fill: parent
@@ -504,7 +508,7 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             Services.NetworkService.disconnectWifi();
-                            Services.NetworkService.forgetWifi(modelData.ssid);
+                            Services.NetworkService.forgetWifi(ssid);
                             networkPanel.selectedSsid = "";
                         }
                     }
@@ -543,7 +547,8 @@ PanelWindow {
             width: parent.width
             spacing: Theme.Theme.spacingTiny
 
-            // Error label
+            readonly property string ssid: parent.networkSsid
+
             Text {
                 width: parent.width
                 text: Services.NetworkService.wifiConnectError
@@ -577,7 +582,7 @@ PanelWindow {
                         focus: true
                         enabled: !Services.NetworkService.wifiConnecting
                         Keys.onReturnPressed: {
-                            Services.NetworkService.connectWifi(modelData.ssid, passwordInput.text);
+                            Services.NetworkService.connectWifi(ssid, passwordInput.text);
                         }
 
                         Text {
@@ -611,7 +616,7 @@ PanelWindow {
                         cursorShape: Services.NetworkService.wifiConnecting ? Qt.ArrowCursor : Qt.PointingHandCursor
                         enabled: !Services.NetworkService.wifiConnecting
                         onClicked: {
-                            Services.NetworkService.connectWifi(modelData.ssid, passwordInput.text);
+                            Services.NetworkService.connectWifi(ssid, passwordInput.text);
                         }
                     }
                 }
