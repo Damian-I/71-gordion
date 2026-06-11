@@ -125,9 +125,19 @@ pub fn connect(ssid: &str, passphrase: Option<&str>) {
         Ok(out) => {
             let ok = out.status.success();
             let msg = if !ok {
-                let err = String::from_utf8_lossy(&out.stderr);
-                let stdout = String::from_utf8_lossy(&out.stdout);
-                format!("{} {}", err.trim(), stdout.trim())
+                let err = strip_ansi(&String::from_utf8_lossy(&out.stderr));
+                let stdout = strip_ansi(&String::from_utf8_lossy(&out.stdout));
+                let combined = format!("{} {}", err.trim(), stdout.trim());
+                let combined = combined.trim();
+                if combined.contains("Not authorized") || combined.contains("not authorized")
+                    || combined.contains("Invalid network name")
+                {
+                    "Incorrect password".to_string()
+                } else if combined.contains("Argument format is invalid") {
+                    "Invalid password (WPA requires 8-63 characters)".to_string()
+                } else {
+                    combined.to_string()
+                }
             } else {
                 String::new()
             };

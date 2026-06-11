@@ -90,7 +90,9 @@ Item {
         }
         onExited: {
             service.wifiConnecting = false;
-            service.scanWifi();
+            if (service.wifiConnectError === "") {
+                service.scanWifi();
+            }
         }
     }
 

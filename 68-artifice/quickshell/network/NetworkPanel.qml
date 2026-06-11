@@ -42,6 +42,7 @@ PanelWindow {
 
     property int graphMode: 0 // 0: Combined, 1: Download, 2: Upload
     property string selectedSsid: ""
+    onSelectedSsidChanged: Services.NetworkService.wifiConnectError = ""
 
     function formatSpeed(bytes) {
         if (bytes < 1024) return bytes.toFixed(0) + " B/s";
