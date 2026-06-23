@@ -12,3 +12,4 @@ singleton CheatSheetService 1.0 CheatSheetService.qml
 singleton SystemService 1.0 SystemService.qml
 singleton NightlightService 1.0 NightlightService.qml
 singleton MonitorService 1.0 MonitorService.qml
+singleton LyricsService 1.0 LyricsService.qml

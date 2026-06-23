@@ -10,6 +10,8 @@ mod wallpaper;
 mod sysmon;
 mod monitors;
 mod wifi;
+mod lyrics;
+
 
 use clap::{Parser, Subcommand};
 
@@ -73,6 +75,13 @@ enum Commands {
     Wifi {
         #[command(subcommand)]
         cmd: WifiCmd,
+    },
+    /// Lyrics management
+    Lyrics {
+        #[arg(long)]
+        artist: String,
+        #[arg(long)]
+        title: String,
     },
 }
 
@@ -339,5 +348,8 @@ fn main() {
             WifiCmd::Disconnect => wifi::disconnect(),
             WifiCmd::Forget { ssid } => wifi::forget(&ssid),
         },
+        Commands::Lyrics { artist, title } => {
+            lyrics::run_get_lyrics(&artist, &title);
+        }
     }
 }
