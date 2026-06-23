@@ -15,7 +15,7 @@ ColumnLayout {
             property bool isValid: modelData.trackTitle && modelData.trackTitle.trim() !== ""
             property bool isFirstValid: {
                 for (var i = 0; i < index; i++) {
-                    var p = Mpris.players.get(i);
+                    var p = Mpris.players[i];
                     if (p && p.trackTitle && p.trackTitle.trim() !== "") return false;
                 }
                 return isValid;
