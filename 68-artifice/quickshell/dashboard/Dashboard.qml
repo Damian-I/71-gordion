@@ -39,7 +39,15 @@ PanelWindow {
         width: Theme.Theme.dashboardWidth
         height: mainLayout.implicitHeight + Theme.Theme.spacingLarge * 2
 
+        property bool isSwitchingTabs: false
+        Timer {
+            id: tabSwitchTimer
+            interval: Theme.Theme.animationDuration
+            onTriggered: dashboardRect.isSwitchingTabs = false
+        }
+
         Behavior on height {
+            enabled: dashboardRect.isSwitchingTabs
             NumberAnimation {
                 duration: Theme.Theme.animationDuration
                 easing.type: Easing.InOutQuad
@@ -109,6 +117,10 @@ PanelWindow {
                     }
                 }
                 currentIndex: 0
+                onCurrentIndexChanged: {
+                    dashboardRect.isSwitchingTabs = true;
+                    tabSwitchTimer.restart();
+                }
 
                 // Each tab activates only when first selected, avoiding a large
                 // synchronous construction burst when the dashboard first opens.
