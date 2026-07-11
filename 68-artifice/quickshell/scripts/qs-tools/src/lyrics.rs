@@ -59,7 +59,7 @@ pub fn run_get_lyrics(artist: &str, title: &str) {
     match output {
         Ok(out) if out.status.success() => {
             let res_text = String::from_utf8_lossy(&out.stdout);
-            if let Ok(mut lyric_data) = serde_json::from_str::<LyricData>(&res_text) {
+            if let Ok(lyric_data) = serde_json::from_str::<LyricData>(&res_text) {
                 // Successfully parsed lyrics response
                 util::write_json(&cache_path, &lyric_data).ok();
                 println!("{}", res_text.trim());

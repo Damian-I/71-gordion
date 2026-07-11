@@ -101,56 +101,54 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: {
                     switch (currentIndex) {
-                        case 0: return overviewTab.implicitHeight;
-                        case 1: return mediaTab.implicitHeight;
-                        case 2: return wallpaperTab.implicitHeight;
-                        case 3: return monitorsTabItem.implicitHeight;
+                        case 0: return overviewLoader.item ? overviewLoader.item.implicitHeight : 0;
+                        case 1: return mediaLoader.item ? mediaLoader.item.implicitHeight : 0;
+                        case 2: return wallpaperLoader.item ? wallpaperLoader.item.implicitHeight : 0;
+                        case 3: return monitorsLoader.item ? monitorsLoader.item.implicitHeight : 0;
                         default: return 0;
                     }
                 }
                 currentIndex: 0
 
-                Item {
-                    id: overviewTab
-                    implicitHeight: dashOverview.implicitHeight
-                    DashOverview {
-                        id: dashOverview
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
+                // Each tab activates only when first selected, avoiding a large
+                // synchronous construction burst when the dashboard first opens.
+                Loader {
+                    id: overviewLoader
+                    active: stackLayout.currentIndex === 0 || overviewLoader.loaded
+                    property bool loaded: false
+                    onActiveChanged: if (active) loaded = true
+                    sourceComponent: DashOverview {
+                        width: overviewLoader.width
                     }
                 }
 
-                Item {
-                    id: mediaTab
-                    implicitHeight: dashMedia.implicitHeight
-                    DashMedia {
-                        id: dashMedia
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
+                Loader {
+                    id: mediaLoader
+                    active: stackLayout.currentIndex === 1 || mediaLoader.loaded
+                    property bool loaded: false
+                    onActiveChanged: if (active) loaded = true
+                    sourceComponent: DashMedia {
+                        width: mediaLoader.width
                     }
                 }
 
-                Item {
-                    id: wallpaperTab
-                    implicitHeight: dashWallpapers.implicitHeight
-                    DashWallpapers {
-                        id: dashWallpapers
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
+                Loader {
+                    id: wallpaperLoader
+                    active: stackLayout.currentIndex === 2 || wallpaperLoader.loaded
+                    property bool loaded: false
+                    onActiveChanged: if (active) loaded = true
+                    sourceComponent: DashWallpapers {
+                        width: wallpaperLoader.width
                     }
                 }
 
-                Item {
-                    id: monitorsTabItem
-                    implicitHeight: dashMonitors.implicitHeight
-                    DashMonitors {
-                        id: dashMonitors
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
+                Loader {
+                    id: monitorsLoader
+                    active: stackLayout.currentIndex === 3 || monitorsLoader.loaded
+                    property bool loaded: false
+                    onActiveChanged: if (active) loaded = true
+                    sourceComponent: DashMonitors {
+                        width: monitorsLoader.width
                     }
                 }
             }

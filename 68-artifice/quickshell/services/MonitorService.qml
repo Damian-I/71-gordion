@@ -64,9 +64,11 @@ Item {
         target: Hyprland
 
         function onRawEvent(event) {
-            // E.g. event contains monitor-related keywords, or we can just refresh on any event
-            if (event.indexOf("monitor") !== -1 || event.indexOf("screen") !== -1) {
-                console.log("[MonitorService] Monitor event detected:", event);
+            // Only react to actual monitor lifecycle events, not every event that
+            // happens to mention "monitor" in its payload (e.g. workspace focus).
+            if (event.startsWith("monitoradded>>") ||
+                event.startsWith("monitorremoved>>") ||
+                event.startsWith("monitorscheme>>")) {
                 service.refresh();
                 service.monitorPositionsUpdated();
             }

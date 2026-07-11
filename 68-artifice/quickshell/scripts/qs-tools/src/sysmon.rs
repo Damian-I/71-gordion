@@ -30,11 +30,24 @@ struct SysMonData {
 }
 
 pub fn run() {
-    let mut prev_idle = 0;
-    let mut prev_total = 0;
-    let mut prev_rx = 0;
-    let mut prev_tx = 0;
+    let mut prev_idle = 0u64;
+    let mut prev_total = 0u64;
+    let mut prev_rx = 0u64;
+    let mut prev_tx = 0u64;
     let mut prev_iface = String::new();
+
+    // IPv4 cache: only call `ip addr` when the active interface changes.
+    let mut cached_ipv4 = String::from("N/A");
+    let mut cached_iface_for_ip = String::new();
+
+    // PID caches: avoid scanning all of /proc every tick.
+    let mut cached_obs_pid: Option<u32> = None;
+    let mut cached_pia_pid: Option<u32> = None;
+
+    // OBS log mtime cache: only re-read the log when it changes.
+    let mut cached_obs_log_mtime: Option<std::time::SystemTime> = None;
+    let mut cached_obs_recording = false;
+    let mut cached_obs_streaming = false;
 
     // Initial read for CPU delta
     if let Some((idle, total)) = read_cpu_stats() {
@@ -61,14 +74,19 @@ pub fn run() {
 
         let active_interface = get_active_interface();
 
-        let ipv4 = get_ipv4(&active_interface);
+        // Only pay the subprocess cost when the interface actually changes.
+        if active_interface != cached_iface_for_ip {
+            cached_ipv4 = get_ipv4(&active_interface);
+            cached_iface_for_ip = active_interface.clone();
+        }
+        let ipv4 = cached_ipv4.clone();
 
         let mut download_speed = 0.0;
         let mut upload_speed = 0.0;
 
         if let Some((rx, tx)) = read_net_dev_stats(&active_interface) {
             if active_interface == prev_iface {
-                download_speed = (rx.saturating_sub(prev_rx) as f64) / 2.0; // 2 seconds sleep
+                download_speed = (rx.saturating_sub(prev_rx) as f64) / 2.0;
                 upload_speed = (tx.saturating_sub(prev_tx) as f64) / 2.0;
             }
             prev_rx = rx;
@@ -83,7 +101,7 @@ pub fn run() {
             ethernet_connected: get_ethernet_connected(),
             wifi_connected: get_wifi_connected(),
             vpn_connected: get_vpn_connected(),
-            pia_running: get_pia_running(),
+            pia_running: check_pid_or_scan(&mut cached_pia_pid, "pia-client"),
             wifi_signal: get_wifi_signal(),
             wifi_ssid: crate::wifi::get_connected_ssid(),
             active_interface,
@@ -92,7 +110,19 @@ pub fn run() {
             upload_speed,
         };
 
-        let (obs_recording, obs_streaming) = get_obs_status();
+        // Determine OBS state using cached PID + log mtime.
+        let obs_alive = check_pid_or_scan(&mut cached_obs_pid, "obs");
+        let (obs_recording, obs_streaming) = if obs_alive {
+            get_obs_status_cached(
+                &mut cached_obs_log_mtime,
+                &mut cached_obs_recording,
+                &mut cached_obs_streaming,
+            )
+        } else {
+            cached_obs_recording = false;
+            cached_obs_streaming = false;
+            (false, false)
+        };
 
         let data = SysMonData {
             cpu: cpu_usage,
@@ -230,12 +260,28 @@ fn get_wifi_signal() -> u8 {
     0
 }
 
-fn get_pia_running() -> bool {
+/// Returns true if the named process is alive, using a cached PID for a cheap
+/// check and only falling back to a full /proc scan on a miss.
+fn check_pid_or_scan(cached_pid: &mut Option<u32>, comm_name: &str) -> bool {
+    if let Some(pid) = *cached_pid {
+        if let Ok(comm) = fs::read_to_string(format!("/proc/{}/comm", pid)) {
+            if comm.trim() == comm_name {
+                return true;
+            }
+        }
+        // PID is gone — clear cache and fall through to full scan.
+        *cached_pid = None;
+    }
+
     if let Ok(entries) = fs::read_dir("/proc") {
         for entry in entries.flatten() {
-            if entry.file_name().to_string_lossy().chars().all(|c| c.is_digit(10)) {
+            let fname = entry.file_name();
+            if fname.to_string_lossy().chars().all(|c| c.is_ascii_digit()) {
                 if let Ok(comm) = fs::read_to_string(entry.path().join("comm")) {
-                    if comm.trim() == "pia-client" {
+                    if comm.trim() == comm_name {
+                        if let Ok(pid) = fname.to_string_lossy().parse::<u32>() {
+                            *cached_pid = Some(pid);
+                        }
                         return true;
                     }
                 }
@@ -293,43 +339,31 @@ fn read_net_dev_stats(iface: &str) -> Option<(u64, u64)> {
     None
 }
 
-fn get_obs_status() -> (bool, bool) {
-    let mut obs_running = false;
-    if let Ok(entries) = fs::read_dir("/proc") {
-        for entry in entries.flatten() {
-            if entry.file_name().to_string_lossy().chars().all(|c| c.is_digit(10)) {
-                if let Ok(comm) = fs::read_to_string(entry.path().join("comm")) {
-                    let comm_trimmed = comm.trim();
-                    if comm_trimmed == "obs" || comm_trimmed == "obs-studio" || comm_trimmed.contains("obsproject") {
-                        obs_running = true;
-                        break;
-                    }
-                }
-            }
-        }
-    }
-
-    if !obs_running {
-        return (false, false);
-    }
-
+/// Returns OBS (recording, streaming) state, re-reading the log file only when
+/// its modification time has changed since the last check.
+fn get_obs_status_cached(
+    cached_mtime: &mut Option<std::time::SystemTime>,
+    cached_recording: &mut bool,
+    cached_streaming: &mut bool,
+) -> (bool, bool) {
     let home = std::env::var("HOME").unwrap_or_default();
     if home.is_empty() {
-        return (false, false);
+        return (*cached_recording, *cached_streaming);
     }
 
     let standard_log_dir = std::path::Path::new(&home).join(".config/obs-studio/logs");
-    let flatpak_log_dir = std::path::Path::new(&home).join(".var/app/com.obsproject.Studio/config/obs-studio/logs");
+    let flatpak_log_dir = std::path::Path::new(&home)
+        .join(".var/app/com.obsproject.Studio/config/obs-studio/logs");
 
-    let mut log_files = Vec::new();
+    let mut latest: Option<(std::time::SystemTime, std::path::PathBuf)> = None;
     for dir in &[standard_log_dir, flatpak_log_dir] {
         if let Ok(entries) = fs::read_dir(dir) {
             for entry in entries.flatten() {
                 let path = entry.path();
-                if path.is_file() && path.extension().map_or(false, |ext| ext == "txt") {
-                    if let Ok(metadata) = path.metadata() {
-                        if let Ok(modified) = metadata.modified() {
-                            log_files.push((modified, path));
+                if path.is_file() && path.extension().map_or(false, |e| e == "txt") {
+                    if let Ok(mtime) = path.metadata().and_then(|m| m.modified()) {
+                        if latest.as_ref().map_or(true, |(t, _)| mtime > *t) {
+                            latest = Some((mtime, path));
                         }
                     }
                 }
@@ -337,27 +371,31 @@ fn get_obs_status() -> (bool, bool) {
         }
     }
 
-    log_files.sort_by_key(|k| k.0);
-    let Some((_, log_path)) = log_files.pop() else {
-        return (false, false);
+    let Some((mtime, log_path)) = latest else {
+        return (*cached_recording, *cached_streaming);
     };
 
-    let mut recording = false;
-    let mut streaming = false;
-
-    if let Ok(content) = fs::read_to_string(log_path) {
-        for line in content.lines() {
-            if line.contains("==== Recording Start") {
-                recording = true;
-            } else if line.contains("==== Recording Stop") {
-                recording = false;
-            } else if line.contains("==== Streaming Start") {
-                streaming = true;
-            } else if line.contains("==== Streaming Stop") {
-                streaming = false;
+    // Only re-parse when the file has actually been written to.
+    if cached_mtime.map_or(true, |prev| mtime != prev) {
+        *cached_mtime = Some(mtime);
+        let mut recording = false;
+        let mut streaming = false;
+        if let Ok(content) = fs::read_to_string(&log_path) {
+            for line in content.lines() {
+                if line.contains("==== Recording Start") {
+                    recording = true;
+                } else if line.contains("==== Recording Stop") {
+                    recording = false;
+                } else if line.contains("==== Streaming Start") {
+                    streaming = true;
+                } else if line.contains("==== Streaming Stop") {
+                    streaming = false;
+                }
             }
         }
+        *cached_recording = recording;
+        *cached_streaming = streaming;
     }
 
-    (recording, streaming)
+    (*cached_recording, *cached_streaming)
 }

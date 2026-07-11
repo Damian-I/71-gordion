@@ -30,7 +30,7 @@ Item {
 
                 Timer {
                     interval: 1000
-                    running: true
+                    running: overviewTab.visible
                     repeat: true
                     onTriggered: clockText.text = Qt.formatTime(new Date(), "HH:mm")
                 }
@@ -54,7 +54,7 @@ Item {
 
                     Timer {
                         interval: 60000
-                        running: true
+                        running: overviewTab.visible
                         repeat: true
                         onTriggered: dateText.text = Qt.formatDate(new Date(), "MMMM d, yyyy")
                     }
