@@ -41,29 +41,33 @@ Item {
     // ──── Timer State ────
     property bool isTimerActive: false
     property string scheduledActionName: ""
-    property int remainingMinutes: 0
+    property int remainingSeconds: 0
+    property int remainingMinutes: Math.ceil(remainingSeconds / 60)
 
     property string formattedRemainingTime: {
-        if (remainingMinutes <= 0) return "0m";
-        let days = Math.floor(remainingMinutes / 1440);
-        let hours = Math.floor((remainingMinutes % 1440) / 60);
-        let mins = remainingMinutes % 60;
+        if (remainingSeconds <= 0) return "0m";
+        let days = Math.floor(remainingSeconds / 86400);
+        let hours = Math.floor((remainingSeconds % 86400) / 3600);
+        let mins = Math.floor((remainingSeconds % 3600) / 60);
+        let secs = remainingSeconds % 60;
         
         let parts = [];
         if (days > 0) parts.push(days + "d");
         if (hours > 0) parts.push(hours + "h");
-        if (mins > 0 || parts.length === 0) parts.push(mins + "m");
+        if (mins > 0) parts.push(mins + "m");
+        if (days === 0 && hours === 0 && mins === 0) parts.push(secs + "s");
+        else if (parts.length === 0) parts.push("0m");
         
         return parts.join(" ");
     }
 
     Timer {
         id: eventTimer
-        interval: 60000 // 1 minute
+        interval: 1000 // 1 second
         repeat: true
         onTriggered: {
-            service.remainingMinutes--
-            if (service.remainingMinutes <= 0) {
+            service.remainingSeconds--
+            if (service.remainingSeconds <= 0) {
                 stop()
                 service.isTimerActive = false
                 
@@ -75,10 +79,6 @@ Item {
                     service.reboot()
                 } else if (service.scheduledActionName === "Lock") {
                     service.lock()
-                } else if (service.scheduledActionName === "Hibernate") {
-                    service.hibernate()
-                } else if (service.scheduledActionName === "Log Out") {
-                    service.logout()
                 }
                 
                 service.scheduledActionName = ""
@@ -96,7 +96,7 @@ Item {
 
     function scheduleEvent(name, minutes) {
         service.scheduledActionName = name;
-        service.remainingMinutes = minutes;
+        service.remainingSeconds = minutes * 60;
         service.isTimerActive = true;
         eventTimer.start();
     }
@@ -151,6 +151,6 @@ Item {
         eventTimer.stop();
         service.isTimerActive = false;
         service.scheduledActionName = "";
-        service.remainingMinutes = 0;
+        service.remainingSeconds = 0;
     }
 }

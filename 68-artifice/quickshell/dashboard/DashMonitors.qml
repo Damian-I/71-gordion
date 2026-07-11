@@ -102,12 +102,6 @@ Item {
             radius: Theme.Theme.radiusLarge
             clip: true
 
-            // Grid Background
-            ShaderEffect {
-                anchors.fill: parent
-                opacity: 0.05
-            }
-
             // Bounds calculations for visualizer scaling
             property real minX: 0
             property real maxX: 0

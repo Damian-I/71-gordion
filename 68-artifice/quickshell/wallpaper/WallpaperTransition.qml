@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell
 import qs.services as Services
+import qs.theme as Theme
 
 Item {
     id: root

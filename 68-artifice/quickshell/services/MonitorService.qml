@@ -66,9 +66,9 @@ Item {
         function onRawEvent(event) {
             // Only react to actual monitor lifecycle events, not every event that
             // happens to mention "monitor" in its payload (e.g. workspace focus).
-            if (event.startsWith("monitoradded>>") ||
-                event.startsWith("monitorremoved>>") ||
-                event.startsWith("monitorscheme>>")) {
+            if (event.name === "monitoradded" ||
+                event.name === "monitorremoved" ||
+                event.name === "monitorscheme") {
                 service.refresh();
                 service.monitorPositionsUpdated();
             }

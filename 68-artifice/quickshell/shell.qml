@@ -10,6 +10,7 @@ import qs.notifications as Notifications
 import qs.launcher as Launcher
 import qs.dashboard as Dashboard
 import qs.clipboard as Clipboard
+import qs.power as Power
 
 ShellRoot {
     id: root
@@ -80,6 +81,10 @@ ShellRoot {
 
             // Notification Popup (per screen)
             Notifications.NotificationPopup {
+                screen: screenScope.modelData
+            }
+
+            Power.PowerWarningPopup {
                 screen: screenScope.modelData
             }
         }

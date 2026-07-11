@@ -110,7 +110,7 @@ PanelWindow {
                 label: "Lock"
                 icon: "󰌾"
                 accentColor: Theme.Theme.primary
-                confirmDuration: 800
+                confirmDuration: 400
                 onTriggered: powerMenu.handleAction("Lock", () => Services.PowerService.lock())
             }
 
@@ -118,31 +118,15 @@ PanelWindow {
                 label: "Sleep"
                 icon: "󰒲"
                 accentColor: Theme.Theme.textSecondary
-                confirmDuration: 1000
+                confirmDuration: 600
                 onTriggered: powerMenu.handleAction("Sleep", () => Services.PowerService.sleep())
-            }
-
-            PowerMenuItem {
-                label: "Hibernate"
-                icon: "󰋊"
-                accentColor: Theme.Theme.textSecondary
-                confirmDuration: 1200
-                onTriggered: powerMenu.handleAction("Hibernate", () => Services.PowerService.hibernate())
-            }
-
-            PowerMenuItem {
-                label: "Log Out"
-                icon: "󰍃"
-                accentColor: Theme.Theme.warningAccent
-                confirmDuration: 1200
-                onTriggered: powerMenu.handleAction("Log Out", () => Services.PowerService.logout())
             }
 
             PowerMenuItem {
                 label: "Restart"
                 icon: "󰜉"
                 accentColor: Theme.Theme.warningAccent
-                confirmDuration: 1500
+                confirmDuration: 800
                 onTriggered: powerMenu.handleAction("Restart", () => Services.PowerService.reboot())
             }
 
@@ -150,7 +134,7 @@ PanelWindow {
                 label: "Shut Down"
                 icon: "⏻"
                 accentColor: Theme.Theme.error
-                confirmDuration: 1500
+                confirmDuration: 1000
                 onTriggered: powerMenu.handleAction("Shutdown", () => Services.PowerService.shutdown())
             }
 
