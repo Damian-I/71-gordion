@@ -58,8 +58,8 @@ Item {
             asynchronous: true
             cache: false
             visible: !img1Effect.visible
-            sourceSize.width: Math.max(3840, root.width)
-            sourceSize.height: Math.max(2160, root.height)
+            sourceSize.width: root.width
+            sourceSize.height: root.height
 
             onStatusChanged: checkTransition(img1)
         }
@@ -87,8 +87,8 @@ Item {
             asynchronous: true
             cache: false
             visible: !img2Effect.visible
-            sourceSize.width: Math.max(3840, root.width)
-            sourceSize.height: Math.max(2160, root.height)
+            sourceSize.width: root.width
+            sourceSize.height: root.height
 
             onStatusChanged: checkTransition(img2)
         }

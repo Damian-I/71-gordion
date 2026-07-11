@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import QtQuick.Effects
 import Quickshell.Services.Mpris
 import qs.theme as Theme
 import qs.services as Services
@@ -71,11 +72,25 @@ Item {
 
 
                 Image {
+                    id: bgArt
                     anchors.fill: parent
                     source: playerCard.modelData.trackArtUrl ?? ""
                     fillMode: Image.PreserveAspectCrop
-                    visible: source !== ""
-                    opacity: 0.4
+                    visible: false // Hidden, drawn by MultiEffect
+                    asynchronous: true
+                    sourceSize: Qt.size(64, 64) // Massive memory optimization
+                }
+
+                MultiEffect {
+                    anchors.fill: parent
+                    source: bgArt
+                    visible: bgArt.status === Image.Ready
+                    blurEnabled: true
+                    blurMax: 64
+                    blur: 1.0
+                    saturation: playerCard.modelData.identity === "Plexamp" ? 0.6 : 0.3
+                    brightness: 0.1
+                    opacity: playerCard.modelData.identity === "Plexamp" ? 1.0 : 0.8
                     
                     Behavior on opacity { NumberAnimation { duration: 300 } }
                 }
@@ -84,8 +99,8 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.rgba(Theme.Theme.background.r, Theme.Theme.background.g, Theme.Theme.background.b, 0.7) }
-                        GradientStop { position: 1.0; color: Qt.rgba(Theme.Theme.background.r, Theme.Theme.background.g, Theme.Theme.background.b, 0.95) }
+                        GradientStop { position: 0.0; color: Qt.rgba(Theme.Theme.background.r, Theme.Theme.background.g, Theme.Theme.background.b, 0.4) }
+                        GradientStop { position: 1.0; color: Qt.rgba(Theme.Theme.background.r, Theme.Theme.background.g, Theme.Theme.background.b, 0.85) }
                     }
                 }
 
@@ -137,6 +152,8 @@ Item {
                                 source: playerCard.modelData.trackArtUrl ?? ""
                                 fillMode: Image.PreserveAspectCrop
                                 visible: status === Image.Ready
+                                asynchronous: true
+                                sourceSize: Qt.size(120, 120) // Exact fit, saves RAM
                             }
 
                             Text {
