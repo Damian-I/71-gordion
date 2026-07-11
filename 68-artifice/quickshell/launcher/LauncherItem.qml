@@ -66,6 +66,7 @@ Rectangle {
                 source: item.imageSource
                 sourceSize.width: Theme.Theme.appIconSize
                 sourceSize.height: Theme.Theme.appIconSize
+                asynchronous: true
             }
 
             // Fallback or emoji/text icon

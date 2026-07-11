@@ -55,6 +55,8 @@ ColumnLayout {
                         source: modelData.trackArtUrl ? modelData.trackArtUrl : ""
                         fillMode: Image.PreserveAspectCrop
                         visible: status === Image.Ready
+                        asynchronous: true
+                        sourceSize: Qt.size(44, 44)
                     }
 
                     Text {

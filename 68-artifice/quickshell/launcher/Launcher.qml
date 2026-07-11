@@ -339,6 +339,7 @@ PanelWindow {
                                         source: launcher.currentMode === "apps" && modelData.icon ? Quickshell.iconPath(modelData.icon) : ""
                                         sourceSize.width: Theme.Theme.appIconSize
                                         sourceSize.height: Theme.Theme.appIconSize
+                                        asynchronous: true
                                     }
 
                                     Rectangle {
