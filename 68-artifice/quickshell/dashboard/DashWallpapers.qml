@@ -301,6 +301,7 @@ Item {
                         fillMode: Image.PreserveAspectCrop
                         sourceSize.width: 200
                         sourceSize.height: 200
+                        asynchronous: true
                     }
 
 

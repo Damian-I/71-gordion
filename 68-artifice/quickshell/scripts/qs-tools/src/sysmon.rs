@@ -292,14 +292,27 @@ fn check_pid_or_scan(cached_pid: &mut Option<u32>, comm_name: &str) -> bool {
 }
 
 fn get_active_interface() -> String {
+    let mut default_ifaces = Vec::new();
     if let Ok(route) = fs::read_to_string("/proc/net/route") {
         for line in route.lines().skip(1) {
             let parts: Vec<&str> = line.split_whitespace().collect();
             if parts.len() >= 2 && parts[1] == "00000000" {
-                return parts[0].to_string();
+                default_ifaces.push(parts[0].to_string());
             }
         }
     }
+
+    // If both ethernet and wifi are connected, prefer ethernet.
+    for iface in &default_ifaces {
+        if iface.starts_with("en") || iface.starts_with("eth") {
+            return iface.clone();
+        }
+    }
+
+    if !default_ifaces.is_empty() {
+        return default_ifaces[0].clone();
+    }
+
     "N/A".to_string()
 }
 
