@@ -35,6 +35,9 @@ Item {
         captureFails = 0;
         active = true;
         windowProvider.refresh();
+        for (var i = 0; i < overlays.length; i++) {
+            overlays[i].resetCapture();
+        }
     }
 
     function deactivate() {
@@ -798,6 +801,7 @@ Item {
             Component.onCompleted: root.overlays.push(win)
 
             function grabExport(path, cb) { ov.grabExport(path, cb); }
+            function resetCapture() { ov.resetCapture(); }
         }
     }
 }

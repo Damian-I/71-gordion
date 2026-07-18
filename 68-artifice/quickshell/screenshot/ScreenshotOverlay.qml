@@ -24,6 +24,14 @@ Item {
     property bool ready: false
     property string phase: ""
 
+    function resetCapture() {
+        if (captureBackend === "image") return;
+        ready = false;
+        capTimer.tries = 0;
+        capTimer.running = true;
+    }
+
+
     property var model: null
     property var draft: null
     property int annRevision: 0
@@ -319,19 +327,20 @@ Item {
         id: capTimer
         interval: 50
         repeat: true
-        running: overlay.captureBackend !== "image"
+        running: overlay.captureBackend !== "image" && !overlay.ready
         property int tries: 0
         onTriggered: {
             tries += 1;
-            if (overlay.frozenReady) {
+            if (overlay.captureBackend !== "image") {
+                frozenWlr.captureFrame();
+            }
+            if (tries >= 3 && overlay.frozenReady) {
                 running = false;
                 overlay.ready = true;
             } else if (tries > 60) {
                 running = false;
                 console.warn("[Screenshot] screen capture timed out after 3s, no frame from compositor");
                 overlay.captureTimedOut();
-            } else {
-                frozenWlr.captureFrame();
             }
         }
     }
