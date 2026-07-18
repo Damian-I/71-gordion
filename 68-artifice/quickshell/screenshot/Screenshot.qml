@@ -1,0 +1,803 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import qs.theme as QsTheme
+import "lib/coords.js" as Coords
+import "lib/AnnotationModel.js" as Ann
+import "lib/hittest.js" as Hit
+
+Item {
+    id: root
+
+    property bool active: false
+
+    function activate(screenshotMode) {
+        if (active) return;
+        mode = screenshotMode || "region";
+        phase = "selecting";
+        globalSel = null;
+        pressPoint = null;
+        model = Ann.create();
+        draft = null;
+        annRevision = 0;
+        commitRevision = 0;
+        toolbarDX = 0;
+        toolbarDY = 0;
+        openPopover = "";
+        settingsOpen = false;
+        textEditing = false;
+        selectedIndex = null;
+        moveOffset = null;
+        moveStart = null;
+        resizing = null;
+        hoverWindow = null;
+        captureFails = 0;
+        active = true;
+        windowProvider.refresh();
+    }
+
+    function deactivate() {
+        active = false;
+    }
+
+    IpcHandler {
+        target: "Screenshot"
+        function activate() { root.activate("region"); }
+        function activateRegion() { root.activate("region"); }
+        function activateMonitor() { root.activate("monitor"); }
+        function deactivate() { root.deactivate(); }
+    }
+
+    property var globalSel: null
+    property var pressPoint: null
+    property bool capturing: false
+    property string phase: "selecting"
+    property string activeTool: "rect"
+    property color activeColor: QsTheme.Theme.accent
+    property int activeWidth: 4
+    property bool activeFill: false
+    property var toolStyle: ({})
+
+    property var model: null
+    property var draft: null
+    property int annRevision: 0
+    property int commitRevision: 0
+    property bool settingsOpen: false
+    property bool textEditing: false
+
+    property real toolbarDX: 0
+    property real toolbarDY: 0
+    property string openPopover: ""
+    property string mode: "region"
+
+    readonly property var toolDescriptors: [
+        { id: "select",   icon: "select",   label: "Select",    key: "v" },
+        { id: "rect",     icon: "rect",     label: "Rectangle", key: "r" },
+        { id: "ellipse",  icon: "ellipse",  label: "Ellipse",   key: "o" },
+        { id: "line",     icon: "line",     label: "Line",      key: "l" },
+        { id: "arrow",    icon: "arrow",    label: "Arrow",     key: "a" },
+        { id: "pen",      icon: "pen",      label: "Pen",       key: "p" },
+        { id: "marker",   icon: "marker",   label: "Marker",    key: "h" },
+        { id: "step",     icon: "step",     label: "Step",      key: "n" },
+        { id: "text",     icon: "text",     label: "Text",      key: "t" },
+        { id: "blur",     icon: "blur",     label: "Blur",      key: "b" },
+        { id: "pixelate", icon: "pixelate", label: "Pixelate",  key: "x" },
+        { id: "zoom",     icon: "zoom",     label: "Zoom",      key: "z" }
+    ]
+
+    readonly property var toolKeys: {
+        var m = {};
+        for (var i = 0; i < toolDescriptors.length; i++)
+            m[toolDescriptors[i].key] = toolDescriptors[i].id;
+        return m;
+    }
+
+    function selectTool(t) {
+        if (textEditing) commitText();
+        clearSelection();
+        activeTool = t;
+        var s = toolStyle[t];
+        activeColor = s ? s.color : QsTheme.Theme.accent;
+        activeWidth = s ? s.width : 4;
+        activeFill = s ? (s.filled === true) : false;
+    }
+
+    function toolHasFill(t) { return t === "rect" || t === "ellipse"; }
+
+    function styleEntry() {
+        return { color: String(activeColor), width: activeWidth, filled: activeFill };
+    }
+
+    function setToolColor(c) {
+        activeColor = c;
+        var s = Object.assign({}, toolStyle);
+        s[activeTool] = styleEntry();
+        toolStyle = s;
+        persistToolStyle();
+    }
+
+    function setToolWidth(w) {
+        activeWidth = w;
+        var s = Object.assign({}, toolStyle);
+        s[activeTool] = styleEntry();
+        toolStyle = s;
+        persistToolStyle();
+    }
+
+    function setToolFill(f) {
+        activeFill = f;
+        var s = Object.assign({}, toolStyle);
+        s[activeTool] = styleEntry();
+        toolStyle = s;
+        persistToolStyle();
+    }
+
+    function adjustWidth(dir) {
+        var w = Math.max(1, Math.min(20, activeWidth + dir));
+        if (w === activeWidth) return;
+        setToolWidth(w);
+        if (draft) {
+            if (draft.type === "text") { draft = Object.assign({}, draft, { size: textSize() }); bumpAnn(); }
+            else if (draft.width !== undefined) { draft.width = w; bumpAnn(); }
+        }
+    }
+
+    Timer {
+        id: persistTimer
+        interval: 400
+        onTriggered: { ScreenshotConfig.toolStyle = root.toolStyle; ScreenshotConfig.save(); }
+    }
+    function persistToolStyle() { persistTimer.restart(); }
+
+    Connections {
+        target: ScreenshotConfig
+        function onLoaded() {
+            if (ScreenshotConfig.toolStyle && typeof ScreenshotConfig.toolStyle === "object")
+                root.toolStyle = ScreenshotConfig.toolStyle;
+            root.selectTool(root.activeTool);
+        }
+    }
+
+    property var selectedIndex: null
+    property var moveOffset: null
+    property var moveStart: null
+    property var resizing: null
+    property var hoverWindow: null
+    property var windowRects: []
+    property string savedAuto: ""
+
+    function textSize() { return activeWidth * 5 + 8; }
+
+    property var overlays: []
+    property int captureFails: 0
+
+    readonly property string homeDir: Quickshell.env("HOME") || "/tmp"
+    readonly property string tmpDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
+    readonly property string shotsDir: homeDir + "/Pictures/Screenshots"
+
+    readonly property string captureBackend: "screencopy"
+    readonly property real captureScale: 1
+    readonly property string frozenPng: ""
+    property string frozenSource: ""
+
+    function beginSelection(gx, gy) {
+        pressPoint = { x: gx, y: gy };
+        capturing = true;
+        globalSel = { x: gx, y: gy, w: 0, h: 0 };
+    }
+    function updateSelection(gx, gy) {
+        if (!pressPoint) return;
+        globalSel = Coords.rectFromPoints(pressPoint, { x: gx, y: gy });
+    }
+    function endSelection() {
+        capturing = false;
+        pressPoint = null;
+        if (globalSel && globalSel.w > 2 && globalSel.h > 2) { phase = "editing"; hoverWindow = null; }
+        else if (hoverWindow) {
+            globalSel = { x: hoverWindow.x, y: hoverWindow.y, w: hoverWindow.w, h: hoverWindow.h };
+            phase = "editing";
+            hoverWindow = null;
+        } else globalSel = null;
+    }
+
+    function beginResize(role, gx, gy) { resizing = role; }
+    function updateResize(gx, gy) {
+        if (resizing === null || !globalSel) return;
+        var s = globalSel, m = 8;
+        var x0 = s.x, y0 = s.y, x1 = s.x + s.w, y1 = s.y + s.h;
+        var r = resizing;
+        if (r === "l" || r === "tl" || r === "bl") x0 = Math.min(gx, x1 - m);
+        if (r === "r" || r === "tr" || r === "br") x1 = Math.max(gx, x0 + m);
+        if (r === "t" || r === "tl" || r === "tr") y0 = Math.min(gy, y1 - m);
+        if (r === "b" || r === "bl" || r === "br") y1 = Math.max(gy, y0 + m);
+        globalSel = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    }
+    function endResize() { resizing = null; }
+
+    function clampToSel(gx, gy) {
+        var x = Math.max(globalSel.x, Math.min(gx, globalSel.x + globalSel.w));
+        var y = Math.max(globalSel.y, Math.min(gy, globalSel.y + globalSel.h));
+        return { x: x, y: y };
+    }
+    function isFreehand(t) { return t === "pen"; }
+
+    function placeText(gx, gy) {
+        if (textEditing) { commitText(); return; }
+        var p = clampToSel(gx, gy);
+        draft = { type: "text", points: [p], color: String(activeColor), text: "", size: textSize() };
+        textEditing = true;
+        bumpAnn();
+    }
+    function commitText() {
+        if (draft && draft.type === "text") {
+            if (draft.text && draft.text.length > 0) model.add(draft);
+        }
+        draft = null;
+        textEditing = false;
+        bumpCommit();
+    }
+    function cancelText() {
+        draft = null;
+        textEditing = false;
+        bumpAnn();
+    }
+
+    function placeStep(gx, gy) {
+        var p = clampToSel(gx, gy);
+        var n = 0;
+        for (var i = 0; i < model.items.length; i++)
+            if (model.items[i].type === "step" && model.items[i].n > n) n = model.items[i].n;
+        model.add({
+            type: "step",
+            points: [p],
+            color: String(activeColor),
+            n: n + 1,
+            size: activeWidth * 4 + 16
+        });
+        bumpCommit();
+    }
+
+    function clearSelection() {
+        if (selectedIndex !== null) { selectedIndex = null; bumpAnn(); }
+    }
+
+    function deleteSelected() {
+        if (selectedIndex === null) return;
+        model.remove(selectedIndex);
+        selectedIndex = null;
+        bumpCommit();
+    }
+
+    function beginSelect(gx, gy) {
+        var idx = Hit.hitTest(model.items, gx, gy);
+        selectedIndex = idx;
+        if (idx !== null) {
+            capturing = true;
+            moveStart = { x: gx, y: gy };
+            moveOffset = { x: 0, y: 0 };
+        }
+        bumpAnn();
+    }
+    function updateSelect(gx, gy) {
+        if (selectedIndex === null || !moveStart) return;
+        moveOffset = { x: gx - moveStart.x, y: gy - moveStart.y };
+        bumpAnn();
+    }
+    function endSelect() {
+        capturing = false;
+        if (selectedIndex !== null && moveOffset
+            && (moveOffset.x !== 0 || moveOffset.y !== 0)) {
+            model.move(selectedIndex, moveOffset.x, moveOffset.y);
+        }
+        moveOffset = null;
+        moveStart = null;
+        bumpCommit();
+    }
+
+    function beginDraw(gx, gy) {
+        if (!globalSel || activeTool === "select") return;
+        if (activeTool === "text") { placeText(gx, gy); return; }
+        if (activeTool === "step") { placeStep(gx, gy); return; }
+        var p = clampToSel(gx, gy);
+        pressPoint = p;
+        capturing = true;
+        if (isFreehand(activeTool))
+            draft = { type: activeTool, points: [p], color: String(activeColor), width: activeWidth };
+        else if (activeTool === "marker")
+            draft = { type: "marker", points: [p, p], color: "#f5d020", width: activeWidth, filled: true };
+        else if (activeTool === "blur" || activeTool === "pixelate")
+            draft = { type: activeTool, points: [p, p] };
+        else if (activeTool === "zoom")
+            draft = { type: "zoom", points: [p, p], zoom: ScreenshotConfig.zoomFactor };
+        else
+            draft = { type: activeTool, points: [p, p], color: String(activeColor), width: activeWidth, filled: activeFill };
+        bumpAnn();
+    }
+    function updateDraw(gx, gy) {
+        if (!draft || !pressPoint || draft.type === "text") return;
+        var p = clampToSel(gx, gy);
+        if (isFreehand(draft.type)) {
+            var last = draft.points[draft.points.length - 1];
+            if (Math.abs(p.x - last.x) < 2 && Math.abs(p.y - last.y) < 2) return;
+            draft.points.push(p);
+        } else {
+            draft.points = [pressPoint, p];
+        }
+        bumpAnn();
+    }
+    function endDraw() {
+        capturing = false;
+        if (!draft || draft.type === "text") return;
+        if (isFreehand(draft.type)) {
+            if (draft.points.length >= 2) model.add(draft);
+        } else {
+            var p0 = draft.points[0], p1 = draft.points[1];
+            var dx = Math.abs(p1.x - p0.x), dy = Math.abs(p1.y - p0.y);
+            var big = draft.type === "line" || draft.type === "arrow"
+                ? Math.hypot(dx, dy) > 4
+                : dx > 2 && dy > 2;
+            if (big) model.add(draft);
+        }
+        draft = null;
+        pressPoint = null;
+        bumpCommit();
+    }
+
+    function bumpAnn() { annRevision += 1; }
+    function bumpCommit() { commitRevision += 1; annRevision += 1; }
+
+    function undo() { if (model.undo()) { selectedIndex = null; moveOffset = null; moveStart = null; bumpCommit(); } }
+    function redo() { if (model.redo()) { selectedIndex = null; moveOffset = null; moveStart = null; bumpCommit(); } }
+
+    function windowAt(gx, gy) {
+        var best = null;
+        for (var i = 0; i < windowRects.length; i++) {
+            var r = windowRects[i];
+            if (gx >= r.x && gx < r.x + r.w && gy >= r.y && gy < r.y + r.h) {
+                if (best === null || r.z < best.z) best = r;
+            }
+        }
+        return best ? { x: best.x, y: best.y, w: best.w, h: best.h } : null;
+    }
+    function monitorAt(gx, gy) {
+        var scr = Quickshell.screens;
+        for (var i = 0; i < scr.length; i++) {
+            var s = scr[i];
+            if (gx >= s.x && gx < s.x + s.width && gy >= s.y && gy < s.y + s.height)
+                return { x: s.x, y: s.y, w: s.width, h: s.height };
+        }
+        return null;
+    }
+    function selectMonitor(gx, gy) {
+        var m = monitorAt(gx, gy);
+        if (!m) return;
+        globalSel = m;
+        phase = "editing";
+        hoverWindow = null;
+    }
+    function pointerHover(gx, gy, ctrl) {
+        if (phase !== "selecting") { if (hoverWindow !== null) hoverWindow = null; return; }
+        hoverWindow = (mode === "monitor" || ctrl) ? monitorAt(gx, gy) : windowAt(gx, gy);
+    }
+    function pointerPressed(gx, gy, ctrl) {
+        if (resizing !== null) return;
+        if (phase === "selecting") {
+            if (mode === "monitor" || ctrl) selectMonitor(gx, gy);
+            else beginSelection(gx, gy);
+        }
+        else if (activeTool === "select") beginSelect(gx, gy);
+        else beginDraw(gx, gy);
+    }
+    function pointerMoved(gx, gy, ctrl) {
+        if (resizing !== null) return;
+        if (phase === "selecting") updateSelection(gx, gy);
+        else if (activeTool === "select") updateSelect(gx, gy);
+        else updateDraw(gx, gy);
+    }
+    function pointerReleased() {
+        if (phase === "selecting") endSelection();
+        else if (activeTool === "select") endSelect();
+        else endDraw();
+    }
+
+    function timestampName() {
+        var d = new Date();
+        function p(n) { return (n < 10 ? "0" : "") + n; }
+        return "shot-" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate())
+            + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + ".png";
+    }
+
+    readonly property string defaultPath: shotsDir + "/" + timestampName()
+
+    function anchorOverlay() {
+        if (!globalSel) return null;
+        for (var i = 0; i < overlays.length; i++) {
+            var w = overlays[i];
+            var s = w.modelData;
+            if (globalSel.x >= s.x && globalSel.x < s.x + s.width
+                && globalSel.y >= s.y && globalSel.y < s.y + s.height) return w;
+        }
+        return overlays.length ? overlays[0] : null;
+    }
+
+    function spansMonitors() {
+        if (!globalSel) return false;
+        var hit = 0;
+        for (var i = 0; i < overlays.length; i++) {
+            var s = overlays[i].modelData;
+            if (Coords.intersectRect(globalSel, { x: s.x, y: s.y, width: s.width, height: s.height })) hit++;
+        }
+        return hit > 1;
+    }
+
+    function grabTo(path, after) {
+        var w = anchorOverlay();
+        if (!w) { if (after) after(false); return; }
+        if (spansMonitors()) { seamStitch(path, after); return; }
+        w.grabExport(path, function (ok) {
+            console.log("qs.screenshot: grab " + path + " => " + ok);
+            if (after) after(ok);
+        });
+    }
+
+    function seamStitch(path, after) {
+        var slices = [];
+        for (var i = 0; i < overlays.length; i++) {
+            var s = overlays[i].modelData;
+            var inter = Coords.intersectRect(globalSel, { x: s.x, y: s.y, width: s.width, height: s.height });
+            if (!inter) continue;
+            slices.push({
+                win: overlays[i],
+                tmp: root.tmpDir + "/qs-screenshot-seam-" + i + ".png",
+                ox: Math.round(s.x + inter.x - globalSel.x),
+                oy: Math.round(s.y + inter.y - globalSel.y)
+            });
+        }
+        if (slices.length === 0) { if (after) after(false); return; }
+        if (slices.length === 1) { slices[0].win.grabExport(path, after); return; }
+        var done = 0, okAll = true;
+        for (var j = 0; j < slices.length; j++) {
+            (function (sl) {
+                sl.win.grabExport(sl.tmp, function (ok) {
+                    if (!ok) okAll = false;
+                    done += 1;
+                    if (done === slices.length) compositeSlices(slices, path, okAll, after);
+                });
+            })(slices[j]);
+        }
+    }
+
+    function compositeSlices(slices, path, okAll, after) {
+        if (!okAll) { console.log("qs.screenshot: seam-stitch failed"); if (after) after(false); return; }
+        var args = ["magick", "-size", Math.round(globalSel.w) + "x" + Math.round(globalSel.h), "xc:black"];
+        for (var i = 0; i < slices.length; i++)
+            args = args.concat([slices[i].tmp, "-geometry", "+" + slices[i].ox + "+" + slices[i].oy, "-composite"]);
+        args.push(path);
+        stitchProc.runWith(args, after);
+    }
+
+    function pretty(p) {
+        return (root.homeDir.length > 0 && p.indexOf(root.homeDir) === 0)
+            ? "~" + p.slice(root.homeDir.length) : p;
+    }
+
+    function finish(summary, body, isError, openPath) {
+        root.deactivate();
+        notifyProc.send(summary, body || "", isError === true, openPath || "");
+    }
+
+    Process {
+        id: notifyProc
+        function send(summary, body, isError, openPath) {
+            command = ["setsid", "-f", "sh", "-c",
+                "exec 9>&-; command -v notify-send >/dev/null 2>&1 || exit 0; "
+                + "if [ -n \"$4\" ]; then "
+                + "act=$(notify-send -a qs-screenshot -u \"$1\" -A \"open=Open\" \"$2\" \"$3\"); "
+                + "[ \"$act\" = open ] && xdg-open \"$4\"; "
+                + "else notify-send -a qs-screenshot -u \"$1\" \"$2\" \"$3\"; fi",
+                "_", isError ? "critical" : "normal", summary, body, openPath];
+            running = true;
+        }
+    }
+
+    function doCopy() {
+        var keep = ScreenshotConfig.copyToDisk;
+        var target = keep ? defaultPath : (root.tmpDir + "/qs-screenshot-copy.png");
+        grabTo(target, function (ok) {
+            if (ok) copyProc.run(target, keep);
+            else root.finish("Capture failed", "", true, "");
+        });
+    }
+
+    function doSave() {
+        var auto = root.defaultPath;
+        grabTo(auto, function (ok) {
+            if (!ok) { root.finish("Capture failed", "", true, ""); return; }
+            root.savedAuto = auto;
+            root.afterSave(auto);
+        });
+    }
+
+    function afterSave(path) {
+        if (ScreenshotConfig.copyOnSave) saveCopyProc.run(path);
+        else root.finish("Screenshot saved", root.pretty(path), false, path);
+    }
+
+    Process {
+        id: saveCopyProc
+        property string p: ""
+        function run(path) {
+            p = path;
+            command = ["sh", "-c", "exec 9>&-; wl-copy --type image/png < \"$1\"", "_", path];
+            running = true;
+        }
+        onExited: () => root.finish("Screenshot saved", root.pretty(p), false, p)
+    }
+
+    Process {
+        id: copyProc
+        property string file: ""
+        property bool keep: true
+        function run(f, keepFile) {
+            file = f;
+            keep = keepFile;
+            command = ["sh", "-c",
+                "exec 9>&-; wl-copy --type image/png < \"$1\"; "
+                + "if command -v cliphist >/dev/null 2>&1; then "
+                + "if [ \"$(stat -c%s \"$1\")\" -ge 4900000 ]; then "
+                + "command -v magick >/dev/null 2>&1 && magick \"$1\" -quality 92 jpeg:- | cliphist store; "
+                + "else cliphist store < \"$1\"; fi; fi; "
+                + "[ \"$2\" = keep ] || rm -f \"$1\"",
+                "_", f, keep ? "keep" : "drop"];
+            running = true;
+        }
+        onExited: (code) => {
+            if (code !== 0) { root.finish("Copy failed", "", true, ""); return; }
+            if (keep) root.finish("Screenshot copied", root.pretty(file), false, file);
+            else root.finish("Copied to clipboard", "", false, "");
+        }
+    }
+
+    WindowProvider {
+        id: windowProvider
+        onWindowsReady: (rects) => root.windowRects = rects
+    }
+
+    Process {
+        id: stitchProc
+        property var cb: null
+        function runWith(args, after) { cb = after; command = args; running = true; }
+        onExited: (code) => {
+            seamCleanup.command = ["sh", "-c", "rm -f \"$1\"/qs-screenshot-seam-*.png", "_", root.tmpDir];
+            seamCleanup.running = true;
+            var f = cb;
+            cb = null;
+            if (f) f(code === 0);
+        }
+    }
+
+    Process { id: seamCleanup }
+
+    Process {
+        id: mkdirProc
+        running: true
+        command: ["mkdir", "-p", root.shotsDir]
+    }
+
+    function toolbarFor(win) {
+        if (phase !== "editing" || !globalSel) return { visible: false, x: 0, y: 0 };
+        if (anchorOverlay() !== win) return { visible: false, x: 0, y: 0 };
+        return { visible: true };
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        PanelWindow {
+            id: win
+            required property var modelData
+            screen: modelData
+            visible: root.active
+
+            anchors { top: true; left: true; right: true; bottom: true }
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            WlrLayershell.namespace: "screenshot"
+
+            readonly property string scrName: win.modelData.name
+            readonly property bool showToolbar: root.toolbarFor(win).visible
+
+            readonly property var selLocal: root.globalSel
+                ? Coords.intersectRect(root.globalSel,
+                    { x: win.modelData.x, y: win.modelData.y, width: win.width, height: win.height })
+                : null
+
+            FocusScope {
+                id: keyScope
+                anchors.fill: parent
+                focus: true
+
+                function reclaimFocus() {
+                    if (!root.textEditing && root.openPopover === "" && !root.settingsOpen)
+                        keyScope.forceActiveFocus();
+                }
+
+                Connections {
+                    target: root
+                    function onOpenPopoverChanged() { keyScope.reclaimFocus(); }
+                    function onSettingsOpenChanged() { keyScope.reclaimFocus(); }
+                }
+
+                Keys.onEscapePressed: {
+                    if (root.textEditing) root.cancelText();
+                    else if (root.openPopover !== "") root.openPopover = "";
+                    else if (root.settingsOpen) root.settingsOpen = false;
+                    else if (root.selectedIndex !== null) root.clearSelection();
+                    else root.deactivate();
+                }
+                Keys.onPressed: (e) => {
+                    if (root.textEditing) return;
+                    if (e.modifiers & Qt.ControlModifier) {
+                        if (e.key === Qt.Key_C) { root.doCopy(); e.accepted = true; }
+                        else if (e.key === Qt.Key_S) { if (root.phase === "editing") root.doSave(); e.accepted = true; }
+                        else if (e.key === Qt.Key_Z) { root.undo(); e.accepted = true; }
+                        else if (e.key === Qt.Key_Y) { root.redo(); e.accepted = true; }
+                        return;
+                    }
+                    if (e.modifiers & (Qt.AltModifier | Qt.MetaModifier)) return;
+                    if ((e.key === Qt.Key_Delete || e.key === Qt.Key_Backspace) && root.selectedIndex !== null) {
+                        root.deleteSelected();
+                        e.accepted = true;
+                        return;
+                    }
+                    var t = root.toolKeys[e.text];
+                    if (t !== undefined) {
+                        root.openPopover = "";
+                        root.selectTool(t);
+                        e.accepted = true;
+                    } else if (root.phase === "editing" && e.text === ",") {
+                        root.openPopover = "";
+                        root.settingsOpen = !root.settingsOpen;
+                        e.accepted = true;
+                    } else if (root.phase === "editing" && e.text === "c") {
+                        root.settingsOpen = false;
+                        root.openPopover = root.openPopover === "color" ? "" : "color";
+                        e.accepted = true;
+                    } else if (root.phase === "editing" && e.text === "w") {
+                        root.settingsOpen = false;
+                        root.openPopover = root.openPopover === "width" ? "" : "width";
+                        e.accepted = true;
+                    } else if (root.phase === "editing" && e.text === "f" && root.toolHasFill(root.activeTool)) {
+                        root.setToolFill(!root.activeFill);
+                        e.accepted = true;
+                    }
+                }
+
+                ScreenshotOverlay {
+                    id: ov
+                    anchors.fill: parent
+                    screenData: win.modelData
+                    globalSel: root.globalSel
+                    capturing: root.capturing
+                    phase: root.phase
+                    model: root.model
+                    draft: root.draft
+                    annRevision: root.annRevision
+                    commitRevision: root.commitRevision
+                    textEditing: root.textEditing
+                    selectedIndex: root.selectedIndex
+                    moveOffset: root.moveOffset
+                    hoverWindow: root.hoverWindow
+
+                    onPressedAt: (gx, gy, ctrl) => root.pointerPressed(gx, gy, ctrl)
+                    onMovedTo: (gx, gy, ctrl) => root.pointerMoved(gx, gy, ctrl)
+                    onHovered: (gx, gy, ctrl) => root.pointerHover(gx, gy, ctrl)
+                    onReleased: root.pointerReleased()
+                    onWheelStep: (dir) => root.adjustWidth(dir)
+                    onResizeStarted: (role, gx, gy) => root.beginResize(role, gx, gy)
+                    onResizeMoved: (gx, gy) => root.updateResize(gx, gy)
+                    onResizeEnded: root.endResize()
+                    onCaptureTimedOut: {
+                        root.captureFails += 1;
+                        if (root.captureFails >= Quickshell.screens.length) {
+                            console.warn("qs.screenshot: no screen produced a frame, deactivating");
+                            root.deactivate();
+                        }
+                    }
+                    onTextChanged: (t) => { if (root.draft && root.draft.type === "text") { root.draft.text = t; root.bumpAnn(); } }
+                    onTextCommitted: root.commitText()
+                }
+
+                Toolbar {
+                    id: toolbar
+                    visible: win.showToolbar && win.selLocal !== null
+                    tools: root.toolDescriptors
+                    activeTool: root.activeTool
+                    activeColor: root.activeColor
+                    activeWidth: root.activeWidth
+                    activeFill: root.activeFill
+                    canUndo: { root.commitRevision; return root.model ? root.model.canUndo() : false; }
+                    canRedo: { root.commitRevision; return root.model ? root.model.canRedo() : false; }
+                    settingsOpen: root.settingsOpen
+
+                    x: {
+                        if (!win.selLocal) return 0;
+                        var cx = win.selLocal.x + win.selLocal.w / 2 - width / 2 + root.toolbarDX;
+                        return Math.max(8, Math.min(cx, win.width - width - 8));
+                    }
+                    y: {
+                        if (!win.selLocal) return 0;
+                        var below = win.selLocal.y + win.selLocal.h + 12;
+                        if (below + height > win.height - 8) below = win.selLocal.y - height - 12;
+                        return Math.max(8, Math.min(below + root.toolbarDY, win.height - height - 8));
+                    }
+
+                    onToolPicked: (t) => root.selectTool(t)
+                    onColorButtonClicked: { root.settingsOpen = false; root.openPopover = root.openPopover === "color" ? "" : "color"; }
+                    onWidthButtonClicked: { root.settingsOpen = false; root.openPopover = root.openPopover === "width" ? "" : "width"; }
+                    onFillToggled: root.setToolFill(!root.activeFill)
+                    onUndoRequested: root.undo()
+                    onRedoRequested: root.redo()
+                    onCopyRequested: root.doCopy()
+                    onSaveRequested: root.doSave()
+                    onSettingsRequested: { root.openPopover = ""; root.settingsOpen = !root.settingsOpen; }
+                    onDragMoved: (dx, dy) => {
+                        if (!win.selLocal) return;
+                        var ax = win.selLocal.x + win.selLocal.w / 2 - toolbar.width / 2;
+                        var ay = win.selLocal.y + win.selLocal.h + 12;
+                        if (ay + toolbar.height > win.height - 8) ay = win.selLocal.y - toolbar.height - 12;
+                        var minDX = 8 - ax, maxDX = (win.width - toolbar.width - 8) - ax;
+                        var minDY = 8 - ay, maxDY = (win.height - toolbar.height - 8) - ay;
+                        root.toolbarDX = Math.max(minDX, Math.min(root.toolbarDX + dx, maxDX));
+                        root.toolbarDY = Math.max(minDY, Math.min(root.toolbarDY + dy, maxDY));
+                    }
+                    onDragReset: { root.toolbarDX = 0; root.toolbarDY = 0; }
+                }
+
+                SettingsPanel {
+                    id: settingsPopover
+                    visible: toolbar.visible && root.settingsOpen
+                    x: Math.max(8, Math.min(toolbar.x + toolbar.gearCenterX - width / 2,
+                                            win.width - width - 8))
+                    y: {
+                        var above = toolbar.y - height - 6;
+                        if (above < 8) {
+                            var below = toolbar.y + toolbar.height + 6;
+                            return Math.min(below, win.height - height - 8);
+                        }
+                        return above;
+                    }
+                    onCloseRequested: root.settingsOpen = false
+                }
+
+                ColorPopover {
+                    id: colorPopover
+                    visible: toolbar.visible && root.openPopover === "color"
+                    selected: root.activeColor
+                    x: Math.max(8, Math.min(toolbar.x + toolbar.colorCenterX - width / 2,
+                                            win.width - width - 8))
+                    y: Math.min(toolbar.y + toolbar.height + 6, win.height - height - 8)
+                    onPicked: (c) => root.setToolColor(c)
+                }
+
+                WidthPopover {
+                    id: widthPopover
+                    visible: toolbar.visible && root.openPopover === "width"
+                    selected: root.activeWidth
+                    x: Math.max(8, Math.min(toolbar.x + toolbar.widthCenterX - width / 2,
+                                            win.width - width - 8))
+                    y: Math.min(toolbar.y + toolbar.height + 6, win.height - height - 8)
+                    onPicked: (w) => { root.setToolWidth(w); root.openPopover = ""; }
+                }
+
+            }
+
+            Component.onCompleted: root.overlays.push(win)
+
+            function grabExport(path, cb) { ov.grabExport(path, cb); }
+        }
+    }
+}

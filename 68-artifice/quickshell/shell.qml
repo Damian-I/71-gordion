@@ -11,6 +11,7 @@ import qs.launcher as Launcher
 import qs.dashboard as Dashboard
 import qs.clipboard as Clipboard
 import qs.power as Power
+import qs.screenshot as Screenshot
 
 ShellRoot {
     id: root
@@ -98,5 +99,9 @@ ShellRoot {
 
     Clipboard.ClipboardManager {
         id: clipboard
+    }
+
+    Screenshot.Screenshot {
+        id: qsScreenshot
     }
 }

@@ -1,0 +1,12 @@
+module qs.screenshot
+singleton ScreenshotConfig 1.0 ScreenshotConfig.qml
+Screenshot 1.0 Screenshot.qml
+ScreenshotOverlay 1.0 ScreenshotOverlay.qml
+Toolbar 1.0 Toolbar.qml
+SettingsPanel 1.0 SettingsPanel.qml
+ColorPopover 1.0 ColorPopover.qml
+WidthPopover 1.0 WidthPopover.qml
+WindowProvider 1.0 WindowProvider.qml
+Icon 1.0 Icon.qml
+IconButton 1.0 IconButton.qml
+AnnotationLayer 1.0 AnnotationLayer.qml

@@ -79,22 +79,12 @@ hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true 
 -- Applications
 hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd(vars.terminal)) --Desc: Open Terminal
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(vars.fileManager)) --Desc: Open File Manager
-hl.bind(mainMod .. " + SHIFT + E", hl.dsp.exec_cmd(vars.altFileManager))
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(vars.menu)) --Desc: Open App Launcher
 hl.bind(mainMod .. " + TAB", hl.dsp.exec_cmd("qs --path ~/.config/quickshell/overview ipc call overview toggle")) --Desc: Toggle Overview
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd(vars.clipboard)) --Desc: Open Clipboard Manager
 
 -- Screenshots
-hl.bind(
-	mainMod .. " + HOME",
-	hl.dsp.exec_cmd('grim -g "$(slurp)" - | tee ~/Pictures/Screenshots/shot-$(date "+%Y%m%d-%H:%M:%S").png | wl-copy')
-) --Desc: Capture Region
-hl.bind(
-	mainMod .. " + CTRL + HOME",
-	hl.dsp.exec_cmd(
-		'grim -g "$(slurp -o -r -c \'##ff0000ff\')" -t ppm - | satty --filename - --fullscreen --output-filename ~/Pictures/Screenshots/satty-$(date "+%Y%m%d-%H:%M:%S").png | wl-copy'
-	)
-) --Desc: Annotate Region
+hl.bind(mainMod .. " + HOME", hl.dsp.exec_cmd(vars.screenshot)) --Desc: Open Screenshot tool
 
 -- Utilities
 hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("hyprpicker --autocopy --format=hex")) --Desc: Color Picker
