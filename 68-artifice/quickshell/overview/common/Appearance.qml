@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import qs.theme as Theme
 import "functions"
 import "." as Common
 
@@ -26,28 +27,28 @@ Singleton {
 
     property QtObject defaultColors: QtObject {
         property bool darkmode: true
-        property color m3primary: "#E5B6F2"
-        property color m3onPrimary: "#452152"
-        property color m3primaryContainer: "#5D386A"
-        property color m3onPrimaryContainer: "#F9D8FF"
-        property color m3secondary: "#D5C0D7"
-        property color m3onSecondary: "#392C3D"
-        property color m3secondaryContainer: "#534457"
-        property color m3onSecondaryContainer: "#F2DCF3"
-        property color m3background: "#161217"
-        property color m3onBackground: "#EAE0E7"
-        property color m3surface: "#161217"
-        property color m3surfaceContainerLow: "#1F1A1F"
-        property color m3surfaceContainer: "#231E23"
-        property color m3surfaceContainerHigh: "#2D282E"
-        property color m3surfaceContainerHighest: "#383339"
-        property color m3onSurface: "#EAE0E7"
-        property color m3surfaceVariant: "#4C444D"
-        property color m3onSurfaceVariant: "#CFC3CD"
-        property color m3inverseSurface: "#EAE0E7"
-        property color m3inverseOnSurface: "#342F34"
-        property color m3outline: "#988E97"
-        property color m3outlineVariant: "#4C444D"
+        property color m3primary: Theme.Theme.primary
+        property color m3onPrimary: Theme.Theme.primaryText
+        property color m3primaryContainer: Theme.Theme.primary
+        property color m3onPrimaryContainer: Theme.Theme.primaryText
+        property color m3secondary: Theme.Theme.textSecondary
+        property color m3onSecondary: Theme.Theme.background
+        property color m3secondaryContainer: Theme.Theme.surfaceVariant
+        property color m3onSecondaryContainer: Theme.Theme.text
+        property color m3background: Theme.Theme.background
+        property color m3onBackground: Theme.Theme.text
+        property color m3surface: Theme.Theme.surface
+        property color m3surfaceContainerLow: Theme.Theme.surface
+        property color m3surfaceContainer: Theme.Theme.surface
+        property color m3surfaceContainerHigh: Theme.Theme.surfaceVariant
+        property color m3surfaceContainerHighest: Theme.Theme.surfaceVariant
+        property color m3onSurface: Theme.Theme.text
+        property color m3surfaceVariant: Theme.Theme.surfaceVariant
+        property color m3onSurfaceVariant: Theme.Theme.textMuted
+        property color m3inverseSurface: Theme.Theme.text
+        property color m3inverseOnSurface: Theme.Theme.background
+        property color m3outline: Theme.Theme.border
+        property color m3outlineVariant: Theme.Theme.surfaceVariant
         property color m3shadow: "#000000"
     }
 

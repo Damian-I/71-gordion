@@ -155,7 +155,7 @@ fn generate_theme(path: &str) {
     eprintln!("Generating theme from {}...", path);
 
     let output = match Command::new("matugen")
-        .args(["image", path, "--json", "hex", "--source-color-index", "0"])
+        .args(["image", path, "-m", "dark", "--type", "scheme-vibrant", "--json", "hex", "--source-color-index", "0"])
         .output()
     {
         Ok(o) if o.status.success() => o,
