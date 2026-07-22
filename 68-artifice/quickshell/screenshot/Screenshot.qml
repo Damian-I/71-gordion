@@ -101,21 +101,20 @@ Item {
         clearSelection();
         activeTool = t;
         var s = toolStyle[t];
-        activeColor = s ? s.color : QsTheme.Theme.accent;
-        activeWidth = s ? s.width : 4;
+        activeWidth = s && s.width !== undefined ? s.width : 4;
         activeFill = s ? (s.filled === true) : false;
     }
 
     function toolHasFill(t) { return t === "rect" || t === "ellipse"; }
 
     function styleEntry() {
-        return { color: String(activeColor), width: activeWidth, filled: activeFill };
+        return { width: activeWidth, filled: activeFill };
     }
 
     function setToolColor(c) {
         activeColor = c;
         var s = Object.assign({}, toolStyle);
-        s[activeTool] = styleEntry();
+        s.globalColor = String(c);
         toolStyle = s;
         persistToolStyle();
     }
@@ -156,8 +155,12 @@ Item {
     Connections {
         target: ScreenshotConfig
         function onLoaded() {
-            if (ScreenshotConfig.toolStyle && typeof ScreenshotConfig.toolStyle === "object")
+            if (ScreenshotConfig.toolStyle && typeof ScreenshotConfig.toolStyle === "object") {
                 root.toolStyle = ScreenshotConfig.toolStyle;
+                if (root.toolStyle.globalColor) root.activeColor = root.toolStyle.globalColor;
+                else if (root.toolStyle.rect && root.toolStyle.rect.color) root.activeColor = root.toolStyle.rect.color;
+                else if (root.toolStyle.pen && root.toolStyle.pen.color) root.activeColor = root.toolStyle.pen.color;
+            }
             root.selectTool(root.activeTool);
         }
     }
@@ -308,7 +311,7 @@ Item {
         if (isFreehand(activeTool))
             draft = { type: activeTool, points: [p], color: String(activeColor), width: activeWidth };
         else if (activeTool === "marker")
-            draft = { type: "marker", points: [p, p], color: "#f5d020", width: activeWidth, filled: true };
+            draft = { type: "marker", points: [p, p], color: String(activeColor), width: activeWidth, filled: true };
         else if (activeTool === "blur" || activeTool === "pixelate")
             draft = { type: activeTool, points: [p, p] };
         else if (activeTool === "zoom")
