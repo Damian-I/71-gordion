@@ -23,6 +23,7 @@ Item {
     property bool capturing: false
     property bool ready: false
     property string phase: ""
+    property string screenshotName: ""
 
     function resetCapture() {
         if (captureBackend === "image") return;
@@ -417,7 +418,7 @@ Item {
 
         Text {
             text: overlay.globalSel
-                ? "⛩ rishot · " + Math.round(overlay.globalSel.w) + "×" + Math.round(overlay.globalSel.h)
+                ? (overlay.screenshotName ? overlay.screenshotName + " · " : "") + Math.round(overlay.globalSel.w) + "×" + Math.round(overlay.globalSel.h)
                 : ""
             color: QsTheme.Theme.accent
             style: Text.Outline

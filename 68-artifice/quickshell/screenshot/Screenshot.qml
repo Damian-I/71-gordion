@@ -697,6 +697,7 @@ Item {
                     selectedIndex: root.selectedIndex
                     moveOffset: root.moveOffset
                     hoverWindow: root.hoverWindow
+                    screenshotName: root.timestampName()
 
                     onPressedAt: (gx, gy, ctrl) => root.pointerPressed(gx, gy, ctrl)
                     onMovedTo: (gx, gy, ctrl) => root.pointerMoved(gx, gy, ctrl)
