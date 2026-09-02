@@ -78,11 +78,11 @@ Rectangle {
 
         ObsIndicator {}
 
-        LayoutIndicator {}
-
         StatusTray {
             onClicked: {}
         }
+
+        LayoutIndicator {}
 
         CheatSheetIcon {
             id: cheatSheetIcon

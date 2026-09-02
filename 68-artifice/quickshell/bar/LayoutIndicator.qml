@@ -22,20 +22,11 @@ Rectangle {
         anchors.centerIn: parent
         spacing: Theme.Theme.spacingSmall
 
-        Rectangle {
-            width: 6
-            height: 6
-            radius: 3
-            color: isScroller ? Theme.Theme.primary : Theme.Theme.textMuted
-            Layout.alignment: Qt.AlignVCenter
-        }
-
         Text {
-            text: isScroller ? "SCROLL" : "DWINDLE"
+            text: isScroller ? "" : ""
             color: isScroller ? Theme.Theme.primary : Theme.Theme.textMuted
-            font.pixelSize: Theme.Theme.fontSizeSmall
+            font.pixelSize: Theme.Theme.fontSizeNormal
             font.bold: true
-            font.letterSpacing: 1
             Layout.alignment: Qt.AlignVCenter
         }
     }
