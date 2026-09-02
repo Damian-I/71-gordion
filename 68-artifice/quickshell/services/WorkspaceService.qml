@@ -13,7 +13,7 @@ QtObject {
 
     property var _openOverviewProcess: Process {
         id: openOverviewProcess
-        command: ["quickshell", "ipc", "-c", Qt.resolvedUrl("../overview").toString().replace("file://", ""), "call", "overview", "toggle"]
+        command: ["qs", "ipc", "call", "overview", "toggle"]
         stdout: SplitParser { onRead: data => console.log("Overview IPC stdout:", data) }
         stderr: SplitParser { onRead: data => console.log("Overview IPC stderr:", data) }
     }

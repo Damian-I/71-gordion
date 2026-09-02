@@ -27,32 +27,22 @@ Item {
         }
     }
 
+    // ──── Process to generate theme from current wallpaper ────
+    Process {
+        id: generateThemeProcess
+        command: ["qs-tools", "wallpaper", "generate-theme"]
+        onExited: {
+            service.reload();
+        }
+    }
+
     // ──── Process to update Discord theme ────
     Process {
         id: updateDiscordProcess
         command: ["qs-tools", "discord", "update"]
     }
 
-    // ──── Public API ────
     function reload() {
-        readThemeProcess.running = false;
-        updateDiscordProcess.running = false;
-        reloadDelayTimer.restart();
-    }
-
-    Timer {
-        id: reloadDelayTimer
-        interval: 300
-        repeat: false
-        onTriggered: {
-            readThemeProcess.running = true;
-            updateDiscordProcess.running = true;
-        }
-    }
-
-    // ──── Load on startup ────
-    Component.onCompleted: {
-        readThemeProcess.running = true;
-        updateDiscordProcess.running = true;
+        Theme.Theme.reloadTheme();
     }
 }

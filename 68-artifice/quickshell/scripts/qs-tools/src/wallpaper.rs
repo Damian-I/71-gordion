@@ -83,14 +83,19 @@ fn list_wallpapers() -> Vec<String> {
 }
 
 fn get_current_wallpaper() -> String {
-    let config = load_config();
+    let mut config = load_config();
     if !config.current_wallpaper.is_empty()
         && std::path::Path::new(&config.current_wallpaper).exists()
     {
         return config.current_wallpaper;
     }
     let wallpapers = list_wallpapers();
-    wallpapers.first().cloned().unwrap_or_default()
+    if let Some(first) = wallpapers.first() {
+        config.current_wallpaper = first.clone();
+        save_config(&config);
+        return first.clone();
+    }
+    String::new()
 }
 
 fn get_cache_path(image_path: &str) -> PathBuf {
@@ -151,6 +156,20 @@ fn get_matugen_color(colors: &Value, name: &str, default: &str) -> String {
 fn generate_theme(path: &str) {
     let config_dir = util::config_dir();
     let target_path = config_dir.join("theme").join("theme_colors.json");
+    let cache_path = get_cache_path(path);
+
+    if let Some(parent) = target_path.parent() {
+        fs::create_dir_all(parent).ok();
+    }
+
+    if cache_path.exists() {
+        if let Ok(cached_json) = fs::read_to_string(&cache_path) {
+            if fs::write(&target_path, &cached_json).is_ok() {
+                println!("Theme restored from cache for: {}", path);
+                return;
+            }
+        }
+    }
 
     eprintln!("Generating theme from {}...", path);
 
@@ -197,15 +216,8 @@ fn generate_theme(path: &str) {
         shadow: get_matugen_color(&colors, "shadow", "#000000"),
     };
 
-    // Write to config
-    if let Some(parent) = target_path.parent() {
-        fs::create_dir_all(parent).ok();
-    }
     let json = serde_json::to_string(&theme).unwrap();
     fs::write(&target_path, &json).ok();
-
-    // Cache
-    let cache_path = get_cache_path(path);
     fs::write(&cache_path, &json).ok();
 
     println!("Theme generated and saved successfully.");

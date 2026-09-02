@@ -12,6 +12,7 @@ import qs.dashboard as Dashboard
 import qs.clipboard as Clipboard
 import qs.power as Power
 import qs.screenshot as Screenshot
+import qs.overview as Overview
 
 ShellRoot {
     id: root
@@ -103,5 +104,9 @@ ShellRoot {
 
     Screenshot.Screenshot {
         id: qsScreenshot
+    }
+
+    Overview.Overview {
+        id: overview
     }
 }

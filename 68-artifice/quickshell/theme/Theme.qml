@@ -12,22 +12,22 @@ Item {
     property int wallpaperTransitionDuration: 800
 
     // ──── Dynamic Colors (loaded from theme_colors.json via matugen) ────
-    property color background: "#161217"
-    property color surface: "#161217"
-    property color surfaceVariant: "#4b454d"
+    property color background: "#0f131c"
+    property color surface: "#0f131c"
+    property color surfaceVariant: "#424751"
 
-    property color primary: "#deb8f7"
-    property color primaryText: "#402357"
+    property color primary: "#a9c7ff"
+    property color primaryText: "#003064"
 
-    property color text: "#e8e0e8"
-    property color textMuted: "#cdc3ce"
-    property color textSecondary: "#d1c1d9"
+    property color text: "#dfe2ef"
+    property color textMuted: "#c2c6d3"
+    property color textSecondary: "#bfc4eb"
 
-    property color accent: "#deb8f7"
+    property color accent: "#a9c7ff"
     property color error: "#ffb4ab"
     property color live: "#FF4B4B"
-    property color border: "#968e98"
-    property color hover: "#4b454d"
+    property color border: "#8c919c"
+    property color hover: "#424751"
 
     // ──── Path to theme_colors.json ────
     readonly property string themeColorsPath: {
@@ -58,15 +58,64 @@ Item {
         console.log("[Theme] Colors applied — primary:", primary, "bg:", background);
     }
 
+    // ──── Process to read the JSON file via cat ────
+    Process {
+        id: readThemeProcess
+        command: ["cat", themeColorsPath]
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    var colors = JSON.parse(data.trim());
+                    theme.loadTheme(colors);
+                } catch (e) {
+                    console.log("[Theme] Error parsing theme_colors.json:", e, "data:", data);
+                }
+            }
+        }
+        stderr: SplitParser {
+            onRead: data => console.log("[Theme] cat error:", data)
+        }
+    }
+
+    // ──── Process to generate theme from current wallpaper ────
+    Process {
+        id: generateThemeProcess
+        command: ["qs-tools", "wallpaper", "generate-theme"]
+        onExited: {
+            theme.reloadTheme();
+        }
+    }
+
+    // ──── Process to update Discord theme ────
+    Process {
+        id: updateDiscordProcess
+        command: ["qs-tools", "discord", "update"]
+    }
+
     // ──── Opacities ────
     property real overlayOpacity: 0.2
     property real selectionOpacity: 0.15
     property real osdOpacity: 0.9 
 
     function reloadTheme() {
-        // Implementation moved to ThemeService.qml
-        // This is kept as a proxy if any other component calls it through Theme
-        Services.ThemeService.reload();
+        readThemeProcess.running = false;
+        updateDiscordProcess.running = false;
+        reloadDelayTimer.restart();
+    }
+
+    Timer {
+        id: reloadDelayTimer
+        interval: 100
+        repeat: false
+        onTriggered: {
+            readThemeProcess.running = true;
+            updateDiscordProcess.running = true;
+        }
+    }
+
+    Component.onCompleted: {
+        readThemeProcess.running = true;
+        generateThemeProcess.running = true;
     }
 
     // ──── Spacing ────
