@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import qs.theme as Theme
+import "../../theme" as Theme
 import "functions"
 import "." as Common
 

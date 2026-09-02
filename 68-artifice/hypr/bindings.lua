@@ -80,7 +80,7 @@ hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true 
 hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd(vars.terminal)) --Desc: Open Terminal
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(vars.fileManager)) --Desc: Open File Manager
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(vars.menu)) --Desc: Open App Launcher
-hl.bind(mainMod .. " + TAB", hl.dsp.exec_cmd("qs --path ~/.config/quickshell/overview ipc call overview toggle")) --Desc: Toggle Overview
+hl.bind(mainMod .. " + TAB", hl.dsp.exec_cmd("qs ipc -p ~/.config/quickshell/overview call overview toggle")) --Desc: Toggle Overview
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd(vars.clipboard)) --Desc: Open Clipboard Manager
 
 -- Screenshots
