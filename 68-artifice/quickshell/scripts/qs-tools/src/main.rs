@@ -11,6 +11,7 @@ mod sysmon;
 mod monitors;
 mod wifi;
 mod lyrics;
+mod layout;
 
 
 use clap::{Parser, Subcommand};
@@ -83,6 +84,23 @@ enum Commands {
         #[arg(long)]
         title: String,
     },
+    /// Layout management
+    Layout {
+        #[command(subcommand)]
+        cmd: LayoutCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum LayoutCmd {
+    /// Toggle layout between scrolling and dwindle
+    Toggle,
+    /// Handle mouse wheel scroll in layout
+    Scroll {
+        direction: String,
+    },
+    /// Get current layout name
+    Status,
 }
 
 #[derive(Subcommand)]
@@ -351,5 +369,10 @@ fn main() {
         Commands::Lyrics { artist, title } => {
             lyrics::run_get_lyrics(&artist, &title);
         }
+        Commands::Layout { cmd } => match cmd {
+            LayoutCmd::Toggle => layout::toggle_layout(),
+            LayoutCmd::Scroll { direction } => layout::handle_scroll(&direction),
+            LayoutCmd::Status => println!("{}", layout::get_layout()),
+        },
     }
 }

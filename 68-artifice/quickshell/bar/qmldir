@@ -4,3 +4,4 @@ WindowTitle 1.0 WindowTitle.qml
 DateTime 1.0 DateTime.qml
 StatusTray 1.0 StatusTray.qml
 ObsIndicator 1.0 ObsIndicator.qml
+LayoutIndicator 1.0 LayoutIndicator.qml

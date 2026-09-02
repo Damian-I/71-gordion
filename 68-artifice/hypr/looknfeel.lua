@@ -19,6 +19,9 @@ hl.config({
         preserve_split = true,
     },
 
+    scrolling = {
+    },
+
     master = {
         new_status = "master",
     },

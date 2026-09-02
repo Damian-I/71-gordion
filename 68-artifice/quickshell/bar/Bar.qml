@@ -78,6 +78,8 @@ Rectangle {
 
         ObsIndicator {}
 
+        LayoutIndicator {}
+
         StatusTray {
             onClicked: {}
         }

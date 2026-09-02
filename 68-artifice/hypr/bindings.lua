@@ -12,6 +12,7 @@ hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" })) --Desc: T
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo()) --Desc: Pseudo a Window
 hl.bind(mainMod .. " + SHIFT + P", hl.dsp.window.pin({ action = "toggle" })) --Desc: Pin Floating Window
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit")) --Desc: Toggle Split
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("qs-tools layout toggle")) --Desc: Toggle Global Layout (Scrolling/Dwindle)
 hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exit()) --Desc: Exit Hyprland
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen()) --Desc: Toggle Fullscreen
 
@@ -30,8 +31,8 @@ hl.bind(mainMod .. " + SHIFT + down", hl.dsp.window.move({ direction = "down" })
 -- Mouse bindings
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
-hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }), { mouse = true })
-hl.bind(mainMod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }), { mouse = true })
+hl.bind(mainMod .. " + mouse_down", hl.dsp.exec_cmd("qs-tools layout scroll next"), { mouse = true })
+hl.bind(mainMod .. " + mouse_up", hl.dsp.exec_cmd("qs-tools layout scroll prev"), { mouse = true })
 
 -- Workspace switching
 for i = 1, 10 do
