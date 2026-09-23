@@ -12,6 +12,8 @@ mod monitors;
 mod wifi;
 mod lyrics;
 mod layout;
+mod colorpicker;
+
 
 
 use clap::{Parser, Subcommand};
@@ -89,7 +91,22 @@ enum Commands {
         #[command(subcommand)]
         cmd: LayoutCmd,
     },
+    /// Color picker management
+    Colorpicker {
+        #[command(subcommand)]
+        cmd: ColorpickerCmd,
+    },
 }
+
+#[derive(Subcommand)]
+enum ColorpickerCmd {
+    /// Copy color value string to clipboard and send notification
+    Copy {
+        #[arg(long)]
+        value: String,
+    },
+}
+
 
 #[derive(Subcommand)]
 enum LayoutCmd {
@@ -373,6 +390,9 @@ fn main() {
             LayoutCmd::Toggle => layout::toggle_layout(),
             LayoutCmd::Scroll { direction } => layout::handle_scroll(&direction),
             LayoutCmd::Status => println!("{}", layout::get_layout()),
+        },
+        Commands::Colorpicker { cmd } => match cmd {
+            ColorpickerCmd::Copy { value } => colorpicker::copy_color(&value),
         },
     }
 }

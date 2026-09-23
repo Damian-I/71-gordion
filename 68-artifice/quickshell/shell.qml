@@ -13,6 +13,8 @@ import qs.clipboard as Clipboard
 import qs.power as Power
 import qs.screenshot as Screenshot
 import qs.overview as Overview
+import qs.colorpicker as ColorPicker
+
 
 ShellRoot {
     id: root
@@ -109,4 +111,9 @@ ShellRoot {
     Overview.Overview {
         id: overview
     }
+
+    ColorPicker.ColorPicker {
+        id: colorPicker
+    }
 }
+
