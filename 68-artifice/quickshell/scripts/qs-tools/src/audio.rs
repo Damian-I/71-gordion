@@ -1,9 +1,10 @@
 use serde::Serialize;
 use serde_json::Value;
-use std::io::{self, Write};
-use std::process::Command;
+use std::io::{self, BufRead, BufReader, Write};
+use std::process::{Command, Stdio};
+use std::sync::mpsc;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 #[derive(Serialize)]
 struct AudioDevice {
@@ -167,21 +168,52 @@ pub fn run_state() {
     println!("{}", serde_json::to_string(&state).unwrap());
 }
 
-pub fn run_loop() {
-    let stdout = io::stdout();
-    // Print initial state immediately
+fn emit_state() {
     let state = get_audio_state();
-    {
-        let mut out = stdout.lock();
-        writeln!(out, "{}", serde_json::to_string(&state).unwrap()).ok();
-        out.flush().ok();
-    }
-
-    loop {
-        thread::sleep(Duration::from_secs(2));
-        let state = get_audio_state();
-        let mut out = stdout.lock();
-        writeln!(out, "{}", serde_json::to_string(&state).unwrap()).ok();
-        out.flush().ok();
+    let mut out = io::stdout().lock();
+    writeln!(out, "{}", serde_json::to_string(&state).unwrap()).ok();
+    out.flush().ok();
+}
+ 
+// `pactl subscribe` prints e.g. "Event 'change' on sink #53"; sink-input and source-output
+// are covered by the same prefixes, "on server" is a default-device change.
+fn is_relevant(event: &str) -> bool {
+    event.contains(" on sink") || event.contains(" on source") || event.contains(" on server")
+}
+ 
+pub fn run_loop() {
+    emit_state();
+ 
+    let (tx, rx) = mpsc::channel::<()>();
+    thread::spawn(move || loop {
+        let child = Command::new("pactl")
+            .arg("subscribe")
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn();
+ 
+        if let Ok(mut child) = child {
+            if let Some(stdout) = child.stdout.take() {
+                for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+                    if is_relevant(&line) && tx.send(()).is_err() {
+                        return;
+                    }
+                }
+            }
+            child.wait().ok();
+        }
+ 
+        // Audio server gone (restart/suspend); events after it comes back trigger a refresh.
+        thread::sleep(Duration::from_secs(1));
+    });
+ 
+    // Wait for quiet (60 ms) before refreshing, but never hold a burst, e.g. a slider drag,
+    // for longer than 250 ms.
+    while rx.recv().is_ok() {
+        let burst_start = Instant::now();
+        while burst_start.elapsed() < Duration::from_millis(250)
+            && rx.recv_timeout(Duration::from_millis(60)).is_ok()
+        {}
+        emit_state();
     }
 }
