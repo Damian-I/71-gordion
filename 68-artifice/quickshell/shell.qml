@@ -38,18 +38,6 @@ ShellRoot {
                 id: barWindow
                 screen: screenScope.modelData
 
-                Connections {
-                    target: Services.MonitorService
-                    function onMonitorPositionsUpdated() {
-                        barWindow.visible = false;
-                        wallpaperWindow.visible = false;
-                        Qt.callLater(() => {
-                            barWindow.visible = true;
-                            wallpaperWindow.visible = true;
-                        });
-                    }
-                }
-
                 anchors {
                     top: true
                     left: true

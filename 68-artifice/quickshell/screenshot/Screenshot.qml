@@ -36,9 +36,6 @@ Item {
         shotName = newShotName();
         active = true;
         windowProvider.refresh();
-        for (var i = 0; i < overlays.length; i++) {
-            overlays[i].resetCapture();
-        }
     }
 
     function deactivate() {
@@ -527,7 +524,7 @@ Item {
     }
 
     function doSave() {
-        var auto = root.shotPath;
+        var auto = root.shotPath();
         grabTo(auto, function (ok) {
             if (!ok) { root.finish("Capture failed", "", true, ""); return; }
             root.savedAuto = auto;
@@ -607,14 +604,18 @@ Item {
         return { visible: true };
     }
 
-    Variants {
+        Variants {
         model: Quickshell.screens
+
+        LazyLoader {
+            id: loader
+            required property var modelData
+            activeAsync: root.active
 
         PanelWindow {
             id: win
-            required property var modelData
+            readonly property var modelData: loader.modelData
             screen: modelData
-            visible: root.active
 
             anchors { top: true; left: true; right: true; bottom: true }
             color: "transparent"
@@ -707,7 +708,7 @@ Item {
                     selectedIndex: root.selectedIndex
                     moveOffset: root.moveOffset
                     hoverWindow: root.hoverWindow
-                    screenshotName: root.shotName()
+                    screenshotName: root.shotName
 
                     onPressedAt: (gx, gy, ctrl) => root.pointerPressed(gx, gy, ctrl)
                     onMovedTo: (gx, gy, ctrl) => root.pointerMoved(gx, gy, ctrl)
@@ -813,9 +814,14 @@ Item {
             }
 
             Component.onCompleted: root.overlays.push(win)
+            Component.onDestruction: {
+                var i = root.overlays.indexOf(win);
+                if (i >= 0) root.overlays.splice(i, 1);
+            }
 
             function grabExport(path, cb) { ov.grabExport(path, cb); }
             function resetCapture() { ov.resetCapture(); }
+            }
         }
     }
 }
