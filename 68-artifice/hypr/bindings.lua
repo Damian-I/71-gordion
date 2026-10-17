@@ -88,8 +88,7 @@ hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd(vars.clipboard)) --Desc: Open
 hl.bind(mainMod .. " + HOME", hl.dsp.exec_cmd(vars.screenshot)) --Desc: Open Screenshot tool
 
 -- Utilities
-hl.bind(mainMod .. " + C", hl.dsp.exec_cmd(vars.colorPicker))
--- hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("hyprpicker --autocopy --format=hex")) --Desc: Color Picker
+hl.bind(mainMod .. " + C", hl.dsp.exec_cmd(vars.colorPicker)) --Desc: Color Picker
 hl.bind("CTRL + F1", hl.dsp.exec_cmd("hyprctl hyprsunset temperature -100")) --Desc: Decrease Screen Temp
 hl.bind("CTRL + F2", hl.dsp.exec_cmd("hyprctl hyprsunset temperature +100")) --Desc: Increase Screen Temp
 
