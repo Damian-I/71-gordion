@@ -12,7 +12,7 @@ hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" })) --Desc: T
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo()) --Desc: Pseudo a Window
 hl.bind(mainMod .. " + SHIFT + P", hl.dsp.window.pin({ action = "toggle" })) --Desc: Pin Floating Window
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit")) --Desc: Toggle Split
-hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("qs-tools layout toggle")) --Desc: Toggle Global Layout (Scrolling/Dwindle)
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("qs ipc call layout toggle")) --Desc: Toggle Global Layout (Scrolling/Dwindle)
 hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exit()) --Desc: Exit Hyprland
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen()) --Desc: Toggle Fullscreen
 

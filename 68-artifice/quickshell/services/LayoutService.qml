@@ -13,12 +13,19 @@ Item {
     property bool isScroller: currentLayout === "scrolling"
 
     function toggleLayout() {
-        toggleProcess.command = ["qs-tools", "layout", "toggle"];
         toggleProcess.running = true;
     }
 
     function checkLayout() {
         queryProcess.running = true;
+    }
+
+    // Hyprland emits no event when the layout changes, so every toggle has to go through
+    // this target (`qs ipc call layout toggle`); a keybind running `qs-tools` directly
+    // would leave currentLayout stale until the next workspace change.
+    IpcHandler {
+        target: "layout"
+        function toggle() { layoutService.toggleLayout(); }
     }
 
     Process {
@@ -36,31 +43,17 @@ Item {
 
     Process {
         id: toggleProcess
-        onExited: (exitCode, exitStatus) => {
-            layoutService.checkLayout();
+        command: ["qs-tools", "layout", "toggle"]
+        onExited: layoutService.checkLayout()
+    }
+
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "configreloaded" || event.name === "workspace")
+                layoutService.checkLayout();
         }
     }
 
-    // Listens in real-time to Hyprland's IPC socket events without polling timers
-    Socket {
-        path: Hyprland.eventSocketPath
-        parser: SplitParser {
-            onRead: data => {
-                if (data.startsWith("configreloaded>>") || data.startsWith("workspace>>")) {
-                    layoutService.checkLayout();
-                }
-            }
-        }
-    }
-
-    Timer {
-        interval: 1000
-        running: true
-        repeat: true
-        onTriggered: layoutService.checkLayout()
-    }
-
-    Component.onCompleted: {
-        checkLayout();
-    }
+    Component.onCompleted: checkLayout()
 }
