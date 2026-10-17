@@ -11,7 +11,25 @@ Item {
 
     required property var screenData
     property int formatIndex: 0
+    property bool active: false
+    property bool ready: false
 
+    onActiveChanged: {
+        if (active) resetCapture();
+        else { ready = false; capTimer.running = false; }
+    }
+
+    function resetCapture() {
+        ready = false;
+        capTimer.tries = 0;
+        capTimer.running = true;
+    }
+
+    function resample() {
+        sampleCanvas.targetX = Math.floor(mouseArea.mouseX);
+        sampleCanvas.targetY = Math.floor(mouseArea.mouseY);
+        sampleCanvas.requestPaint();
+    }
     property int sampledR: 255
     property int sampledG: 255
     property int sampledB: 255
@@ -42,18 +60,20 @@ Item {
     }
 
     // ──── Full-Screen Screencopy ────
-    ScreencopyView {
-        id: screencopy
+    // Hidden (opacity 0) until the compositor has delivered a few clean frames,
+    // same approach as screenshot/ScreenshotOverlay.qml.
+    Item {
+        id: scene
         anchors.fill: parent
-        captureSource: overlay.screenData
-        live: false
-        paintCursor: false
-        layer.enabled: true
+        opacity: overlay.ready ? 1 : 0
 
-        onHasContentChanged: {
-            if (hasContent) {
-                overlay.doGrab();
-            }
+        ScreencopyView {
+            id: screencopy
+            anchors.fill: parent
+            captureSource: overlay.screenData
+            live: false
+            paintCursor: false
+            layer.enabled: true
         }
     }
 
@@ -66,19 +86,15 @@ Item {
         onTriggered: {
             tries += 1;
             screencopy.captureFrame();
-            overlay.doGrab();
-            if (tries >= 3) {
+            if (tries >= 4 && screencopy.hasContent) {
                 running = false;
+                overlay.doGrab();
+                overlay.ready = true;
+            } else if (tries > 60) {
+                running = false;
+                console.warn("[ColorPicker] screen capture timed out, no frame from compositor");
+                overlay.deactivateRequested();
             }
-        }
-    }
-
-    onVisibleChanged: {
-        if (visible) {
-            screencopy.captureFrame();
-            overlay.doGrab();
-            capTimer.tries = 0;
-            capTimer.restart();
         }
     }
 
@@ -86,9 +102,7 @@ Item {
         id: grabImage
         visible: false
         onStatusChanged: {
-            if (status === Image.Ready) {
-                sampleCanvas.requestPaint();
-            }
+            if (status === Image.Ready) overlay.resample();
         }
     }
 
@@ -127,6 +141,7 @@ Item {
     MouseArea {
         id: mouseArea
         anchors.fill: parent
+        enabled: overlay.ready
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.CrossCursor
@@ -209,7 +224,7 @@ Item {
         x: place(flipX, cux, overlay.width, 0)
         y: place(flipY, cuy, overlay.height, 60)
 
-        visible: screencopy.hasContent && mouseArea.containsMouse
+        visible: overlay.ready && mouseArea.containsMouse
         opacity: visible ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 

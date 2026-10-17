@@ -67,6 +67,7 @@ Item {
                 anchors.fill: parent
                 screenData: win.modelData
                 formatIndex: root.currentFormatIndex
+                active: root.active
 
                 onFormatChanged: (newFormat) => {
                     root.currentFormatIndex = newFormat;

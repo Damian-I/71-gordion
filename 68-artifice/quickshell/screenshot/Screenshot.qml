@@ -33,6 +33,7 @@ Item {
         resizing = null;
         hoverWindow = null;
         captureFails = 0;
+        shotName = newShotName();
         active = true;
         windowProvider.refresh();
         for (var i = 0; i < overlays.length; i++) {
@@ -407,15 +408,24 @@ Item {
         else endDraw();
     }
 
-    function timestampName() {
+    // File name for the current capture session. Regenerated on every activate().
+    property string shotName: ""
+    property string lastStamp: ""
+    property int stampDup: 0
+
+    function newShotName() {
         var d = new Date();
-        function p(n) { return (n < 10 ? "0" : "") + n; }
-        return "shot-" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate())
-            + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + ".png";
+        function p(n, w) { var s = String(n); while (s.length < w) s = "0" + s; return s; }
+        var stamp = d.getFullYear() + p(d.getMonth() + 1, 2) + p(d.getDate(), 2)
+            + "-" + p(d.getHours(), 2) + p(d.getMinutes(), 2) + p(d.getSeconds(), 2)
+            + "-" + p(d.getMilliseconds(), 3);
+        // Same millisecond twice (can't really happen, but it's free to guard).
+        if (stamp === lastStamp) stamp += "-" + (++stampDup);
+        else { lastStamp = stamp; stampDup = 0; }
+        return "shot-" + stamp + ".png";
     }
 
-    readonly property string defaultPath: shotsDir + "/" + timestampName()
-
+    function shotPath() { return shotsDir + "/" + shotName; }
     function anchorOverlay() {
         if (!globalSel) return null;
         for (var i = 0; i < overlays.length; i++) {
@@ -508,8 +518,8 @@ Item {
     }
 
     function doCopy() {
-        var keep = ScreenshotConfig.copyToDisk;
-        var target = keep ? defaultPath : (root.tmpDir + "/qs-screenshot-copy.png");
+      var keep = ScreenshotConfig.copyToDisk;
+      var target = keep ? shotPath() : (root.tmpDir + "/qs-screenshot-copy-" + shotName);
         grabTo(target, function (ok) {
             if (ok) copyProc.run(target, keep);
             else root.finish("Capture failed", "", true, "");
@@ -517,7 +527,7 @@ Item {
     }
 
     function doSave() {
-        var auto = root.defaultPath;
+        var auto = root.shotPath;
         grabTo(auto, function (ok) {
             if (!ok) { root.finish("Capture failed", "", true, ""); return; }
             root.savedAuto = auto;
@@ -697,7 +707,7 @@ Item {
                     selectedIndex: root.selectedIndex
                     moveOffset: root.moveOffset
                     hoverWindow: root.hoverWindow
-                    screenshotName: root.timestampName()
+                    screenshotName: root.shotName()
 
                     onPressedAt: (gx, gy, ctrl) => root.pointerPressed(gx, gy, ctrl)
                     onMovedTo: (gx, gy, ctrl) => root.pointerMoved(gx, gy, ctrl)
