@@ -100,6 +100,6 @@ hl.bind(appMod .. " + B", hl.dsp.exec_cmd(vars.browser)) --Desc: Open Web Browse
 hl.bind(appMod .. " + P", hl.dsp.exec_cmd("plex-launcher")) --Desc: Open Plex
 hl.bind(appMod .. " + Y", hl.dsp.exec_cmd('launch-webapp "https://youtube.com"')) --Desc: YouTube App
 hl.bind(appMod .. " + M", hl.dsp.exec_cmd(vars.music)) --Desc: Plexamp
-hl.bind(appMod .. " + A", hl.dsp.exec_cmd('launch-webapp "https://chatgpt.com"')) --Desc: ChatGPT App
+hl.bind(appMod .. " + A", hl.dsp.exec_cmd('launch-webapp "https://claude.ai/"')) --Desc: Claude App
 hl.bind(appMod .. " + K", hl.dsp.exec_cmd('launch-webapp "http://192.168.0.100:5000/login"')) --Desc: Open Kavita
 hl.bind(appMod .. " + T", hl.dsp.exec_cmd(vars.terminal .. " -e btop")) --Desc: Open System Monitor (btop)
