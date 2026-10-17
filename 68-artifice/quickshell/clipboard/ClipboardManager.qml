@@ -36,11 +36,12 @@ Item {
     function close() { showing = false; }
 
     onShowingChanged: {
-        backdrop.visible = showing;
         panel.visible = showing;
         if (showing) {
             searchInput.text = "";
             searchInput.forceActiveFocus();
+            clipboardList.forceLayout();
+            clipboardList.positionViewAtBeginning();
         }
     }
 
@@ -51,31 +52,29 @@ Item {
         function close() { clipboardRoot.close(); }
     }
 
-    // ──── Backdrop: full-screen transparent click-to-dismiss ────
-    PanelWindow {
-        id: backdrop
-        visible: false
-        screen: clipboardRoot.screen
+    HyprlandFocusGrab {
+        windows: [panel]
+        active: clipboardRoot.showing
+        onCleared: clipboardRoot.showing = false
+    }
 
-        WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.namespace: "quickshell-clipboard-backdrop"
+    // Rows are matched by `key`; including the pinned state means a pin toggle always yields a
+    // fresh row, without relying on ScriptModel to refresh the contents of an existing one.
+    ScriptModel {
+        id: visibleItems
+        objectProp: "key"
 
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
-        }
+        values: {
+            var pinnedOnly = clipboardRoot.activeTab === "Pinned";
+            var query = searchInput.text.toLowerCase();
 
-        color: "transparent"
-
-        MouseArea {
-            anchors.fill: parent
-            onPressed: clipboardRoot.showing = false
+            return Services.ClipboardService.clipboardHistory
+                .filter(item => (!pinnedOnly || item.pinned)
+                    && (query === "" || (item.text && item.text.toLowerCase().includes(query))))
+                .map(item => Object.assign({ key: item.id + (item.pinned ? ":p" : ":u") }, item));
         }
     }
 
-    // ──── Panel: sized to content, protected from screen share ────
     PanelWindow {
         id: panel
         visible: false
@@ -163,26 +162,24 @@ Item {
                                 clip: true
 
                                 Keys.onPressed: event => {
-                                    if (event.key === Qt.Key_Down || (event.key === Qt.Key_S && event.modifiers & Qt.ControlModifier)) {
+                                    var ctrl = event.modifiers & Qt.ControlModifier;
+                                    if (event.key === Qt.Key_Down || (event.key === Qt.Key_S && ctrl)) {
                                         clipboardList.incrementCurrentIndex();
                                         event.accepted = true;
-                                    } else if (event.key === Qt.Key_Up || (event.key === Qt.Key_W && event.modifiers & Qt.ControlModifier)) {
+                                    } else if (event.key === Qt.Key_Up || (event.key === Qt.Key_W && ctrl)) {
                                         clipboardList.decrementCurrentIndex();
                                         event.accepted = true;
-                                    } else if (event.key === Qt.Key_Tab && event.modifiers & Qt.ControlModifier) {
+                                    } else if ((event.key === Qt.Key_Tab || event.key === Qt.Key_P) && ctrl) {
                                         if (clipboardList.currentItem) clipboardList.currentItem.pinClicked();
                                         event.accepted = true;
                                     } else if (event.key === Qt.Key_Tab) {
                                         clipboardRoot.activeTab = (clipboardRoot.activeTab === "Recent" ? "Pinned" : "Recent");
                                         event.accepted = true;
-                                    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || (event.key === Qt.Key_Space && event.modifiers & Qt.ControlModifier)) {
+                                    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || (event.key === Qt.Key_Space && ctrl)) {
                                         if (clipboardList.currentItem) clipboardList.currentItem.copyClicked();
                                         event.accepted = true;
-                                    } else if (event.key === Qt.Key_Delete || (event.key === Qt.Key_X && event.modifiers & Qt.ControlModifier)) {
+                                    } else if (event.key === Qt.Key_Delete || (event.key === Qt.Key_X && ctrl)) {
                                         if (clipboardList.currentItem) clipboardList.currentItem.deleteClicked();
-                                        event.accepted = true;
-                                    } else if ((event.key === Qt.Key_P || event.key === Qt.Key_Tab) && event.modifiers & Qt.ControlModifier) {
-                                        if (clipboardList.currentItem) clipboardList.currentItem.pinClicked();
                                         event.accepted = true;
                                     }
                                 }
@@ -225,37 +222,30 @@ Item {
                     highlightFollowsCurrentItem: true
                     currentIndex: 0
 
-                    add: Transition {
+                    // History changes while the panel is hidden; animating then leaves rows
+                    // stuck at stale positions once it opens.
+                    add: clipboardRoot.showing ? addTransition : null
+                    remove: clipboardRoot.showing ? removeTransition : null
+                    displaced: clipboardRoot.showing ? displacedTransition : null
+
+                    Transition {
+                        id: addTransition
                         NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200 }
                         NumberAnimation { property: "scale"; from: 0.9; to: 1; duration: 200 }
                     }
 
-                    remove: Transition {
+                    Transition {
+                        id: removeTransition
                         NumberAnimation { property: "opacity"; to: 0; duration: 200 }
                         NumberAnimation { property: "scale"; to: 0.9; duration: 200 }
                     }
 
-                    displaced: Transition {
+                    Transition {
+                        id: displacedTransition
                         NumberAnimation { property: "y"; duration: 200; easing.type: Easing.OutQuad }
                     }
 
-                    model: {
-                        var all = Services.ClipboardService.clipboardHistory;
-                        var filtered = all;
-
-                        if (clipboardRoot.activeTab === "Pinned") {
-                            filtered = filtered.filter(item => item.pinned);
-                        }
-
-                        if (searchInput.text !== "") {
-                            var query = searchInput.text.toLowerCase();
-                            filtered = filtered.filter(item =>
-                                item.text && item.text.toLowerCase().includes(query)
-                            );
-                        }
-
-                        return filtered;
-                    }
+                    model: visibleItems
 
                     delegate: ClipboardItemDelegate {
                         width: ListView.view.width

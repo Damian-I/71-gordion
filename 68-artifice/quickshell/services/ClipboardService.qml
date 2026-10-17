@@ -7,38 +7,54 @@ Item {
     id: service
     visible: false
 
-    // ──── Public State ────
     property var clipboardHistory: []
 
+    // A Process ignores `running = true` while it is running, so overlapping requests are
+    // queued; otherwise a held Delete key or two quick copies would be dropped.
+    property bool loadPending: false
+    property var manageQueue: []
 
-    // ──── Public API ────
     function copyItem(id) {
-        // Stop any existing copy process (triggers onRunningChanged → restart watcher)
+        // Stopping a running copy triggers onRunningChanged below, which restarts the watcher.
         clipboardCopyProcess.running = false;
         clipboardCopyProcess.command = ["qs-tools", "clipboard", "copy", "--id", String(id)];
         clipboardCopyProcess.running = true;
     }
 
     function deleteItem(id) {
-        clipboardManageProcess.command = ["qs-tools", "clipboard", "delete", "--id", String(id)];
-        clipboardManageProcess.running = true;
+        runManage(["qs-tools", "clipboard", "delete", "--id", String(id)]);
     }
 
     function clearHistory() {
-        clipboardManageProcess.command = ["qs-tools", "clipboard", "clear"];
-        clipboardManageProcess.running = true;
+        runManage(["qs-tools", "clipboard", "clear"]);
     }
 
     function pinItem(id) {
-        clipboardManageProcess.command = ["qs-tools", "clipboard", "pin", "--id", String(id)];
-        clipboardManageProcess.running = true;
+        runManage(["qs-tools", "clipboard", "pin", "--id", String(id)]);
     }
 
     function reload() {
+        if (clipboardLoadProcess.running) {
+            loadPending = true;
+            return;
+        }
         clipboardLoadProcess.running = true;
     }
 
-    // ──── Processes ────
+    function runManage(command) {
+        manageQueue.push(command);
+        if (!clipboardManageProcess.running) runNextManage();
+    }
+
+    function runNextManage() {
+        if (manageQueue.length === 0) {
+            reload();
+            return;
+        }
+        clipboardManageProcess.command = manageQueue.shift();
+        clipboardManageProcess.running = true;
+    }
+
     Process {
         id: clipboardLoadProcess
         command: ["qs-tools", "clipboard", "load"]
@@ -46,29 +62,30 @@ Item {
             onRead: data => {
                 try {
                     var loaded = JSON.parse(data);
-                    if (Array.isArray(loaded)) {
-                        service.clipboardHistory = loaded;
-                        console.log("[ClipboardService] Loaded", loaded.length, "items");
-                    }
+                    if (Array.isArray(loaded)) service.clipboardHistory = loaded;
                 } catch (e) {
                     console.log("[ClipboardService] Failed to parse:", e);
                 }
             }
         }
+        onExited: {
+            if (service.loadPending) {
+                service.loadPending = false;
+                running = true;
+            }
+        }
     }
 
+    // The watcher is paused while an item is copied back so that copy isn't recorded as a new entry.
     Process {
         id: clipboardCopyProcess
-        stdout: SplitParser { onRead: data => console.log("[ClipboardService] Copy stdout:", data) }
         stderr: SplitParser { onRead: data => console.log("[ClipboardService] Copy error:", data) }
 
         onRunningChanged: {
             if (running) {
                 clipboardWatcherDelayTimer.stop();
                 clipboardWatchProcess.running = false;
-                console.log("[ClipboardService] Copy started - pausing watcher");
             } else {
-                console.log("[ClipboardService] Copy finished - restarting watcher in 500ms");
                 clipboardWatcherDelayTimer.restart();
             }
         }
@@ -76,11 +93,7 @@ Item {
 
     Process {
         id: clipboardManageProcess
-        onExited: {
-            console.log("[ClipboardService] Management action finished, reloading...");
-            clipboardLoadProcess.running = true;
-        }
-        stdout: SplitParser { onRead: data => console.log("[ClipboardService] Manage stdout:", data) }
+        onExited: service.runNextManage()
         stderr: SplitParser { onRead: data => console.log("[ClipboardService] Manage error:", data) }
     }
 
@@ -88,31 +101,21 @@ Item {
         id: clipboardWatcherDelayTimer
         interval: 500
         repeat: false
-        onTriggered: {
-            console.log("[ClipboardService] Restarting clipboard watcher...");
-            clipboardWatchProcess.running = true;
-        }
+        onTriggered: clipboardWatchProcess.running = true
     }
 
+    // handle-change prints a line only when the history changed (never clipboard contents).
     Process {
         id: clipboardWatchProcess
         command: ["wl-paste", "--watch", "qs-tools", "clipboard", "handle-change"]
         running: true
         stdout: SplitParser {
-            onRead: data => {
-                console.log("[ClipboardService] Clipboard update:", data);
-                clipboardLoadProcess.running = true;
-            }
+            onRead: data => service.reload()
         }
         stderr: SplitParser {
-            onRead: data => {
-                console.log("[ClipboardService] Watcher error:", data);
-            }
+            onRead: data => console.log("[ClipboardService] Watcher error:", data)
         }
     }
 
-    // ──── Init ────
-    Component.onCompleted: {
-        clipboardLoadProcess.running = true;
-    }
+    Component.onCompleted: reload()
 }

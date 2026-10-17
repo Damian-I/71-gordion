@@ -5,6 +5,10 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
+const MAX_TEXT_BYTES: usize = 256 * 1024;
+const PASSWORD_MANAGER_HINT: &str = "x-kde-passwordManagerHint";
+const IGNORED_WINDOW_MARKERS: &[&str] = &["bitwarden"];
+
 #[derive(Serialize, Deserialize, Clone)]
 struct ClipEntry {
     id: String,
@@ -38,13 +42,52 @@ fn save_history(history: &[ClipEntry]) {
     util::write_json(&data_file(), &history.to_vec()).ok();
 }
 
+// Only images we captured ourselves are deleted; screenshots found by smart detection belong to the user.
+fn remove_managed_image(entry: &ClipEntry) {
+    if entry.entry_type != "image" {
+        return;
+    }
+    if let Some(ref path) = entry.image_path {
+        if path.starts_with(&img_dir().to_string_lossy().to_string()) {
+            fs::remove_file(path).ok();
+        }
+    }
+}
+
+fn insert_entry(history: &mut Vec<ClipEntry>, entry: ClipEntry) {
+    history.insert(0, entry);
+    save_history(&history[..]);
+}
+
+// Bitwarden doesn't set the password-manager MIME hint on Linux, so the focused window is the only
+// signal that a copy is a secret. Checked before anything else because the window may close on copy.
+fn copied_from_ignored_window() -> bool {
+    let stdout = match Command::new("hyprctl").args(["activewindow", "-j"]).output() {
+        Ok(o) if o.status.success() => o.stdout,
+        _ => return false,
+    };
+    let window: serde_json::Value = match serde_json::from_slice(&stdout) {
+        Ok(v) => v,
+        Err(_) => return false,
+    };
+    ["class", "initialClass", "title", "initialTitle"].iter().any(|key| {
+        let value = window.get(*key).and_then(|v| v.as_str()).unwrap_or("").to_lowercase();
+        IGNORED_WINDOW_MARKERS.iter().any(|marker| value.contains(marker))
+    })
+}
+
 pub fn run_load() {
     let history = load_history();
     println!("{}", serde_json::to_string(&history).unwrap());
 }
 
+// Prints a line only when the history changed; the shell reloads on each line, so it must not
+// contain clipboard contents (they end up in logs).
 pub fn run_handle_change() {
-    // Get MIME types
+    if copied_from_ignored_window() {
+        return;
+    }
+
     let types_out = match Command::new("wl-paste")
         .arg("--list-types")
         .output()
@@ -54,16 +97,19 @@ pub fn run_handle_change() {
     };
 
     let mimetypes: Vec<&str> = types_out.lines().collect();
+
+    if mimetypes.iter().any(|t| *t == PASSWORD_MANAGER_HINT) {
+        return;
+    }
+
     let mut history = load_history();
     let timestamp = Utc::now().timestamp_millis();
 
-    // Check for image
     let image_type = mimetypes.iter().find(|t| t.starts_with("image/"));
     if let Some(&img_type) = image_type {
-        // Wait for file to be written
+        // The screenshot tool copies before its file is on disk.
         std::thread::sleep(std::time::Duration::from_secs(1));
 
-        // Smart detection: check for recent screenshots
         let screenshot_dir = dirs::home_dir()
             .map(|h| h.join("Pictures/Screenshots"))
             .unwrap_or_default();
@@ -106,12 +152,9 @@ pub fn run_handle_change() {
                 timestamp,
                 pinned: false,
             };
-            history.insert(0, entry);
-            save_history(&history);
-            eprintln!("Saved image via Smart Detection: {}", path);
-            println!("Saved image: {}", path);
+            insert_entry(&mut history, entry);
+            println!("saved image");
         } else {
-            // Fallback: capture from clipboard
             let image_filename = format!("clipboard_{}.png", timestamp);
             let image_path = img_dir().join(&image_filename);
             let capture_type = if mimetypes.contains(&"image/png") {
@@ -120,9 +163,14 @@ pub fn run_handle_change() {
                 img_type
             };
 
+            let file = match fs::File::create(&image_path) {
+                Ok(f) => f,
+                Err(_) => return,
+            };
+
             let result = Command::new("wl-paste")
                 .args(["--type", capture_type])
-                .stdout(fs::File::create(&image_path).unwrap())
+                .stdout(file)
                 .status();
 
             if let Ok(status) = result {
@@ -136,9 +184,8 @@ pub fn run_handle_change() {
                         timestamp,
                         pinned: false,
                     };
-                    history.insert(0, entry);
-                    save_history(&history);
-                    println!("Saved image: {}", image_path.display());
+                    insert_entry(&mut history, entry);
+                    println!("saved image");
                 } else {
                     fs::remove_file(&image_path).ok();
                 }
@@ -158,25 +205,39 @@ pub fn run_handle_change() {
             if text.is_empty() {
                 return;
             }
-            // Dedup
+            if text.len() > MAX_TEXT_BYTES {
+                eprintln!("Skipping oversized text ({} bytes)", text.len());
+                return;
+            }
+
             if let Some(first) = history.first() {
-                if first.entry_type == "text" && first.text.as_deref() == Some(&text) {
+                if first.entry_type == "text" && first.text.as_deref() == Some(text.as_str()) {
                     return;
                 }
             }
 
-            let entry = ClipEntry {
-                id: timestamp.to_string(),
-                entry_type: "text".into(),
-                text: Some(text.clone()),
-                image_path: None,
-                timestamp,
-                pinned: false,
+            // Re-copying something already in the history moves it to the top instead of duplicating it.
+            let existing = history.iter().position(|e| {
+                e.entry_type == "text" && e.text.as_deref() == Some(text.as_str())
+            });
+
+            let entry = match existing {
+                Some(pos) => {
+                    let mut e = history.remove(pos);
+                    e.timestamp = timestamp;
+                    e
+                }
+                None => ClipEntry {
+                    id: timestamp.to_string(),
+                    entry_type: "text".into(),
+                    text: Some(text),
+                    image_path: None,
+                    timestamp,
+                    pinned: false,
+                },
             };
-            history.insert(0, entry);
-            save_history(&history);
-            let display = if text.len() > 30 { &text[..30] } else { &text };
-            println!("Saved text: {}...", display);
+            insert_entry(&mut history, entry);
+            println!("saved text");
         }
     }
 }
@@ -225,14 +286,7 @@ pub fn run_delete(id: &str) {
             eprintln!("Cannot delete pinned item");
             return;
         }
-        // Clean up image file if in our img_dir
-        if entry.entry_type == "image" {
-            if let Some(ref path) = entry.image_path {
-                if path.starts_with(&img_dir().to_string_lossy().to_string()) {
-                    fs::remove_file(path).ok();
-                }
-            }
-        }
+        remove_managed_image(entry);
     }
 
     history.retain(|e| e.id != id);
@@ -253,16 +307,10 @@ pub fn run_pin(id: &str) {
 
 pub fn run_clear() {
     let history = load_history();
-    let img_dir_str = img_dir().to_string_lossy().to_string();
 
-    // Remove image files for non-pinned items
     for item in &history {
-        if !item.pinned && item.entry_type == "image" {
-            if let Some(ref path) = item.image_path {
-                if path.starts_with(&img_dir_str) {
-                    fs::remove_file(path).ok();
-                }
-            }
+        if !item.pinned {
+            remove_managed_image(item);
         }
     }
 
