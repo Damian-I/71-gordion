@@ -13,6 +13,7 @@ mod wifi;
 mod lyrics;
 mod layout;
 mod colorpicker;
+mod controlcenter;
 
 
 
@@ -95,6 +96,22 @@ enum Commands {
     Colorpicker {
         #[command(subcommand)]
         cmd: ColorpickerCmd,
+    },
+    /// Control center queries and actions
+    #[command(name = "controlcenter", alias = "control-center")]
+    ControlCenter {
+        #[command(subcommand)]
+        cmd: ControlCenterCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum ControlCenterCmd {
+    Keybinds,
+    Info,
+    #[command(alias = "action")]
+    Actions {
+        action: String,
     },
 }
 
@@ -393,6 +410,11 @@ fn main() {
         },
         Commands::Colorpicker { cmd } => match cmd {
             ColorpickerCmd::Copy { value } => colorpicker::copy_color(&value),
+        },
+        Commands::ControlCenter { cmd } => match cmd {
+            ControlCenterCmd::Keybinds => controlcenter::run_keybinds(),
+            ControlCenterCmd::Info => controlcenter::run_info(),
+            ControlCenterCmd::Actions { action } => controlcenter::run_action(&action),
         },
     }
 }

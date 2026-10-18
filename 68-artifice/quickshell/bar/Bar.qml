@@ -10,6 +10,7 @@ import qs.clipboard
 import qs.power
 import qs.cheatsheet
 import qs.nightlight
+import qs.controlcenter
 
 Rectangle {
     id: root
@@ -31,6 +32,7 @@ Rectangle {
         if (except !== powerMenuLoader && powerMenuLoader.active) powerMenuLoader.item.visible = false
         if (except !== cheatSheetLoader && cheatSheetLoader.active) cheatSheetLoader.item.visible = false
         if (except !== nightlightPanelLoader && nightlightPanelLoader.active) nightlightPanelLoader.item.visible = false
+        if (except !== controlCenterLoader && controlCenterLoader.active && controlCenterLoader.item) controlCenterLoader.item.close()
     }
 
     MouseArea {
@@ -175,6 +177,38 @@ Rectangle {
             onDndToggled: Services.NotificationService.toggleDnd()
         }
 
+        Rectangle {
+            id: controlCenterIcon
+            width: Theme.Theme.barItemWidth
+            height: Theme.Theme.barItemHeight
+            color: ccIconMouse.containsMouse ? Theme.Theme.hover : "transparent"
+            radius: Theme.Theme.radiusMedium
+
+            Text {
+                anchors.centerIn: parent
+                text: "󰒓"
+                color: (controlCenterLoader.active && controlCenterLoader.item && controlCenterLoader.item.showing)
+                    ? Theme.Theme.primary : Theme.Theme.text
+                font.pixelSize: Theme.Theme.fontSizeMedium
+                font.family: "Symbols Nerd Font"
+            }
+
+            MouseArea {
+                id: ccIconMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (!controlCenterLoader.active) {
+                        controlCenterLoader.active = true;
+                    } else if (controlCenterLoader.item) {
+                        if (!controlCenterLoader.item.showing) closePanels(controlCenterLoader)
+                        controlCenterLoader.item.toggle();
+                    }
+                }
+            }
+        }
+
         PowerIcon {
             onClicked: {
                 if (!powerMenuLoader.active) {
@@ -269,6 +303,18 @@ Rectangle {
         onLoaded: {
             closePanels(nightlightPanelLoader)
             item.visible = true
+        }
+    }
+
+    Loader {
+        id: controlCenterLoader
+        active: false
+        sourceComponent: Component { ControlCenter {
+            activeScreen: root.activeScreen
+        }}
+        onLoaded: {
+            closePanels(controlCenterLoader)
+            item.open()
         }
     }
 }
