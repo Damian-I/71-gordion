@@ -22,16 +22,8 @@ alias ll='eza -la --classify --group-directories-first --color=auto --git'
 alias l.='eza -d .* --classify --group-directories-first --color=auto'
 alias grep='grep --color=auto'
 
-# Bash prompt
-color_LINS="\[\e[38;5;39m\]"  # Blue for the lines/borders
-color_BARS="\[\e[38;5;240m\]" # Gray for brackets/bars
-color_USER="\[\e[38;5;39m\]"  # Blue for username
-color_ATSG="\[\e[38;5;39m\]"  # Blue for @
-color_HOST="\[\e[38;5;39m\]"  # Blue for hostname
-color_CDIR="\[\e[38;5;214m\]" # Orange for current dir
-color_PROM="\[\e[38;5;39m\]"  # Blue for prompt arrow
-color_NOCL="\[\e[0m\]"        # Reset
-export PS1="${color_LINS}┌─${color_BARS}[${color_USER}\u${color_ATSG}@${color_HOST}\h${color_BARS}]${color_LINS}──${color_BARS}[${color_CDIR}\w${color_BARS}]\n${color_LINS}└${color_PROM}─▶${color_NOCL} "
+# Starship prompt
+eval "$(starship init bash)"
 
 # Directories
 alias ..='cd ..'

@@ -1,0 +1,40 @@
+add_newline = false
+command_timeout = 500
+
+format = """
+[┌─](fg:39)[\\[](fg:240)$username[@](fg:39)$hostname[\\]](fg:240)[──](fg:39)[\\[](fg:240)$directory[\\]](fg:240)$git_branch$git_status
+[└](fg:39)$character"""
+
+[username]
+show_always = true
+style_user = "fg:39"
+style_root = "fg:196 bold"
+format = "[$user]($style)"
+
+[hostname]
+ssh_only = false
+style = "fg:39"
+format = "[$hostname]($style)"
+
+[directory]
+style = "fg:214"
+format = "[$path]($style)"
+truncation_length = 0
+truncate_to_repo = false
+home_symbol = "~"
+
+[git_branch]
+symbol = ""
+style = "fg:114"
+format = "[──](fg:39)[\\[](fg:240)[$branch]($style)[\\]](fg:240)"
+
+[git_status]
+style = "fg:114"
+format = '([\[$all_status$ahead_behind\]]($style))'
+disabled = false
+
+[character]
+success_symbol = "[─▶](fg:39) "
+error_symbol = "[─▶](fg:196) "
+vimcmd_symbol = "[─▶](fg:240) "
+format = "$symbol"
