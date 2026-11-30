@@ -1,0 +1,443 @@
+#!/bin/bash
+
+set -euo pipefail
+
+SCRIPT_PATH="$(realpath "${BASH_SOURCE[0]}")"
+DEFAULT_COMICS_DIR="/mnt/vault/media/books/comics/marvel"
+DEFAULT_MANGA_DIR="/mnt/vault/media/books/manga/"
+OWNER="568:568"
+FILE_PERMS="0660"
+DIR_PERMS="0777"
+DRY_RUN=false
+# Change this to $(nproc) if your vault is on a fast SSD/NVMe. 
+# Defaults to 2 to prevent mechanical HDD thrashing.
+MAX_ARCHIVE_JOBS=2
+
+### ---------- single archive processor (hidden parallel worker) ----------
+
+if [[ "${1:-}" == "--process-single" ]]; then
+  file="$2"
+  do_convert="$3"
+  do_integrity="$4"
+  do_webp="$5"
+  DRY_RUN_ARG="$6"
+  prog_dir="$7"
+  total_files="$8"
+  MASTER_TMP_DIR="$9"
+
+  ext="${file##*.}"
+  ext="${ext,,}" # lowercase
+  dir="${file%/*}"
+  base="${file##*/}"
+  
+  is_target_ext=false
+  # Currently only CBR, but more will be added later
+  if [[ "$ext" == "cbr" ]]; then
+    is_target_ext=true
+  fi
+
+  should_process=false
+  if $is_target_ext && [[ "$do_convert" == "true" ]]; then
+    should_process=true
+  fi
+  if ! $is_target_ext && ( [[ "$do_integrity" == "true" ]] || [[ "$do_webp" == "true" ]] ); then
+    should_process=true
+  fi
+
+  if ! $should_process; then
+    # Even if not processed, we update progress so the counter increments
+    touch "$prog_dir/$$_$RANDOM"
+    curr=$(ls -f "$prog_dir" | grep -v '^\.' | wc -l)
+    printf "\r\033[K[%d/%d] Checking %s..." "$curr" "$total_files" "${base:0:40}"
+    exit 0
+  fi
+
+  tmp="$(mktemp -d -p "$MASTER_TMP_DIR")"
+  rebuild=false
+  
+  # Extract
+  if ! 7z x -y "$file" -o"$tmp" >/dev/null 2>&1; then
+    rm -rf "$tmp"
+    touch "$prog_dir/$$_$RANDOM"
+    curr=$(ls -f "$prog_dir" | grep -v '^\.' | wc -l)
+    printf "\r\033[K[%d/%d] Error extracting %s\n" "$curr" "$total_files" "${base:0:40}"
+    exit 0
+  fi
+
+  if $is_target_ext; then
+    rebuild=true
+    out_file="${file%.*}.cbz"
+  else
+    out_file="$file"
+  fi
+
+  # Integrity
+  if [[ "$do_integrity" == "true" ]]; then
+    ### --- Handle ComicInfo.xml duplicates ---
+    mapfile -t comicinfo < <(find "$tmp" -iname "ComicInfo.xml")
+    count="${#comicinfo[@]}"
+
+    if ((count == 0)); then
+      echo -e "\r\033[KMISSING   : $dir/$base"
+    elif ((count > 1)); then
+      shallowest="${comicinfo[0]}"
+      rel_shallow="${shallowest#"$tmp/"}"
+      rel_shallow_slashes="${rel_shallow//\//}"
+      depth_shallowest=$((${#rel_shallow} - ${#rel_shallow_slashes}))
+      
+      for f in "${comicinfo[@]}"; do
+        rel_f="${f#"$tmp/"}"
+        rel_f_slashes="${rel_f//\//}"
+        depth_f=$((${#rel_f} - ${#rel_f_slashes}))
+        
+        if (( depth_f < depth_shallowest )); then
+          shallowest="$f"
+          depth_shallowest=$depth_f
+        fi
+      done
+      for f in "${comicinfo[@]}"; do
+        if [[ "$f" != "$shallowest" ]]; then
+          if [[ "$DRY_RUN_ARG" == "false" ]]; then
+            rm -f "$f"
+          fi
+          rebuild=true
+        fi
+      done
+      if [[ "$DRY_RUN_ARG" == "true" ]]; then
+        echo -e "\r\033[K[DRY RUN] Would REMOVE DUPLICATE ComicInfo.xml for: $dir/$base"
+      else
+        echo -e "\r\033[KDUPLICATES REMOVED : $dir/$base (kept shallowest ComicInfo.xml)"
+      fi
+    fi
+
+    ### --- Remove junk files ---
+    if [[ "$DRY_RUN_ARG" == "true" ]]; then
+      junk_found=$(find "$tmp" -type f ! \( \
+          -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o \
+          -iname "*.gif" -o -iname "*.webp" -o -iname "*.avif" -o \
+          -iname "ComicInfo.xml" \
+          \) -print)
+      if [[ -n "$junk_found" ]]; then
+        rebuild=true
+      fi
+    else
+      junk_deleted=$(find "$tmp" -type f ! \( \
+          -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o \
+          -iname "*.gif" -o -iname "*.webp" -o -iname "*.avif" -o \
+          -iname "ComicInfo.xml" \
+          \) -delete -print)
+      if [[ -n "$junk_deleted" ]]; then
+        rebuild=true
+      fi
+    fi
+  fi
+
+  # Webp
+  if [[ "$do_webp" == "true" ]]; then
+    img_count=$(find "$tmp" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" \) | wc -l)
+    if (( img_count > 0 )); then
+      find "$tmp" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" \) -print0 | \
+      xargs -0 -P 2 -I {} bash -c '
+        f="{}"
+        out="${f%.*}.webp"
+        if cwebp -q 85 -m 6 -quiet "$f" -o "$out"; then
+          rm -f "$f"
+        fi
+      '
+      rebuild=true
+    fi
+  fi
+
+  # Progress tracking
+  touch "$prog_dir/$$_$RANDOM"
+  # Using ls -f is faster and prevents sorting
+  curr=$(ls -f "$prog_dir" | grep -v '^\.' | wc -l)
+
+  if $rebuild; then
+    if [[ "$DRY_RUN_ARG" == "true" ]]; then
+      if $is_target_ext; then
+        echo -e "\r\033[K[$curr/$total_files] [DRY RUN] Would CONVERT & REBUILD: $file -> $out_file"
+      else
+        echo -e "\r\033[K[$curr/$total_files] [DRY RUN] Would REBUILD: $file"
+      fi
+    else
+      rm -f "$out_file"
+      (cd "$tmp" && 7z a -tzip "$out_file" ./* >/dev/null)
+      if $is_target_ext; then
+        rm -f "$file"
+      fi
+      if $is_target_ext; then
+        echo -e "\r\033[K[$curr/$total_files] CONVERTED & PROCESSED: $file -> $out_file"
+      else
+        echo -e "\r\033[K[$curr/$total_files] PROCESSED: $file"
+      fi
+    fi
+  else
+    printf "\r\033[K[%d/%d] Checked %s..." "$curr" "$total_files" "${base:0:40}"
+  fi
+  rm -rf "$tmp"
+
+  exit 0
+fi
+
+### ---------- setup ----------
+
+if [[ "${1:-}" == "--dry-run" ]]; then
+  DRY_RUN=true
+  echo ">>> DRY RUN MODE ENABLED - No changes will be made <<<"
+fi
+
+cleanup() {
+  if [[ -n "${MASTER_TMP_DIR:-}" && -d "$MASTER_TMP_DIR" ]]; then
+    rm -rf "$MASTER_TMP_DIR"
+  fi
+}
+trap cleanup EXIT INT TERM HUP
+
+MASTER_TMP_DIR="$(mktemp -d)"
+
+### ---------- helpers ----------
+
+check_dependencies() {
+  local do_webp="$1"
+  local missing=false
+  if ! command -v 7z &> /dev/null; then
+    echo "ERROR: '7z' is not installed."
+    missing=true
+  fi
+  if [[ "$do_webp" == "true" ]] && ! command -v cwebp &> /dev/null; then
+    echo "ERROR: 'cwebp' is not installed."
+    missing=true
+  fi
+  if ! command -v xargs &> /dev/null; then
+    echo "ERROR: 'xargs' is not installed."
+    missing=true
+  fi
+  if $missing; then
+    exit 1
+  fi
+}
+
+choose_type_and_dir() {
+  echo
+  echo "Choose media type:"
+  echo "  1) Comics"
+  echo "  2) Manga"
+  read -rp "Selection [1-2]: " tsel
+
+  case "$tsel" in
+  2)
+    MEDIA_TYPE="manga"
+    DEFAULT_DIR="$DEFAULT_MANGA_DIR"
+    ;;
+  *)
+    MEDIA_TYPE="comics"
+    DEFAULT_DIR="$DEFAULT_COMICS_DIR"
+    ;;
+  esac
+
+  echo
+  echo "Choose directory:"
+  echo "  1) Default ($DEFAULT_DIR)"
+  echo "  2) Current directory ($(pwd))"
+  echo "  3) Custom path"
+  read -rp "Selection [1-3]: " dsel
+
+  case "$dsel" in
+  2) SCAN_DIR="$(pwd)" ;;
+  3)
+    read -rp "Enter path: " SCAN_DIR
+    ;;
+  *) SCAN_DIR="$DEFAULT_DIR" ;;
+  esac
+
+  if [[ ! -d "$SCAN_DIR" ]]; then
+    echo "Invalid directory"
+    exit 1
+  fi
+}
+
+apply_permissions() {
+  echo
+
+  if [[ "$SCAN_DIR" != /mnt/vault/media/books/* && "$SCAN_DIR" != "/mnt/vault/media/books" ]]; then
+    echo "Skipping permissions: $SCAN_DIR is not within /mnt/vault/media/books/"
+    return
+  fi
+
+  if [[ "$DRY_RUN" == true ]]; then
+    echo "[DRY RUN] Would apply ownership ($OWNER) and permissions (Dir: $DIR_PERMS, File: $FILE_PERMS) to: $SCAN_DIR"
+    return
+  fi
+  
+  echo "About to apply permissions. Press Enter to continue and provide sudo password if needed."
+  read -r
+  
+  echo "Applying ownership and permissions…"
+  sudo bash -c '
+    chown -R "$2" "$1"
+    find "$1" -type d -exec chmod "$3" {} +
+    find "$1" -type f -exec chmod "$4" {} +
+  ' _ "$SCAN_DIR" "$OWNER" "$DIR_PERMS" "$FILE_PERMS"
+}
+
+### ---------- actions ----------
+
+process_archives() {
+  local do_convert="$1"
+  local do_integrity="$2"
+  local do_webp="$3"
+
+  echo
+  echo "Processing archives in parallel ($MAX_ARCHIVE_JOBS jobs)…"
+  
+  local prog_dir="$(mktemp -d -p "$MASTER_TMP_DIR")"
+  local total_files
+  total_files=$(find "$SCAN_DIR" -type f \( -iname "*.cbz" -o -iname "*.cbr" \) | wc -l)
+
+  if (( total_files == 0 )); then
+    echo "No archives found."
+    return
+  fi
+
+  find "$SCAN_DIR" -type f \( -iname "*.cbz" -o -iname "*.cbr" \) -print0 | \
+    xargs -0 -P "$MAX_ARCHIVE_JOBS" -I {} bash -c '"$0" --process-single "{}" "$1" "$2" "$3" "$4" "$5" "$6" "$7"' "$SCRIPT_PATH" "$do_convert" "$do_integrity" "$do_webp" "$DRY_RUN" "$prog_dir" "$total_files" "$MASTER_TMP_DIR"
+  echo "" # Add newline after progress tracking
+}
+
+remove_zombie_archives() {
+  echo
+  echo "Removing zombie target archive files…"
+  while IFS= read -r -d '' cbr; do
+    if [[ -f "${cbr%.*}.cbz" ]]; then
+      if [[ "$DRY_RUN" == true ]]; then
+        echo "[DRY RUN] Would REMOVE zombie: $cbr"
+      else
+        rm "$cbr"
+        echo "REMOVED   : $cbr"
+      fi
+    fi
+  done < <(find "$SCAN_DIR" -name "*.cbr" -print0)
+}
+
+rename_manga() {
+  echo
+  echo "Renaming manga files…"
+  while IFS= read -r -d '' f; do
+    dir="${f%/*}"
+    base="${f##*/}"
+    ext="${base##*.}"
+    name="${base%.*}"
+    title="${dir##*/}"
+
+    # Match pattern: <space> Volume/Chapter <space> (Year)
+    if [[ "$name" =~ \ ([vV]?[0-9\.]+)\ \(([0-9]{4})\) ]]; then
+      ch_vol="${BASH_REMATCH[1]}"
+      year="(${BASH_REMATCH[2]})"
+
+      # If ch_vol is just numbers/dots, prepend 'c'
+      if [[ "$ch_vol" =~ ^[0-9\.]+$ ]]; then
+          ch_vol="c${ch_vol}"
+      fi
+
+      new_name="${title} ${ch_vol} ${year}.${ext}"
+      if [[ "$base" != "$new_name" ]]; then
+          if [[ "$DRY_RUN" == true ]]; then
+            echo "[DRY RUN] Would RENAME  : $base -> $new_name"
+          else
+            mv "$f" "$dir/$new_name"
+            echo "RENAMED   : $base -> $new_name"
+          fi
+      fi
+    fi
+  done < <(find "$SCAN_DIR" -type f \( -name "*.cbz" -o -name "*.cbr" \) -print0)
+}
+
+### ---------- menu ----------
+
+choose_type_and_dir
+
+while true; do
+  echo
+  echo "--- DRY RUN STATE: $(if [[ "$DRY_RUN" == true ]]; then echo "ON"; else echo "OFF"; fi) ---"
+  
+  if [[ "$MEDIA_TYPE" == "manga" ]]; then
+    echo "Choose actions (space-separated):"
+    echo "  1) Convert Target Archives → CBZ"
+    echo "  2) Remove zombie target archive files"
+    echo "  3) Check CBZ metadata & clean junk"
+    echo "  4) Rename Manga files"
+    echo "  5) Convert Images to WebP (Optimizes Size)"
+    echo "  6) Full pass (1 + 2 + 3 + 4 + 5)"
+    echo "  d) Toggle Dry Run"
+    echo "  q) Quit"
+  else
+    echo "Choose actions (space-separated):"
+    echo "  1) Convert Target Archives → CBZ"
+    echo "  2) Remove zombie target archive files"
+    echo "  3) Check CBZ metadata & clean junk"
+    echo "  4) Convert Images to WebP (Optimizes Size)"
+    echo "  5) Full pass (1 + 2 + 3 + 4)"
+    echo "  d) Toggle Dry Run"
+    echo "  q) Quit"
+  fi
+  read -rp "Selection: " actions
+
+  if [[ "$actions" == "q" ]]; then
+    exit 0
+  fi
+
+  if [[ "$actions" == *"d"* ]]; then
+    if [[ "$DRY_RUN" == true ]]; then
+      DRY_RUN=false
+    else
+      DRY_RUN=true
+    fi
+    # If standard actions were provided along with 'd', strip 'd' and run them
+    actions="${actions//d/}"
+    if [[ -z "${actions// /}" ]]; then
+      continue
+    fi
+  fi
+
+  do_convert=false
+  do_zombie=false
+  do_integrity=false
+  do_rename=false
+  do_webp=false
+
+  for a in $actions; do
+    if [[ "$MEDIA_TYPE" == "manga" ]]; then
+      case "$a" in
+      1) do_convert=true ;;
+      2) do_zombie=true ;;
+      3) do_integrity=true ;;
+      4) do_rename=true ;;
+      5) do_webp=true ;;
+      6) do_convert=true; do_zombie=true; do_integrity=true; do_rename=true; do_webp=true ;;
+      esac
+    else
+      case "$a" in
+      1) do_convert=true ;;
+      2) do_zombie=true ;;
+      3) do_integrity=true ;;
+      4) do_webp=true ;;
+      5) do_convert=true; do_zombie=true; do_integrity=true; do_webp=true ;;
+      esac
+    fi
+  done
+  
+  check_dependencies "$do_webp"
+
+  if $do_zombie; then remove_zombie_archives; fi
+  if $do_rename; then rename_manga; fi
+  
+  if $do_convert || $do_integrity || $do_webp; then
+    process_archives "$do_convert" "$do_integrity" "$do_webp"
+  fi
+  
+  apply_permissions
+  echo
+  echo "Done."
+  break
+done

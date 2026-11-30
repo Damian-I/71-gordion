@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+import os
+import sys
+import subprocess
+
+VIDEO_EXTS = {".mkv", ".mp4", ".avi", ".m4v", ".wmv"}
+SUB_EXTS = {".srt", ".ass", ".ssa", ".vtt"}
+ENGLISH_TAGS = {"en"}
+MODIFIER_TAGS = {"forced", "sdh", "cc", "default", "hi"}
+
+RED = "\033[91m"
+YELLOW = "\033[93m"
+GREEN = "\033[92m"
+CYAN = "\033[96m"
+RESET = "\033[0m"
+
+GREP_PATTERN = r"yts|yify|subscene|opensubtitles|addic7ed|podnapisi|subsplease|rarbg|eztv|fmovies|123movies|\.torrent|\.srt\b|www\.|https?://|@[A-Za-z0-9_]+|discord\.gg|telegram|facebook\.com|instagram\.com|subtitle(s)? (by|from|source)|synced (by|and)|resynced (by|and)|translated (by|and)|ripped by|uploaded by|encoded by|subtitles? provided|download (this|more)|visit us at"
+
+
+def clean_watermarks_in_subtitles(root_dir):
+    print(f"{CYAN}Scanning for subtitle promotional watermarks...{RESET}")
+
+    try:
+        cmd = [
+            "find",
+            root_dir,
+            "-type",
+            "f",
+            "-iname",
+            "*.srt",
+            "-size",
+            "-4096c",
+            "-exec",
+            "grep",
+            "-Ein",
+            GREP_PATTERN,
+            "{}",
+            "+",
+        ]
+        result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        output = result.stdout.strip()
+    except Exception as e:
+        print(f"{RED}Failed to run find/grep check: {e}{RESET}")
+        return
+
+    if not output:
+        print(f"{GREEN}No watermark lines found in small subtitles.{RESET}\n")
+        return
+
+    matches_by_file = {}
+    for line in output.splitlines():
+        parts = line.split(":", 1)
+        if len(parts) == 2:
+            filepath, rest = parts
+            line_parts = rest.split(":", 1)
+            if len(line_parts) == 2:
+                lineno = line_parts[0]
+                content = line_parts[1]
+                matches_by_file.setdefault(filepath, []).append((lineno, content))
+
+    print(f"{RED}--- FOUND WATERMARK LINES IN SUBTITLES ---{RESET}")
+    for filepath, items in matches_by_file.items():
+        rel_path = os.path.relpath(filepath, root_dir)
+        print(f"{CYAN}{rel_path}{RESET}")
+        for lineno, content in items:
+            print(f"  Line {lineno}: {YELLOW}{content.strip()}{RESET}")
+    print()
+
+    print(f"Found matches across {len(matches_by_file)} subtitle files.")
+    while True:
+        choice = input(
+            "Do you want to (c)lean (remove these lines via sed), (s)elect individually, or (skip)? [c/s/skip]: "
+        ).lower()
+        if choice == "skip" or choice == "q":
+            print("Watermark cleanup skipped.")
+            break
+        elif choice == "c":
+            cleaned_count = 0
+            for filepath, items in matches_by_file.items():
+                linenos = [lineno for lineno, _ in items]
+                sed_expr = ";".join([f"{ln}d" for ln in linenos])
+                try:
+                    subprocess.run(["sed", "-i", sed_expr, filepath], check=True)
+                    cleaned_count += 1
+                except Exception as e:
+                    print(f"Failed to clean {filepath}: {e}")
+            print(
+                f"{GREEN}Successfully cleaned watermarks from {cleaned_count} subtitle files.{RESET}\n"
+            )
+            break
+        elif choice == "s":
+            cleaned_count = 0
+            for filepath, items in matches_by_file.items():
+                rel_path = os.path.relpath(filepath, root_dir)
+                ans = input(f"Clean watermarks from {rel_path}? [y/N]: ").lower()
+                if ans == "y":
+                    linenos = [lineno for lineno, _ in items]
+                    sed_expr = ";".join([f"{ln}d" for ln in linenos])
+                    try:
+                        subprocess.run(["sed", "-i", sed_expr, filepath], check=True)
+                        cleaned_count += 1
+                    except Exception as e:
+                        print(f"Failed to clean {filepath}: {e}")
+            print(
+                f"{GREEN}Successfully cleaned watermarks from {cleaned_count} subtitle files.{RESET}\n"
+            )
+            break
+        else:
+            print("Invalid choice.")
+
+
+def analyze_directory(root_dir):
+    to_delete = []
+    uncertain = []
+    to_rename = []
+
+    for dirpath, dirnames, filenames in os.walk(root_dir):
+        videos = [f for f in filenames if os.path.splitext(f)[1].lower() in VIDEO_EXTS]
+        subs = [f for f in filenames if os.path.splitext(f)[1].lower() in SUB_EXTS]
+
+        video_bases = [os.path.splitext(v)[0] for v in videos]
+
+        for sub in subs:
+            sub_name, sub_ext = os.path.splitext(sub)
+
+            matched_base = None
+            needs_rename_to = None
+            test_sub_name = sub_name
+
+            for vbase in video_bases:
+                if sub_name == vbase or sub_name.startswith(vbase + "."):
+                    if matched_base is None or len(vbase) > len(matched_base):
+                        matched_base = vbase
+
+            if not matched_base:
+                for vbase in video_bases:
+                    if "[av1]" in vbase.lower():
+                        for old_codec in [
+                            "[h264]",
+                            "[x264]",
+                            "[h265]",
+                            "[x265]",
+                            "[hevc]",
+                            "[H264]",
+                            "[H265]",
+                            "[X264]",
+                            "[X265]",
+                            "[HEVC]",
+                        ]:
+                            if old_codec in sub_name:
+                                import re
+
+                                av1_match = re.search(r"\[av1\]", vbase, re.IGNORECASE)
+                                av1_str = av1_match.group(0) if av1_match else "[AV1]"
+
+                                test_sub = sub_name.replace(old_codec, av1_str)
+                                if test_sub == vbase or test_sub.startswith(
+                                    vbase + "."
+                                ):
+                                    matched_base = vbase
+                                    test_sub_name = test_sub
+                                    needs_rename_to = os.path.join(
+                                        dirpath, test_sub + sub_ext
+                                    )
+                                    break
+                    if matched_base:
+                        break
+
+            full_path = os.path.join(dirpath, sub)
+            rel_path = os.path.relpath(full_path, root_dir)
+
+            if not matched_base:
+                to_delete.append(
+                    (rel_path, full_path, "Orphaned (no matching video file)")
+                )
+                continue
+
+            tags_str = test_sub_name[len(matched_base) :]
+            if not tags_str:
+                uncertain.append((rel_path, "No language tags (e.g. video.srt)"))
+                continue
+
+            tags = [t.lower() for t in tags_str.split(".") if t]
+
+            has_english = False
+            has_foreign = False
+            has_uncertain = False
+
+            for tag in tags:
+                if tag in ENGLISH_TAGS:
+                    has_english = True
+                elif tag in MODIFIER_TAGS:
+                    pass
+                elif (len(tag) in (2, 3) and tag.isalpha()) or (
+                    "-" in tag
+                    and len(tag.split("-")) == 2
+                    and all(len(p) in (2, 3) and p.isalpha() for p in tag.split("-"))
+                ):
+                    has_foreign = True
+                else:
+                    has_uncertain = True
+
+            if has_english and not has_foreign:
+                if needs_rename_to:
+                    to_rename.append((rel_path, full_path, needs_rename_to))
+            elif has_foreign:
+                to_delete.append((rel_path, full_path, f"Foreign language tag: {tags}"))
+            else:
+                if has_uncertain:
+                    to_delete.append(
+                        (rel_path, full_path, f"Non-English (Unrecognized tag): {tags}")
+                    )
+                else:
+                    if needs_rename_to:
+                        to_rename.append((rel_path, full_path, needs_rename_to))
+
+    return to_delete, uncertain, to_rename
+
+
+def main():
+    root_dir = os.getcwd()
+    print(f"{CYAN}Scanning directory: {root_dir}{RESET}\n")
+
+    clean_watermarks_in_subtitles(root_dir)
+
+    to_delete, uncertain, to_rename = analyze_directory(root_dir)
+
+    if to_rename:
+        print(f"{CYAN}--- SUBTITLES TO RENAME (Matching AV1 Codec) ---{RESET}")
+        for rel_path, old_path, new_path in to_rename:
+            new_rel = os.path.relpath(new_path, root_dir)
+            try:
+                os.rename(old_path, new_path)
+                print(f"{GREEN}[Renamed]{RESET} {rel_path}\n    -> {new_rel}")
+            except Exception as e:
+                print(f"{RED}[Failed]{RESET} renaming {rel_path}: {e}")
+        print()
+
+    if not to_delete and not uncertain and not to_rename:
+        print(f"{GREEN}No non-compliant subtitles found!{RESET}")
+        return
+
+    if uncertain:
+        print(f"{YELLOW}--- UNCERTAIN SUBTITLES (Skipping these) ---{RESET}")
+        for rel_path, reason in uncertain:
+            print(f"{YELLOW}[?] {rel_path} - {reason}{RESET}")
+        print()
+
+    if to_delete:
+        print(f"{RED}--- SUBTITLES TO DELETE ---{RESET}")
+        for rel_path, full_path, reason in to_delete:
+            print(f"{RED}[X] {rel_path} - {CYAN}{reason}{RESET}")
+        print()
+
+        print(f"Found {len(to_delete)} subtitles to delete.")
+        while True:
+            choice = input(
+                "Do you want to (d)elete all, (s)elect individually, or (q)uit? [d/s/q]: "
+            ).lower()
+            if choice == "q":
+                print("Operation cancelled.")
+                break
+            elif choice == "d":
+                deleted_count = 0
+                for _, full_path, _ in to_delete:
+                    try:
+                        os.remove(full_path)
+                        deleted_count += 1
+                    except Exception as e:
+                        print(f"Failed to delete {full_path}: {e}")
+                print(f"{GREEN}Successfully deleted {deleted_count} subtitles.{RESET}")
+                break
+            elif choice == "s":
+                deleted_count = 0
+                for rel_path, full_path, reason in to_delete:
+                    ans = input(f"Delete {rel_path}? ({reason}) [y/N]: ").lower()
+                    if ans == "y":
+                        try:
+                            os.remove(full_path)
+                            deleted_count += 1
+                        except Exception as e:
+                            print(f"Failed to delete {full_path}: {e}")
+                print(f"{GREEN}Successfully deleted {deleted_count} subtitles.{RESET}")
+                break
+            else:
+                print("Invalid choice.")
+
+
+if __name__ == "__main__":
+    main()

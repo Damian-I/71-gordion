@@ -1,0 +1,7 @@
+#!/bin/bash
+
+export QT_QPA_PLATFORM=xcb
+export QTWEBENGINE_CHROMIUM_FLAGS="--disable-gpu"
+
+plex-rich-presence &
+exec Plex "$@"

@@ -1,0 +1,28 @@
+#!/bin/bash
+set -e
+
+PROJECT_ROOT="$HOME/.config/quickshell/scripts/qs-tools"
+INSTALL_DIR="$HOME/.local/bin"
+BIN_NAME="qs-tools"
+
+BUILD_MODE=${1:-release}
+
+echo "Rebuilding qs-tools ($BUILD_MODE mode)..."
+
+cd "$PROJECT_ROOT"
+cargo build --$BUILD_MODE
+
+mkdir -p "$INSTALL_DIR"
+
+SRC="$PROJECT_ROOT/target/$BUILD_MODE/$BIN_NAME"
+DST="$INSTALL_DIR/$BIN_NAME"
+TMP="$INSTALL_DIR/.${BIN_NAME}.new"
+
+# Copy to temp file first
+cp "$SRC" "$TMP"
+chmod +x "$TMP"
+
+# Atomic replace (safe even if qs-tools is running)
+mv -f "$TMP" "$DST"
+
+echo "qs-tools rebuilt and atomically installed to $DST"

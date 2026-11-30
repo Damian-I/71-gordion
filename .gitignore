@@ -28,4 +28,7 @@ node_modules/
 **/target/
 **/*.rs.bk
 
+# Built qs-tools binary (rebuild with qs-tools-rebuild)
+68-artifice/.local/bin/qs-tools
+
 68-artifice/quickshell/README.md

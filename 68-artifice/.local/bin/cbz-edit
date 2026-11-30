@@ -1,0 +1,350 @@
+#!/usr/bin/env python3
+
+import os
+import sys
+import shutil
+import tempfile
+import zipfile
+import subprocess
+import re
+import argparse
+import xml.etree.ElementTree as ET
+
+IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif", ".bmp")
+
+
+def get_dir_state(directory):
+    """Returns a dictionary mapping relative file paths to their modification times and sizes."""
+    state = {}
+    for root, _, files in os.walk(directory):
+        for file in files:
+            full_path = os.path.join(root, file)
+            rel_path = os.path.relpath(full_path, directory)
+            try:
+                stat = os.stat(full_path)
+                state[rel_path] = (stat.st_mtime, stat.st_size)
+            except OSError:
+                pass
+    return state
+
+
+def open_terminal_in_dir(target_dir):
+    if shutil.which("xdg-terminal-exec"):
+        if shutil.which("yazi"):
+            subprocess.Popen(["xdg-terminal-exec", "yazi"], cwd=target_dir)
+        else:
+            subprocess.Popen(["xdg-terminal-exec"], cwd=target_dir)
+    else:
+        print("Error: 'xdg-terminal-exec' not found in PATH.")
+
+
+def clean_comic_title(cbz_filename):
+    """Derives base comic title from filename (e.g., 'Marvel Team-up #002 (2019).cbz' -> 'Marvel Team-Up #002')."""
+    base = os.path.splitext(cbz_filename)[0]
+    return re.sub(r"\s*\(\d{4}\)$", "", base)
+
+
+def update_comic_info(temp_dir, page_count, final_images):
+    """Updates PageCount and rebuilds the <Pages> block efficiently in ComicInfo.xml."""
+    xml_path = None
+    for root, _, files in os.walk(temp_dir):
+        for f in files:
+            if f.lower() == "comicinfo.xml":
+                xml_path = os.path.join(root, f)
+                break
+        if xml_path:
+            break
+
+    if xml_path:
+        try:
+            tree = ET.parse(xml_path)
+            root_elem = tree.getroot()
+
+            # 1. Update PageCount field
+            found_count = False
+            for elem in root_elem.iter():
+                if elem.tag.endswith("PageCount") or elem.tag == "PageCount":
+                    elem.text = str(page_count)
+                    found_count = True
+                    break
+
+            if not found_count:
+                page_count_elem = ET.SubElement(root_elem, "PageCount")
+                page_count_elem.text = str(page_count)
+
+            # 2. Rebuild <Pages> block
+            pages_elem = None
+            for elem in root_elem:
+                if elem.tag.endswith("Pages") or elem.tag == "Pages":
+                    pages_elem = elem
+                    break
+
+            if pages_elem is None:
+                pages_elem = ET.SubElement(root_elem, "Pages")
+            else:
+                pages_elem.clear()
+
+            for idx, img_name in enumerate(final_images):
+                img_path = os.path.join(temp_dir, img_name)
+                file_size = os.path.getsize(img_path)
+
+                page_attrs = {"Image": str(idx), "ImageSize": str(file_size)}
+                if idx == 0:
+                    page_attrs["Type"] = "FrontCover"
+
+                ET.SubElement(pages_elem, "Page", page_attrs)
+
+            if hasattr(ET, "indent"):
+                ET.indent(root_elem, space="    ")
+
+            tree.write(xml_path, encoding="utf-8", xml_declaration=True)
+            print(
+                f"Updated ComicInfo.xml PageCount to {page_count} and rebuilt <Pages> entries."
+            )
+        except Exception as e:
+            print(f"Warning: Could not update ComicInfo.xml: {e}")
+    else:
+        print("Notice: ComicInfo.xml not found in archive.")
+
+
+def process_extracted_contents(temp_dir, cbz_filename):
+    """Flattens folders, sequentially renames pages, and updates metadata."""
+    comic_title = clean_comic_title(cbz_filename)
+
+    # 1. Flatten all files from subfolders into temp_dir root
+    for root, _, files in os.walk(temp_dir, topdown=False):
+        if root == temp_dir:
+            continue
+        for file in files:
+            src = os.path.join(root, file)
+            dst = os.path.join(temp_dir, file)
+            if os.path.exists(dst):
+                base, ext = os.path.splitext(file)
+                counter = 1
+                while os.path.exists(os.path.join(temp_dir, f"{base}_{counter}{ext}")):
+                    counter += 1
+                dst = os.path.join(temp_dir, f"{base}_{counter}{ext}")
+            shutil.move(src, dst)
+        try:
+            os.rmdir(root)
+        except OSError:
+            pass
+
+    # 2. Collect and sort all image files
+    root_files = os.listdir(temp_dir)
+    image_files = sorted(
+        [f for f in root_files if f.lower().endswith(IMAGE_EXTENSIONS)]
+    )
+
+    # 3. Rename images sequentially
+    for idx, img_name in enumerate(image_files):
+        ext = os.path.splitext(img_name)[1].lower()
+        new_name = f"{comic_title} p{idx:03d}{ext}"
+        src_path = os.path.join(temp_dir, img_name)
+        dst_path = os.path.join(temp_dir, new_name)
+        if src_path != dst_path:
+            if os.path.exists(dst_path):
+                os.remove(dst_path)
+            os.rename(src_path, dst_path)
+
+    # 4. Refresh final image list
+    final_images = sorted(
+        [f for f in os.listdir(temp_dir) if f.lower().endswith(IMAGE_EXTENSIONS)]
+    )
+    final_page_count = len(final_images)
+
+    update_comic_info(temp_dir, final_page_count, final_images)
+    return final_page_count
+
+
+def show_change_summary(initial_state, post_yazi_state, cbz_filename):
+    """Prints a clean breakdown of user deletions and additions."""
+    deleted_files = sorted(
+        list(set(initial_state.keys()) - set(post_yazi_state.keys()))
+    )
+    added_files = sorted(list(set(post_yazi_state.keys()) - set(initial_state.keys())))
+
+    RED = "\033[31m"
+    GREEN = "\033[32m"
+    YELLOW = "\033[33m"
+    CYAN = "\033[36m"
+    RESET = "\033[0m"
+
+    print("\n" + "=" * 90)
+    print(f"{CYAN}--- Changes Summary: {cbz_filename} ---{RESET}")
+    print("=" * 90)
+
+    if deleted_files:
+        print(f"{RED}Deleted Files ({len(deleted_files)}):{RESET}")
+        for f in deleted_files:
+            print(f"  {RED}[-] {f}{RESET}")
+    else:
+        print("Deleted Files: None")
+
+    if added_files:
+        print(f"\n{GREEN}Added Files ({len(added_files)}):{RESET}")
+        for f in added_files:
+            print(f"  {GREEN}[+] {f}{RESET}")
+
+    print(
+        f"\n{YELLOW}[*] ComicInfo.xml & Normalization:{RESET} PageCount, <Pages> block updated, and pages re-indexed."
+    )
+    print("=" * 90)
+
+
+def edit_cbz(file_path, auto_mode=False, skip_review=False):
+    if not os.path.exists(file_path):
+        print(f"Error: File '{file_path}' does not exist.")
+        return
+    if not file_path.lower().endswith(".cbz"):
+        print("Error: The provided file is not a .cbz archive.")
+        return
+
+    abs_cbz_path = os.path.abspath(file_path)
+    cbz_filename = os.path.basename(abs_cbz_path)
+
+    with tempfile.TemporaryDirectory() as temp_dir:
+        print(f"Extracting '{cbz_filename}'...")
+
+        with zipfile.ZipFile(abs_cbz_path, "r") as zip_ref:
+            zip_ref.extractall(temp_dir)
+
+        initial_state = get_dir_state(temp_dir)
+
+        if not auto_mode:
+            print(f"Files extracted to: {temp_dir}")
+            print("Opening new terminal window with Yazi...")
+
+            open_terminal_in_dir(temp_dir)
+
+            print("\n" + "=" * 60)
+            choice = (
+                input(
+                    f">>> Editing: {cbz_filename}\n"
+                    f">>> Perform your edits/deletions in Yazi.\n"
+                    f">>> Type 'q' + [ENTER] to ABORT changes, or just [ENTER] to process & repack: "
+                )
+                .strip()
+                .lower()
+            )
+            print("=" * 60)
+
+            if choice == "q":
+                print(f"Aborted! Leaving '{cbz_filename}' unchanged.")
+                return
+
+        post_yazi_state = get_dir_state(temp_dir)
+
+        deleted_files = set(initial_state.keys()) - set(post_yazi_state.keys())
+        added_files = set(post_yazi_state.keys()) - set(initial_state.keys())
+        user_made_modifications = bool(deleted_files or added_files)
+
+        print("Processing contents (flattening, renaming pages, updating metadata)...")
+        process_extracted_contents(temp_dir, cbz_filename)
+
+        final_state = get_dir_state(temp_dir)
+
+        if initial_state == final_state:
+            print(f"No changes detected for '{cbz_filename}'. Skipping re-zip.")
+            return
+
+        if not auto_mode and user_made_modifications:
+            print("Changes detected!")
+            show_change_summary(initial_state, post_yazi_state, cbz_filename)
+
+            if not skip_review:
+                print("\nOpening Yazi one last time for final review...")
+                open_terminal_in_dir(temp_dir)
+
+                final_choice = (
+                    input(
+                        ">>> Type 'q' + [ENTER] to ABORT re-packing, or [ENTER] to confirm and finalise: "
+                    )
+                    .strip()
+                    .lower()
+                )
+
+                if final_choice == "q":
+                    print(f"Aborted final repack! Leaving '{cbz_filename}' unchanged.")
+                    return
+            else:
+                print("Skipping final review window as requested (--skip-review). Proceeding to repack...")
+        elif auto_mode:
+            print(
+                "Auto mode enabled. Auto-normalizing and repacking without prompts..."
+            )
+        else:
+            print(
+                "No manual deletions/additions detected. Auto-normalizing and repacking..."
+            )
+
+        backup_path = abs_cbz_path + ".bak"
+        shutil.copy2(abs_cbz_path, backup_path)
+
+        print("\nRe-packaging CBZ archive (lightning-fast stored mode)...")
+        try:
+            # Using ZIP_STORED avoids wasting CPU cycles compressing already-compressed images
+            with zipfile.ZipFile(abs_cbz_path, "w", zipfile.ZIP_STORED) as zip_out:
+                for root, _, files in os.walk(temp_dir):
+                    for file in files:
+                        full_file_path = os.path.join(root, file)
+                        rel_path = os.path.relpath(full_file_path, temp_dir)
+                        zip_out.write(full_file_path, arcname=rel_path)
+
+            os.remove(backup_path)
+            print(f"Success! Updated '{cbz_filename}'.")
+
+        except Exception as e:
+            shutil.move(backup_path, abs_cbz_path)
+            print(f"Error encountered: {e}. Restored original file from backup.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(
+        description="Normalize CBZ archive contents and metadata."
+    )
+    parser.add_argument(
+        "target",
+        nargs="?",
+        default=".",
+        help="Path to a .cbz file or directory containing .cbz files (default: current directory)",
+    )
+    parser.add_argument(
+        "-a",
+        "--auto",
+        "-y",
+        "--yes",
+        dest="auto_mode",
+        action="store_true",
+        help="Run automatically without opening Yazi or asking for confirmations.",
+    )
+    parser.add_argument(
+        "-s",
+        "--skip-review",
+        dest="skip_review",
+        action="store_true",
+        help="Skip the second Yazi review window and confirmation after making changes.",
+    )
+
+    args = parser.parse_args()
+    target = args.target
+
+    if os.path.isdir(target):
+        files_in_dir = os.listdir(target)
+        cbz_files = sorted([f for f in files_in_dir if f.lower().endswith(".cbz")])
+
+        if not cbz_files:
+            print(f"No .cbz files found in '{target}'.")
+            sys.exit(0)
+
+        total = len(cbz_files)
+        print(f"Found {total} .cbz file(s) to process. (Auto mode: {args.auto_mode}, Skip review: {args.skip_review})")
+
+        for idx, cbz_name in enumerate(cbz_files, 1):
+            full_path = os.path.join(target, cbz_name)
+            print(f"\n[{idx}/{total}] Processing: {cbz_name}")
+            edit_cbz(full_path, auto_mode=args.auto_mode, skip_review=args.skip_review)
+
+        print("\nFinished processing all files!")
+    else:
+        edit_cbz(target, auto_mode=args.auto_mode, skip_review=args.skip_review)

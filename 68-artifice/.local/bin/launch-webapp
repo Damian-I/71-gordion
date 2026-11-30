@@ -1,0 +1,6 @@
+#!/bin/bash
+
+browser="chromium"
+
+# Open the URL in Chromium as a web app (no tabs, address bar, etc.)
+exec $browser --app="$1"

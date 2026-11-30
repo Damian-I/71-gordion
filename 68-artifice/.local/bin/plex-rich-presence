@@ -1,0 +1,31 @@
+#!/bin/bash
+
+cd /home/zemmy/docker/discord-rp-plex || exit 1
+
+# Check if the Docker container is already up
+if [ -z "$(docker compose ps -q discord-rich-presence-plex 2>/dev/null)" ]; then
+  docker compose up -d discord-rich-presence-plex
+fi
+
+# Loop endlessly until at least one window with class 'Plex' or 'plexamp' appears
+while true; do
+  LAUNCHED=$(hyprctl clients -j | jq -r '.[] | select(.class == "Plex" or .class == "plexamp") | .address')
+  if [[ -n "$LAUNCHED" ]]; then
+    break
+  fi
+  sleep 10
+done
+
+# --- Monitor Plex/Plexamp windows and stop container when BOTH are closed ---
+while true; do
+  # Search Hyprland clients for either Plex or Plexamp window classes
+  APPS_RUNNING=$(hyprctl clients -j | jq -r '.[] | select(.class == "Plex" or .class == "plexamp") | .address')
+
+  # If the output string is completely empty, no active windows exist
+  if [[ -z "$APPS_RUNNING" ]]; then
+    docker compose down
+    break
+  fi
+
+  sleep 3
+done

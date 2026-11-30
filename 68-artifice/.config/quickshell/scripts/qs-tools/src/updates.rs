@@ -61,20 +61,15 @@ pub fn run_check() {
 }
 
 pub fn run_update(packages: &[String]) {
-    if packages.is_empty() {
-        Command::new("launch-floating-terminal-with-presentation")
-            .args(["yay", "--noconfirm"])
-            .status()
-            .ok();
-    } else {
-        let mut args = vec!["yay", "-S", "--noconfirm"];
-        let pkg_refs: Vec<&str> = packages.iter().map(|s| s.as_str()).collect();
-        args.extend(pkg_refs);
-        Command::new("launch-floating-terminal-with-presentation")
-            .args(&args)
-            .status()
-            .ok();
-    }
+    // update-packages owns sudo authorization and keeps the timestamp alive
+    // for the whole transaction.
+    let mut args = vec!["update-packages"];
+    let pkg_refs: Vec<&str> = packages.iter().map(|s| s.as_str()).collect();
+    args.extend(pkg_refs);
+    Command::new("launch-floating-terminal-with-presentation")
+        .args(&args)
+        .status()
+        .ok();
 }
 
 fn which_exists(cmd: &str) -> bool {
