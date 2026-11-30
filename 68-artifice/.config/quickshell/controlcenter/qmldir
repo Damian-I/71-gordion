@@ -1,0 +1,9 @@
+module qs.controlcenter
+ControlCenter 1.0 ControlCenter.qml
+ControlCenterModel 1.0 ControlCenterModel.qml
+ControlCenterRow 1.0 ControlCenterRow.qml
+MenuHeader 1.0 MenuHeader.qml
+MenuRow 1.0 MenuRow.qml
+QuickToggles 1.0 QuickToggles.qml
+UtilityDetailWindow 1.0 UtilityDetailWindow.qml
+VolumeSection 1.0 VolumeSection.qml

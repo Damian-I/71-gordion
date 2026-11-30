@@ -55,12 +55,50 @@ pub struct MonitorInfo {
     pub refresh_rate: f64,
     pub focused: bool,
     pub available_modes: Vec<String>,
+    pub primary: bool,
 }
 
 fn get_monitors_lua_path() -> PathBuf {
     dirs::home_dir()
         .expect("Could not find home directory")
         .join(".config/hypr/monitors.lua")
+}
+
+const PRIMARY_MARKER: &str = "-- Primary monitor:";
+
+fn read_primary_output() -> Option<String> {
+    let content = fs::read_to_string(get_monitors_lua_path()).ok()?;
+    for line in content.lines() {
+        if let Some(output) = line.trim().strip_prefix(PRIMARY_MARKER) {
+            let output = output.trim().trim_matches('"');
+            if !output.is_empty() {
+                return Some(output.to_string());
+            }
+        }
+    }
+    None
+}
+
+fn parse_position(position: &str) -> (i32, i32) {
+    let mut parts = position.splitn(2, 'x');
+    let x = parts.next().and_then(|v| v.trim().parse().ok()).unwrap_or(0);
+    let y = parts.next().and_then(|v| v.trim().parse().ok()).unwrap_or(0);
+    (x, y)
+}
+
+fn apply_monitor_eval(config: &MonitorConfig) {
+    let escape = |value: &str| value.replace('\\', "\\\\").replace('\'', "\\'");
+    let code = format!(
+        "hl.monitor({{ output = '{}', mode = '{}', position = '{}', scale = {}, transform = {} }})",
+        escape(&config.output),
+        escape(&config.mode),
+        escape(&config.position),
+        config.scale,
+        config.transform
+    );
+    let _ = Command::new("hyprctl")
+        .args(["eval", &code])
+        .status();
 }
 
 // Simple line-by-line parser for monitors.lua
@@ -161,10 +199,19 @@ pub fn read_monitors_lua() -> Vec<MonitorConfig> {
 
 // Writes all configurations back to monitors.lua in the expected format
 pub fn write_monitors_lua(configs: &[MonitorConfig]) -> std::io::Result<()> {
+    let primary = read_primary_output();
+    write_monitors_lua_with_primary(configs, primary.as_deref())
+}
+
+fn write_monitors_lua_with_primary(configs: &[MonitorConfig], primary: Option<&str>) -> std::io::Result<()> {
     let path = get_monitors_lua_path();
     let mut content = String::new();
     content.push_str("-- Monitor configuration\n");
-    content.push_str("-- See https://wiki.hypr.land/Configuring/Basics/Monitors/\n\n");
+    content.push_str("-- See https://wiki.hypr.land/Configuring/Basics/Monitors/\n");
+    if let Some(output) = primary {
+        content.push_str(&format!("{} {}\n", PRIMARY_MARKER, output));
+    }
+    content.push('\n');
 
     for config in configs {
         content.push_str("hl.monitor({\n");
@@ -177,6 +224,33 @@ pub fn write_monitors_lua(configs: &[MonitorConfig]) -> std::io::Result<()> {
     }
 
     fs::write(path, content)
+}
+
+pub fn set_primary(output: &str) -> std::io::Result<()> {
+    let mut configs = read_monitors_lua();
+    let Some(primary) = configs.iter().find(|c| c.output == output).cloned() else {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            format!("unknown monitor output: {}", output),
+        ));
+    };
+
+    // Re-anchor every monitor around the new primary.
+    let (origin_x, origin_y) = parse_position(&primary.position);
+    for config in &mut configs {
+        let (x, y) = parse_position(&config.position);
+        config.position = format!("{}x{}", x - origin_x, y - origin_y);
+    }
+
+    write_monitors_lua_with_primary(&configs, Some(output))?;
+
+    let mut apply_order = configs;
+    apply_order.sort_by_key(|c| if c.output == output { 0 } else { 1 });
+    for config in &apply_order {
+        apply_monitor_eval(config);
+    }
+
+    Ok(())
 }
 
 pub fn list_monitors() -> Vec<MonitorInfo> {
@@ -194,6 +268,7 @@ pub fn list_monitors() -> Vec<MonitorInfo> {
 
     // 2. Read saved monitor configs
     let mut saved_configs = read_monitors_lua();
+    let primary_output = read_primary_output().unwrap_or_default();
     let mut merged = Vec::new();
     let mut lua_changed = false;
 
@@ -266,6 +341,7 @@ pub fn list_monitors() -> Vec<MonitorInfo> {
         cleaned_modes.sort();
         cleaned_modes.dedup();
 
+        let is_primary = config.output == primary_output;
         merged.push(MonitorInfo {
             output: config.output,
             mode: config.mode,
@@ -279,6 +355,7 @@ pub fn list_monitors() -> Vec<MonitorInfo> {
             refresh_rate,
             focused: active.focused,
             available_modes: cleaned_modes,
+            primary: is_primary,
         });
     }
 
@@ -298,6 +375,7 @@ pub fn list_monitors() -> Vec<MonitorInfo> {
                 refresh_rate: 0.0,
                 focused: false,
                 available_modes: Vec::new(),
+                primary: saved.output == primary_output,
             });
         }
     }
@@ -339,12 +417,20 @@ pub fn set_monitor(output: &str, mode: &str, position: &str, scale: f64, transfo
     // 2. Write to monitors.lua
     write_monitors_lua(&saved_configs)?;
 
-    // 3. Apply changes immediately to the running Hyprland session
-    // hyprctl keyword monitor "NAME,RES@REFRESH,POS,SCALE,transform,TRANSFORM"
-    let monitor_str = format!("{},{},{},{},transform,{}", output, mode, position, scale, transform);
-    let _ = Command::new("hyprctl")
-        .args(["keyword", "monitor", &monitor_str])
-        .status();
+    // 3. Apply changes immediately to the running Hyprland session.
+    // This config uses Lua, so `hyprctl keyword monitor ...` is rejected.
+    let config = saved_configs
+        .iter()
+        .find(|c| c.output == output)
+        .cloned()
+        .unwrap_or(MonitorConfig {
+            output: output.to_string(),
+            mode: mode.to_string(),
+            position: position.to_string(),
+            scale,
+            transform,
+        });
+    apply_monitor_eval(&config);
 
     Ok(())
 }

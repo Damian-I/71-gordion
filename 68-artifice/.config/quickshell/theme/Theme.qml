@@ -260,4 +260,9 @@ Item {
     readonly property int inputRadius: 8
     readonly property int headerHeight: 40
     readonly property int wallpaperGridSize: 140
+
+    // ──── Control Center ────
+    readonly property int controlCenterWidth: 380
+    readonly property int controlCenterToggleSize: 72
+    readonly property int controlCenterRowHeight: 36
 }

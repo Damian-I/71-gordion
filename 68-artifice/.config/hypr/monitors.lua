@@ -1,5 +1,14 @@
 -- Monitor configuration
 -- See https://wiki.hypr.land/Configuring/Basics/Monitors/
+-- Primary monitor: DP-1
+
+hl.monitor({
+    output    = "HDMI-A-1",
+    mode      = "1920x1080@60",
+    position  = "-160x1440",
+    scale     = 1,
+    transform = 0,
+})
 
 hl.monitor({
     output    = "DP-1",
@@ -10,9 +19,9 @@ hl.monitor({
 })
 
 hl.monitor({
-    output    = "HDMI-A-1",
+    output    = "DP-2",
     mode      = "1920x1080@60",
-    position  = "1433x1440",
+    position  = "1760x1440",
     scale     = 1,
     transform = 0,
 })

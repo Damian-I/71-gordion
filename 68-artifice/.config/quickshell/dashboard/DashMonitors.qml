@@ -23,6 +23,10 @@ Item {
         return parseInt(parts[1]) || 0;
     }
 
+    function isPrimary(m) {
+        return m && m.output === Services.MonitorService.primaryOutput;
+    }
+
     function isMonitorPortrait(m) {
         return m && (m.transform === 1 || m.transform === 3 || m.transform === 5 || m.transform === 7);
     }
@@ -35,6 +39,149 @@ Item {
     function getMonitorHeight(m) {
         if (!m) return 0;
         return isMonitorPortrait(m) ? m.width : m.height;
+    }
+
+    function rectanglesOverlap(x, y, width, height, ignoreOutput) {
+        var list = Services.MonitorService.monitorList;
+        for (var i = 0; i < list.length; i++) {
+            var other = list[i];
+            if (other.output === ignoreOutput) continue;
+            var ox = getMonitorX(other);
+            var oy = getMonitorY(other);
+            if (x < ox + getMonitorWidth(other) && x + width > ox &&
+                y < oy + getMonitorHeight(other) && y + height > oy) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function monitorContactCount(x, y, width, height, ignoreOutput) {
+        var list = Services.MonitorService.monitorList;
+        var count = 0;
+        for (var i = 0; i < list.length; i++) {
+            var other = list[i];
+            if (other.output === ignoreOutput) continue;
+            var ox = getMonitorX(other);
+            var oy = getMonitorY(other);
+            var ow = getMonitorWidth(other);
+            var oh = getMonitorHeight(other);
+
+            var touchesSide = (x === ox + ow || x + width === ox) && y < oy + oh && y + height > oy;
+            var touchesTopBottom = (y === oy + oh || y + height === oy) && x < ox + ow && x + width > ox;
+            if (touchesSide || touchesTopBottom) count++;
+        }
+        return count;
+    }
+
+    // Placements flush against one monitor, with edge/center alignments on the
+    // other axis. Every candidate shares an edge with `other` and overlaps none.
+    function flushCandidates(monitor, other, requestedX, requestedY, startX, startY) {
+        var w = getMonitorWidth(monitor);
+        var h = getMonitorHeight(monitor);
+        var ox = getMonitorX(other);
+        var oy = getMonitorY(other);
+        var ow = getMonitorWidth(other);
+        var oh = getMonitorHeight(other);
+        var xAlignments = [ox, ox + ow - w, ox + (ow - w) / 2, startX, requestedX];
+        var yAlignments = [oy, oy + oh - h, oy + (oh - h) / 2, startY, requestedY];
+        var candidates = [];
+
+        function add(x, y) {
+            x = Math.round(x);
+            y = Math.round(y);
+            for (var i = 0; i < candidates.length; i++) {
+                if (candidates[i].x === x && candidates[i].y === y) return;
+            }
+            if (rectanglesOverlap(x, y, w, h, monitor.output)) return;
+            candidates.push({ x: x, y: y, source: other.output });
+        }
+
+        var sideXs = [ox - w, ox + ow];
+        for (var xi = 0; xi < sideXs.length; xi++) {
+            for (var ya = 0; ya < yAlignments.length; ya++) {
+                var cy = yAlignments[ya];
+                if (cy + h > oy && cy < oy + oh) add(sideXs[xi], cy);
+            }
+        }
+
+        var sideYs = [oy - h, oy + oh];
+        for (var yi = 0; yi < sideYs.length; yi++) {
+            for (var xa = 0; xa < xAlignments.length; xa++) {
+                var cx = xAlignments[xa];
+                if (cx + w > ox && cx < ox + ow) add(cx, sideYs[yi]);
+            }
+        }
+
+        return candidates;
+    }
+
+    function snapMonitorPosition(monitor, requestedX, requestedY, startX, startY) {
+        var list = Services.MonitorService.monitorList;
+        var w = getMonitorWidth(monitor);
+        var h = getMonitorHeight(monitor);
+        var candidates = [];
+        var i;
+
+        for (i = 0; i < list.length; i++) {
+            if (list[i].output === monitor.output) continue;
+            candidates = candidates.concat(
+                flushCandidates(monitor, list[i], requestedX, requestedY, startX, startY)
+            );
+        }
+
+        function distanceTo(candidate) {
+            var dx = candidate.x - requestedX;
+            var dy = candidate.y - requestedY;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+
+        function score(candidate) {
+            var distance = distanceTo(candidate);
+            if (distance > 180) return distance;
+            var contacts = monitorContactCount(candidate.x, candidate.y, w, h, monitor.output);
+            return distance - contacts * 180;
+        }
+
+        function bestFrom(pool, maxDistance) {
+            var best = null;
+            var bestScore = Infinity;
+            var bestDistance = Infinity;
+            for (var j = 0; j < pool.length; j++) {
+                var candidate = pool[j];
+                if (maxDistance >= 0 && distanceTo(candidate) > maxDistance) continue;
+
+                var candidateScore = score(candidate);
+                var distance = distanceTo(candidate);
+                if (candidateScore < bestScore ||
+                    (candidateScore === bestScore && distance < bestDistance)) {
+                    best = candidate;
+                    bestScore = candidateScore;
+                    bestDistance = distance;
+                }
+            }
+            return best;
+        }
+
+        // Prefer a zero-gap snap to the primary monitor while it is nearby.
+        // Candidates that also touch another monitor score better, so a corner
+        // placement wins when the dragged monitor reaches both edges.
+        var snapRange = Math.max(240, Math.round(Math.max(w, h) * 0.5));
+        var primaryOutput = Services.MonitorService.primaryOutput;
+        var primaryCandidates = [];
+        if (primaryOutput) {
+            for (i = 0; i < candidates.length; i++) {
+                if (candidates[i].source === primaryOutput) {
+                    primaryCandidates.push(candidates[i]);
+                }
+            }
+        }
+
+        var best = bestFrom(primaryCandidates, snapRange);
+        if (!best) best = bestFrom(candidates, snapRange);
+        if (!best) best = bestFrom(candidates, -1);
+        if (!best) return { x: startX, y: startY };
+        return { x: best.x, y: best.y };
     }
 
     // Refresh selected monitor details when monitorList updates
@@ -167,6 +314,7 @@ Item {
 
             // Visual Monitors Container
             Item {
+                id: layoutContainer
                 anchors.centerIn: parent
                 width: layoutCanvas.virtualWidth * layoutCanvas.visualScale
                 height: layoutCanvas.virtualHeight * layoutCanvas.visualScale
@@ -181,8 +329,8 @@ Item {
                         property real actualX: getMonitorX(modelData)
                         property real actualY: getMonitorY(modelData)
                         
-                        x: (actualX - layoutCanvas.minX) * layoutCanvas.visualScale
-                        y: (actualY - layoutCanvas.minY) * layoutCanvas.visualScale
+                        x: (actualX + dragArea.dragOffsetX - layoutCanvas.minX) * layoutCanvas.visualScale
+                        y: (actualY + dragArea.dragOffsetY - layoutCanvas.minY) * layoutCanvas.visualScale
                         width: getMonitorWidth(modelData) * layoutCanvas.visualScale
                         height: getMonitorHeight(modelData) * layoutCanvas.visualScale
 
@@ -196,6 +344,17 @@ Item {
                                       
                         border.width: selectedMonitor && selectedMonitor.output === modelData.output ? 2 : 1
                         radius: Theme.Theme.radiusMedium
+
+                        Text {
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.margins: Theme.Theme.spacingSmall
+                            text: "PRIMARY"
+                            color: Theme.Theme.primary
+                            font.bold: true
+                            font.pixelSize: Theme.Theme.fontSizeCaption
+                            visible: monitorsTab.isPrimary(modelData)
+                        }
 
                         // Selection/Drag Indicator Glow
                         Rectangle {
@@ -255,125 +414,108 @@ Item {
                         }
 
                         MouseArea {
+                            id: dragArea
                             anchors.fill: parent
-                            
-                            property int dragStartX: 0
-                            property int dragStartY: 0
-                            property int monitorStartX: 0
-                            property int monitorStartY: 0
+
+                            property real dragStartX: 0
+                            property real dragStartY: 0
+                            property real monitorStartX: 0
+                            property real monitorStartY: 0
+                            property real dragOffsetX: 0
+                            property real dragOffsetY: 0
                             property bool dragging: false
+                            property bool dragMoved: false
+                            property bool pendingApply: false
+                            property int pendingX: 0
+                            property int pendingY: 0
+
+                            Connections {
+                                target: Services.MonitorService
+                                function onMonitorListChanged() {
+                                    if (!dragArea.pendingApply || dragArea.dragging) return;
+                                    if (getMonitorX(modelData) === dragArea.pendingX &&
+                                        getMonitorY(modelData) === dragArea.pendingY) {
+                                        dragArea.dragOffsetX = 0;
+                                        dragArea.dragOffsetY = 0;
+                                        dragArea.pendingApply = false;
+                                    }
+                                }
+                            }
+
+                            function moveCenterTo(pos) {
+                                var rectX = pos.x - layoutContainer.x - monitorRect.width / 2;
+                                var rectY = pos.y - layoutContainer.y - monitorRect.height / 2;
+                                dragOffsetX = rectX / layoutCanvas.visualScale + layoutCanvas.minX - getMonitorX(modelData);
+                                dragOffsetY = rectY / layoutCanvas.visualScale + layoutCanvas.minY - getMonitorY(modelData);
+                            }
+
+                            function finishDrag() {
+                                if (!dragging) return;
+                                dragging = false;
+
+                                if (!dragMoved) {
+                                    dragOffsetX = 0;
+                                    dragOffsetY = 0;
+                                    return;
+                                }
+
+                                var targetX = monitorStartX + Math.round(dragOffsetX);
+                                var targetY = monitorStartY + Math.round(dragOffsetY);
+
+                                var snapped = monitorsTab.snapMonitorPosition(
+                                    modelData, targetX, targetY, monitorStartX, monitorStartY
+                                );
+                                targetX = snapped.x;
+                                targetY = snapped.y;
+
+                                var posStr = targetX + "x" + targetY;
+                                if (targetX === monitorStartX && targetY === monitorStartY) {
+                                    dragOffsetX = 0;
+                                    dragOffsetY = 0;
+                                    return;
+                                }
+
+                                dragOffsetX = targetX - monitorStartX;
+                                dragOffsetY = targetY - monitorStartY;
+                                pendingX = targetX;
+                                pendingY = targetY;
+                                pendingApply = true;
+
+                                console.log("[DashMonitors] Position set (overlap resolved):", modelData.output, posStr);
+                                Services.MonitorService.setMonitor(modelData.output, modelData.mode, posStr, modelData.scale, modelData.transform);
+                            }
 
                             onPressed: (mouse) => {
-                                dragStartX = mouse.x;
-                                dragStartY = mouse.y;
+                                selectedMonitor = modelData;
+                                if (pendingApply) {
+                                    dragging = false;
+                                    return;
+                                }
+
+                                var pos = mapToItem(layoutCanvas, mouse.x, mouse.y);
+                                dragStartX = pos.x;
+                                dragStartY = pos.y;
                                 monitorStartX = getMonitorX(modelData);
                                 monitorStartY = getMonitorY(modelData);
-                                selectedMonitor = modelData;
+                                dragOffsetX = 0;
+                                dragOffsetY = 0;
+                                dragMoved = false;
                                 dragging = true;
                             }
 
                             onPositionChanged: (mouse) => {
                                 if (!dragging) return;
-                                var dx = mouse.x - dragStartX;
-                                var dy = mouse.y - dragStartY;
-                                
-                                var actualDx = Math.round(dx / layoutCanvas.visualScale);
-                                var actualDy = Math.round(dy / layoutCanvas.visualScale);
-                                
-                                monitorRect.x = (monitorStartX + actualDx - layoutCanvas.minX) * layoutCanvas.visualScale;
-                                monitorRect.y = (monitorStartY + actualDy - layoutCanvas.minY) * layoutCanvas.visualScale;
+                                var pos = mapToItem(layoutCanvas, mouse.x, mouse.y);
+                                if (!dragMoved &&
+                                    Math.abs(pos.x - dragStartX) + Math.abs(pos.y - dragStartY) < 2) {
+                                    return;
+                                }
+                                dragMoved = true;
+                                moveCenterTo(pos);
                             }
 
-                            onReleased: {
-                                if (!dragging) return;
-                                dragging = false;
-                                
-                                var targetX = layoutCanvas.minX + Math.round(monitorRect.x / layoutCanvas.visualScale);
-                                var targetY = layoutCanvas.minY + Math.round(monitorRect.y / layoutCanvas.visualScale);
-
-                                var snapThreshold = 80;
-                                var list = Services.MonitorService.monitorList;
-                                var w = getMonitorWidth(modelData);
-                                var h = getMonitorHeight(modelData);
-                                
-                                for (var i = 0; i < list.length; i++) {
-                                    var other = list[i];
-                                    if (other.output === modelData.output) continue;
-                                    
-                                    var otherX = getMonitorX(other);
-                                    var otherY = getMonitorY(other);
-                                    var otherW = getMonitorWidth(other);
-                                    var otherH = getMonitorHeight(other);
-
-                                    if (Math.abs(targetX - (otherX + otherW)) < snapThreshold) {
-                                        targetX = otherX + otherW;
-                                    }
-                                    if (Math.abs((targetX + w) - otherX) < snapThreshold) {
-                                        targetX = otherX - w;
-                                    }
-
-                                    if (Math.abs(targetY - (otherY + otherH)) < snapThreshold) {
-                                        targetY = otherY + otherH;
-                                    }
-                                    if (Math.abs((targetY + h) - otherY) < snapThreshold) {
-                                        targetY = otherY - h;
-                                    }
-
-                                    if (Math.abs(targetY - otherY) < snapThreshold) {
-                                        targetY = otherY;
-                                    }
-                                    if (Math.abs((targetY + h) - (otherY + otherH)) < snapThreshold) {
-                                        targetY = otherY + otherH - h;
-                                    }
-                                    if (Math.abs(targetX - otherX) < snapThreshold) {
-                                        targetX = otherX;
-                                    }
-                                    if (Math.abs((targetX + w) - (otherX + otherW)) < snapThreshold) {
-                                        targetX = otherX + otherW - w;
-                                    }
-                                }
-
-                                var hasOverlap = true;
-                                var iterations = 0;
-                                while (hasOverlap && iterations < 10) {
-                                    hasOverlap = false;
-                                    for (var i = 0; i < list.length; i++) {
-                                        var other = list[i];
-                                        if (other.output === modelData.output) continue;
-
-                                        var ox = getMonitorX(other);
-                                        var oy = getMonitorY(other);
-                                        var ow = getMonitorWidth(other);
-                                        var oh = getMonitorHeight(other);
-
-                                        if (targetX < ox + ow && targetX + w > ox && targetY < oy + oh && targetY + h > oy) {
-                                            hasOverlap = true;
-                                            var shiftLeft = (targetX + w) - ox;
-                                            var shiftRight = (ox + ow) - targetX;
-                                            var shiftUp = (targetY + h) - oy;
-                                            var shiftDown = (oy + oh) - targetY;
-
-                                            var minShift = Math.min(shiftLeft, shiftRight, shiftUp, shiftDown);
-
-                                            if (minShift === shiftLeft) {
-                                                targetX = ox - w;
-                                            } else if (minShift === shiftRight) {
-                                                targetX = ox + ow;
-                                            } else if (minShift === shiftUp) {
-                                                targetY = oy - h;
-                                            } else {
-                                                targetY = oy + oh;
-                                            }
-                                            break;
-                                        }
-                                    }
-                                    iterations++;
-                                }
-
-                                var posStr = targetX + "x" + targetY;
-                                console.log("[DashMonitors] Position set (overlap resolved):", modelData.output, posStr);
-                                Services.MonitorService.setMonitor(modelData.output, modelData.mode, posStr, modelData.scale, modelData.transform);
-                            }
+                            onReleased: finishDrag()
+                            onCanceled: finishDrag()
                         }
                     }
                 }
@@ -434,6 +576,49 @@ Item {
                             color: selectedMonitor && selectedMonitor.active ? Theme.Theme.primaryText : Theme.Theme.textMuted
                             font.bold: true
                             font.pixelSize: Theme.Theme.fontSizeSmall
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.Theme.spacingMedium
+
+                    Text {
+                        text: "Primary monitor:"
+                        color: Theme.Theme.text
+                        font.pixelSize: Theme.Theme.fontSizeMedium
+                    }
+
+                    Text {
+                        text: monitorsTab.isPrimary(selectedMonitor) ? "Yes (0x0)" : (Services.MonitorService.primaryOutput || "None")
+                        color: monitorsTab.isPrimary(selectedMonitor) ? Theme.Theme.primary : Theme.Theme.textMuted
+                        font.pixelSize: Theme.Theme.fontSizeMedium
+                        font.bold: true
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    Button {
+                        text: "Set as Primary"
+                        enabled: selectedMonitor && selectedMonitor.active && !monitorsTab.isPrimary(selectedMonitor)
+                        onClicked: Services.MonitorService.setPrimary(selectedMonitor.output)
+
+                        background: Rectangle {
+                            implicitWidth: 110
+                            implicitHeight: Theme.Theme.buttonHeight
+                            color: parent.down ? Theme.Theme.surfaceVariant : Theme.Theme.surface
+                            radius: Theme.Theme.radiusSmall
+                            border.color: parent.enabled ? Theme.Theme.primary : Theme.Theme.border
+                            border.width: 1
+                        }
+
+                        contentItem: Text {
+                            text: parent.text
+                            color: parent.enabled ? Theme.Theme.text : Theme.Theme.textMuted
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            font.pixelSize: Theme.Theme.fontSizeMedium
                         }
                     }
                 }

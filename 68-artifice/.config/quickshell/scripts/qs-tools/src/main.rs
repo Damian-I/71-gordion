@@ -13,6 +13,7 @@ mod wifi;
 mod lyrics;
 mod layout;
 mod colorpicker;
+mod controlcenter;
 
 
 
@@ -96,6 +97,22 @@ enum Commands {
         #[command(subcommand)]
         cmd: ColorpickerCmd,
     },
+    /// Control center queries and actions
+    #[command(name = "controlcenter", alias = "control-center")]
+    ControlCenter {
+        #[command(subcommand)]
+        cmd: ControlCenterCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum ControlCenterCmd {
+    Keybinds,
+    Info,
+    #[command(alias = "action")]
+    Actions {
+        action: String,
+    },
 }
 
 #[derive(Subcommand)]
@@ -155,6 +172,11 @@ enum MonitorsCmd {
         scale: f64,
         #[arg(long, default_value_t = 0)]
         transform: i32,
+    },
+    /// Set the primary monitor and re-anchor all positions around it
+    Primary {
+        #[arg(long)]
+        output: String,
     },
 }
 
@@ -375,6 +397,12 @@ fn main() {
                     std::process::exit(1);
                 }
             }
+            MonitorsCmd::Primary { output } => {
+                if let Err(e) = monitors::set_primary(&output) {
+                    eprintln!("Error setting primary monitor: {}", e);
+                    std::process::exit(1);
+                }
+            }
         },
         Commands::Wifi { cmd } => match cmd {
             WifiCmd::Scan => wifi::scan(),
@@ -393,6 +421,11 @@ fn main() {
         },
         Commands::Colorpicker { cmd } => match cmd {
             ColorpickerCmd::Copy { value } => colorpicker::copy_color(&value),
+        },
+        Commands::ControlCenter { cmd } => match cmd {
+            ControlCenterCmd::Keybinds => controlcenter::run_keybinds(),
+            ControlCenterCmd::Info => controlcenter::run_info(),
+            ControlCenterCmd::Actions { action } => controlcenter::run_action(&action),
         },
     }
 }
