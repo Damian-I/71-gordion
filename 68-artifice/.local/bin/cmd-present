@@ -3,7 +3,7 @@
 # Returns true if all commands passed in as arguments exit on the system.
 
 for cmd in "$@"; do
-  command -v "$cmd" &>/dev/null || exit 1
+  command -v -- "$cmd" &>/dev/null || exit 1
 done
 
 exit 0

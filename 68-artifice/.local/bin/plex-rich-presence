@@ -1,31 +1,49 @@
 #!/bin/bash
 
-cd /home/zemmy/docker/discord-rp-plex || exit 1
+set -euo pipefail
+
+PLEX_RP_DIR="${PLEX_RP_DIR:-$HOME/docker/discord-rp-plex}"
+PLEX_RP_TIMEOUT="${PLEX_RP_TIMEOUT:-60}"
+
+cd "$PLEX_RP_DIR" || exit 1
+
+for cmd in docker hyprctl jq; do
+  if ! command -v "$cmd" >/dev/null 2>&1; then
+    echo "Missing dependency: $cmd" >&2
+    exit 127
+  fi
+done
+
+plex_windows() {
+  hyprctl clients -j 2>/dev/null | jq -r '.[] | select(.class == "Plex" or .class == "plexamp") | .address'
+}
 
 # Check if the Docker container is already up
-if [ -z "$(docker compose ps -q discord-rich-presence-plex 2>/dev/null)" ]; then
+if [[ -z "$(docker compose ps -q discord-rich-presence-plex 2>/dev/null)" ]]; then
   docker compose up -d discord-rich-presence-plex
 fi
 
-# Loop endlessly until at least one window with class 'Plex' or 'plexamp' appears
-while true; do
-  LAUNCHED=$(hyprctl clients -j | jq -r '.[] | select(.class == "Plex" or .class == "plexamp") | .address')
-  if [[ -n "$LAUNCHED" ]]; then
-    break
+# Wait until at least one window with class 'Plex' or 'plexamp' appears
+remaining=$PLEX_RP_TIMEOUT
+until [[ -n "$(plex_windows)" ]]; do
+  if (( remaining <= 0 )); then
+    echo "Timed out waiting for a Plex/Plexamp window" >&2
+    docker compose down || true
+    exit 1
   fi
-  sleep 10
+  sleep 3
+  remaining=$((remaining - 3))
 done
 
-# --- Monitor Plex/Plexamp windows and stop container when BOTH are closed ---
-while true; do
-  # Search Hyprland clients for either Plex or Plexamp window classes
-  APPS_RUNNING=$(hyprctl clients -j | jq -r '.[] | select(.class == "Plex" or .class == "plexamp") | .address')
+cleanup() {
+  docker compose down || true
+}
+trap cleanup EXIT
 
-  # If the output string is completely empty, no active windows exist
-  if [[ -z "$APPS_RUNNING" ]]; then
-    docker compose down
-    break
-  fi
-
+# Monitor Plex/Plexamp windows and stop container when BOTH are closed
+while [[ -n "$(plex_windows)" ]]; do
   sleep 3
 done
+
+trap - EXIT
+docker compose down

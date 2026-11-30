@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Show a fuzzy-finder TUI for picking new AUR packages to install.
+set -o pipefail
 
 fzf_args=(
   --multi
@@ -16,11 +16,23 @@ fzf_args=(
   --color 'pointer:green,marker:green'
 )
 
-pkg_names=$(yay -Slqa | fzf "${fzf_args[@]}")
+pkg_names=$(yay -Slqa | fzf "${fzf_args[@]}") || exit $?
 
 if [[ -n "$pkg_names" ]]; then
-  # Convert newline-separated selections to space-separated for yay
-  echo "$pkg_names" | tr '\n' ' ' | xargs yay -S --noconfirm
-  sudo updatedb
+  mapfile -t pkgs <<<"$pkg_names"
+
+  yay -S --noconfirm "${pkgs[@]}"
+  code=$?
+
+  if (( code != 0 )); then
+    exit "$code"
+  fi
+
+  # AUR builds can take a long time; refresh before the sudo step.
+  if command -v updatedb >/dev/null 2>&1; then
+    sudo -v || exit $?
+    sudo updatedb || exit $?
+  fi
+
   show-done
 fi

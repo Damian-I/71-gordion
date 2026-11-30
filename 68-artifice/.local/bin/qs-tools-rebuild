@@ -6,6 +6,13 @@ INSTALL_DIR="$HOME/.local/bin"
 BIN_NAME="qs-tools"
 
 BUILD_MODE=${1:-release}
+case "$BUILD_MODE" in
+  debug|release) ;;
+  *)
+    echo "Invalid build mode: $BUILD_MODE (expected debug or release)" >&2
+    exit 64
+    ;;
+esac
 
 echo "Rebuilding qs-tools ($BUILD_MODE mode)..."
 

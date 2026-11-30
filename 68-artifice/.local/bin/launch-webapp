@@ -1,6 +1,23 @@
 #!/bin/bash
 
-browser="chromium"
+set -e
+
+if [[ $# -lt 1 || -z $1 ]]; then
+  echo "Usage: $(basename "$0") URL [ARG...]" >&2
+  exit 64
+fi
+
+if [[ ! ${1,,} =~ ^https?:// ]]; then
+  echo "Invalid URL: $1" >&2
+  exit 64
+fi
+
+browser="${WEBAPP_BROWSER:-chromium}"
+
+if ! command -v "$browser" >/dev/null 2>&1; then
+  echo "Browser not found: $browser" >&2
+  exit 127
+fi
 
 # Open the URL in Chromium as a web app (no tabs, address bar, etc.)
-exec $browser --app="$1"
+exec "$browser" --app="$1" "${@:2}"

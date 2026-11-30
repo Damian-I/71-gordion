@@ -1,3 +1,20 @@
 #!/bin/bash
-cmd="$*"
-exec setsid kitty --class FloatingTerminal --title FloatingTerminal -e bash -c "$cmd"
+
+if (( $# == 0 )); then
+  echo "Usage: $(basename "$0") COMMAND [ARG...]" >&2
+  exit 64
+fi
+
+exec setsid kitty --class FloatingTerminal --title FloatingTerminal -e bash -c '
+  "$@"
+  code=$?
+  if (( code != 0 && code != 130 )); then
+    if command -v show-done >/dev/null 2>&1; then
+      show-done "$code"
+    else
+      printf "\n\033[31m● \033[0mFailed (exit code %s)! Press any key to close..." "$code" >/dev/tty 2>/dev/null || true
+      read -rsn 1 </dev/tty 2>/dev/null || true
+    fi
+  fi
+  exit "$code"
+' _ "$@"

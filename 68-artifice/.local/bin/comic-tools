@@ -5,9 +5,9 @@ set -euo pipefail
 SCRIPT_PATH="$(realpath "${BASH_SOURCE[0]}")"
 DEFAULT_COMICS_DIR="/mnt/vault/media/books/comics/marvel"
 DEFAULT_MANGA_DIR="/mnt/vault/media/books/manga/"
-OWNER="568:568"
-FILE_PERMS="0660"
-DIR_PERMS="0777"
+OWNER="${COMIC_OWNER:-568:568}"
+FILE_PERMS="${COMIC_FILE_PERMS:-0644}"
+DIR_PERMS="${COMIC_DIR_PERMS:-0755}"
 DRY_RUN=false
 # Change this to $(nproc) if your vault is on a fast SSD/NVMe. 
 # Defaults to 2 to prevent mechanical HDD thrashing.

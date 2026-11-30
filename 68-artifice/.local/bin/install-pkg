@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Show a fuzzy-finder TUI for picking new Arch and OPR packages to install.
+set -o pipefail
 
 fzf_args=(
   --multi
@@ -14,10 +14,14 @@ fzf_args=(
   --color 'pointer:green,marker:green'
 )
 
-pkg_names=$(pacman -Slq | fzf "${fzf_args[@]}")
+pkg_names=$(pacman -Slq | fzf "${fzf_args[@]}") || exit $?
 
 if [[ -n "$pkg_names" ]]; then
-  # Convert newline-separated selections to space-separated for yay
-  echo "$pkg_names" | tr '\n' ' ' | xargs sudo pacman -S --noconfirm
-  show-done
+  mapfile -t pkgs <<<"$pkg_names"
+
+  if sudo pacman -S --noconfirm "${pkgs[@]}"; then
+    show-done
+  else
+    exit $?
+  fi
 fi

@@ -1,4 +1,32 @@
 #!/bin/bash
 
+set -e
+
+for cmd in plex-rich-presence plexamp; do
+  if ! command -v "$cmd" >/dev/null 2>&1; then
+    echo "Missing dependency: $cmd" >&2
+    exit 127
+  fi
+done
+
+rp_pid=""
+cleanup() {
+  if [[ -n "$rp_pid" ]]; then
+    kill "$rp_pid" 2>/dev/null || true
+    wait "$rp_pid" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT
+
 plex-rich-presence &
-exec plexamp "$@"
+rp_pid=$!
+
+if plexamp "$@"; then
+  code=0
+else
+  code=$?
+fi
+
+trap - EXIT
+cleanup
+exit "$code"

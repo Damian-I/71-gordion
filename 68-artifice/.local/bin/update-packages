@@ -18,14 +18,20 @@ trap 'exit 143' TERM
 
 sudo true || exit 1
 
+KEEPALIVE_INTERVAL="${UPDATE_KEEPALIVE_INTERVAL:-30}"
+
 (
   trap '[[ -z $sleep_pid ]] || kill "$sleep_pid" 2>/dev/null; exit 0' TERM
   while :; do
-    sleep 60 &
+    sleep "$KEEPALIVE_INTERVAL" &
     sleep_pid=$!
     wait "$sleep_pid" || exit 0
     kill -0 "$parent_pid" 2>/dev/null || exit 0
-    sudo -n true 2>/dev/null || exit 0
+
+    if ! sudo -n true 2>/dev/null; then
+      printf '\nWarning: sudo keepalive stopped; updates may prompt again.\n' >&2
+      exit 0
+    fi
   done
 ) &
 keepalive_pid=$!

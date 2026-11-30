@@ -1,4 +1,23 @@
 #!/bin/bash
 
-echo
-gum spin --spinner "globe" --title "Done! Press any key to close..." -- bash -c 'read -n 1 -s'
+code=${1:-0}
+
+# Nothing to do if there is no controlling terminal.
+if ! : 2>/dev/null <>/dev/tty; then
+  exit "$code"
+fi
+
+echo >/dev/tty
+
+# Drain any queued gum query replies before waiting for a fresh keypress.
+while read -rsn 1 -t 0.1 _ </dev/tty; do :; done
+
+if (( code == 0 )); then
+  printf '\n\033[32m● \033[0mDone! Press any key to close...' >/dev/tty
+else
+  printf '\n\033[31m● \033[0mFailed (exit code %s)! Press any key to close...' "$code" >/dev/tty
+fi
+
+read -rsn 1 </dev/tty
+echo >/dev/tty
+exit "$code"

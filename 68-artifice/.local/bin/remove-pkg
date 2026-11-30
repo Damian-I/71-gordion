@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -o pipefail
+
 fzf_args=(
   --multi
   --preview 'yay -Qi {1}'
@@ -12,10 +14,14 @@ fzf_args=(
   --color 'pointer:red,marker:red'
 )
 
-pkg_names=$(yay -Qqe | fzf "${fzf_args[@]}")
+pkg_names=$(yay -Qqe | fzf "${fzf_args[@]}") || exit $?
 
 if [[ -n "$pkg_names" ]]; then
-  # Convert newline-separated selections to space-separated for yay
-  echo "$pkg_names" | tr '\n' ' ' | xargs sudo pacman -Rns --noconfirm
-  show-done
+  mapfile -t pkgs <<<"$pkg_names"
+
+  if sudo pacman -Rns --noconfirm "${pkgs[@]}"; then
+    show-done
+  else
+    exit $?
+  fi
 fi
