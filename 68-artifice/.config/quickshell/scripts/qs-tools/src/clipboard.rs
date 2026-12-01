@@ -35,7 +35,7 @@ fn img_dir() -> PathBuf {
 }
 
 fn load_history() -> Vec<ClipEntry> {
-    util::read_json(&data_file()).unwrap_or_default()
+    util::read_json_recovering(&data_file())
 }
 
 fn save_history(history: &[ClipEntry]) {
@@ -109,6 +109,8 @@ pub fn run_handle_change() {
     if let Some(&img_type) = image_type {
         // The screenshot tool copies before its file is on disk.
         std::thread::sleep(std::time::Duration::from_secs(1));
+        // The history may have changed during the wait; don't save a stale copy.
+        history = load_history();
 
         let screenshot_dir = dirs::home_dir()
             .map(|h| h.join("Pictures/Screenshots"))

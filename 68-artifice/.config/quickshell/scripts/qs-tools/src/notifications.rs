@@ -26,7 +26,7 @@ fn data_file() -> PathBuf {
 }
 
 fn load() -> Vec<Notification> {
-    util::read_json(&data_file()).unwrap_or_default()
+    util::read_json_recovering(&data_file())
 }
 
 fn save(data: &[Notification]) {
