@@ -1,0 +1,51 @@
+#!/bin/bash
+set -euo pipefail
+
+# Build/install the AUR linux-cachyos package against Arch's pahole.
+#
+# The AUR PKGBUILD currently requires pahole>=1:1.32-2 (the version CachyOS
+# ships), while Arch's [extra] only provides 1:1.32-1. yay resolves
+# makedepends before it runs makepkg, so the requirement is rewritten to
+# whatever pahole version is actually installed before building.
+#
+# Usage:
+#   update-linux-cachyos          clone/update, patch, build and install
+#   update-linux-cachyos --print  clone/update and patch only; show the diff
+
+builddir="${XDG_CACHE_HOME:-$HOME/.cache}/aur-build/linux-cachyos"
+
+mkdir -p "$(dirname "$builddir")"
+
+if [[ -d $builddir/.git ]]; then
+  git -C "$builddir" fetch --quiet origin
+  git -C "$builddir" reset --hard --quiet origin/master 2>/dev/null \
+    || git -C "$builddir" reset --hard --quiet FETCH_HEAD
+else
+  git clone --quiet --depth=1 https://aur.archlinux.org/linux-cachyos.git "$builddir"
+fi
+
+cd "$builddir"
+
+if ! pahole_ver=$(pacman -Q pahole 2>/dev/null | awk '{print $2}') || [[ -z $pahole_ver ]]; then
+  printf 'error: pahole is not installed\n' >&2
+  exit 1
+fi
+
+if grep -q 'pahole>=' PKGBUILD; then
+  sed -i -E "s|pahole>=[^\"'[:space:]]+|pahole>=${pahole_ver}|g" PKGBUILD
+  echo "Relaxed pahole requirement to ${pahole_ver}:"
+  grep -n 'pahole>=' PKGBUILD
+fi
+
+if [[ ${1:-} == --print ]]; then
+  git diff -- PKGBUILD
+  exit 0
+fi
+
+# Keep downloaded sources cached, but rebuild from a clean tree so kernel
+# patches are not applied twice when the package version changes.
+export SRCDEST="${XDG_CACHE_HOME:-$HOME/.cache}/aur-sources"
+rm -rf -- src pkg
+rm -f -- ./*.pkg.tar.*
+
+makepkg -si --noconfirm --needed

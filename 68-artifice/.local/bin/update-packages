@@ -36,8 +36,38 @@ KEEPALIVE_INTERVAL="${UPDATE_KEEPALIVE_INTERVAL:-30}"
 ) &
 keepalive_pid=$!
 
+# linux-cachyos needs a newer pahole than Arch ships; build it separately
+# with the requirement relaxed, then let yay handle everything else.
+cachy_pending=false
+yay_pkgs=()
+
 if (( $# == 0 )); then
-  yay --noconfirm
+  if yay -Qu linux-cachyos 2>/dev/null | grep -q '^linux-cachyos '; then
+    cachy_pending=true
+  fi
 else
-  yay -S --noconfirm "$@"
+  for pkg in "$@"; do
+    case $pkg in
+      linux-cachyos|linux-cachyos-headers) cachy_pending=true ;;
+      *) yay_pkgs+=("$pkg") ;;
+    esac
+  done
+fi
+
+if [[ $cachy_pending == true ]]; then
+  echo "==> linux-cachyos is pending; building it with the pahole requirement relaxed"
+  if ! update-linux-cachyos; then
+    printf 'error: building linux-cachyos failed\n' >&2
+    exit 1
+  fi
+fi
+
+if (( $# == 0 )); then
+  yay_opts=(--noconfirm)
+  if [[ $cachy_pending == true ]]; then
+    yay_opts+=(--ignore=linux-cachyos,linux-cachyos-headers)
+  fi
+  yay "${yay_opts[@]}"
+elif (( ${#yay_pkgs[@]} > 0 )); then
+  yay -S --noconfirm "${yay_pkgs[@]}"
 fi
