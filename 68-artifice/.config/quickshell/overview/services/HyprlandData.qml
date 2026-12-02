@@ -22,6 +22,7 @@ Singleton {
     property var activeWorkspace: null
     property var monitors: []
     property var layers: ({})
+    property var workspaceRules: []
     property bool pendingWindowsUpdate: false
     property bool pendingMonitorsUpdate: false
     property bool pendingLayersUpdate: false
@@ -30,6 +31,10 @@ Singleton {
 
     function updateWindowList() {
         getClients.running = true;
+    }
+
+    function updateWorkspaceRules() {
+        getWorkspaceRules.running = true;
     }
 
     function updateLayers() {
@@ -100,6 +105,7 @@ Singleton {
     Component.onCompleted: {
         scheduleUpdates(true, true, true, true, true);
         flushPendingUpdates();
+        updateWorkspaceRules();
     }
 
     Connections {
@@ -107,6 +113,9 @@ Singleton {
 
         function onRawEvent(event) {
             const eventName = `${event?.name ?? event?.event ?? event?.type ?? ""}`;
+            if (eventName === "configreloaded")
+                updateWorkspaceRules();
+
             if (["openlayer", "closelayer", "screencast"].includes(eventName))
                 return;
 
@@ -203,6 +212,21 @@ Singleton {
             id: activeWorkspaceCollector
             onStreamFinished: {
                 root.activeWorkspace = JSON.parse(activeWorkspaceCollector.text);
+            }
+        }
+    }
+
+    Process {
+        id: getWorkspaceRules
+        command: ["hyprctl", "workspacerules", "-j"]
+        stdout: StdioCollector {
+            id: workspaceRulesCollector
+            onStreamFinished: {
+                try {
+                    root.workspaceRules = JSON.parse(workspaceRulesCollector.text);
+                } catch (e) {
+                    console.warn("overview: failed to parse workspace rules", e);
+                }
             }
         }
     }

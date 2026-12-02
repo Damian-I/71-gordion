@@ -58,6 +58,65 @@ Item {
     property real effectivePanelOpacity: glassMode ? Math.min(panelOpacity, 0.72) : panelOpacity
     property real effectiveWorkspaceOpacity: glassMode ? Math.min(workspaceOpacity, 0.62) : workspaceOpacity
 
+    readonly property var workspaceMonitorById: {
+        const byId = {};
+        for (const rule of (HyprlandData.workspaceRules ?? [])) {
+            const id = Number(rule?.workspaceString);
+            const monitorName = `${rule?.monitor ?? ""}`;
+            if (!Number.isInteger(id) || id < 1 || monitorName.length === 0)
+                continue;
+            byId[id] = monitorName;
+        }
+        return byId;
+    }
+
+    // Contiguous cells that Hyprland pins to the same monitor, as rectangles in
+    // overview grid coordinates, so each monitor's workspaces get one border.
+    readonly property var monitorGroupRects: {
+        const rects = [];
+        if (!Config.options.overview.monitorGroupBorders)
+            return rects;
+
+        const columns = Config.options.overview.columns;
+        const cellWidth = root.workspaceImplicitWidth + root.workspaceSpacing;
+        const cellHeight = root.workspaceImplicitHeight + root.workspaceSpacing;
+
+        for (let rowIndex = 0; rowIndex < Config.options.overview.rows; rowIndex += 1) {
+            if (Config.options.overview.hideEmptyRows && rowsWithContent && !rowsWithContent.has(rowIndex))
+                continue;
+            const visibleRow = root.getVisibleRowPosition(rowIndex);
+
+            const runs = [];
+            for (let colIndex = 0; colIndex < columns; colIndex += 1) {
+                const monitorName = workspaceMonitorById[root.getWorkspaceInCell(rowIndex, colIndex)] ?? "";
+                const last = runs.length > 0 ? runs[runs.length - 1] : null;
+                if (last && last.monitor === monitorName && last.endCol === colIndex - 1)
+                    last.endCol = colIndex;
+                else
+                    runs.push({ monitor: monitorName, startCol: colIndex, endCol: colIndex });
+            }
+
+            for (const run of runs) {
+                if (run.monitor.length === 0)
+                    continue;
+                const above = rects.find(r => r.monitor === run.monitor && r.startCol === run.startCol
+                    && r.endCol === run.endCol && r.endRow === visibleRow - 1);
+                if (above)
+                    above.endRow = visibleRow;
+                else
+                    rects.push({ monitor: run.monitor, startCol: run.startCol, endCol: run.endCol, startRow: visibleRow, endRow: visibleRow });
+            }
+        }
+
+        return rects.map(r => ({
+            monitor: r.monitor,
+            x: r.startCol * cellWidth,
+            y: r.startRow * cellHeight,
+            width: (r.endCol - r.startCol + 1) * cellWidth - root.workspaceSpacing,
+            height: (r.endRow - r.startRow + 1) * cellHeight - root.workspaceSpacing
+        }));
+    }
+
     property int draggingFromWorkspace: -1
     property int draggingTargetWorkspace: -1
     property string draggingTargetSpecialWorkspace: ""
@@ -1179,6 +1238,25 @@ Item {
                             text: `${windowData?.title ?? "Unknown"}\n[${windowData?.class ?? "unknown"}] ${windowData?.xwayland ? "[XWayland] " : ""}`
                         }
                     }
+                }
+            }
+
+            Repeater { // Monitor workspace group borders
+                model: root.monitorGroupRects
+                delegate: Rectangle {
+                    required property var modelData
+                    readonly property real inset: Math.max(1, root.workspaceSpacing / 2 - 1)
+                    readonly property bool onFocusedMonitor: modelData.monitor === Hyprland.focusedMonitor?.name
+                    x: modelData.x - inset
+                    y: modelData.y - inset
+                    z: root.windowDraggingZ - 2
+                    width: modelData.width + inset * 2
+                    height: modelData.height + inset * 2
+                    color: "transparent"
+                    radius: Appearance.rounding.screenRounding * root.scale + inset
+                    border.width: Config.options.overview.monitorGroupBorderWidth
+                    border.color: ColorUtils.applyAlpha(Appearance.colors.colPrimary, onFocusedMonitor ? 0.95 : 0.4)
+                    Behavior on border.color { ColorAnimation { duration: 150 } }
                 }
             }
 

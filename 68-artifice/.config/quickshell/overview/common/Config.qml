@@ -110,6 +110,8 @@ Singleton {
             property bool enable: root.readBool("overview.enable", true)
             property bool hideEmptyRows: root.readBool("overview.hideEmptyRows", true)
             property bool closeOnFocusLoss: root.readBool("overview.closeOnFocusLoss", true)
+            property bool monitorGroupBorders: root.readBool("overview.monitorGroupBorders", true)
+            property int monitorGroupBorderWidth: root.readInt("overview.monitorGroupBorderWidth", 2)
             property bool useWorkspaceMap: root.readBool("overview.useWorkspaceMap", false)
             property var workspaceMap: root.read("overview.workspaceMap", [])
             property bool orderRightLeft: root.readBool("overview.orderRightLeft", false)
