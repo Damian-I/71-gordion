@@ -41,6 +41,10 @@ for i = 1, 10 do
 	hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
 end
 
+-- Dynamic workspaces
+hl.bind(mainMod .. " + minus", hl.dsp.exec_cmd("qs-tools workspace remove")) --Desc: Remove Current Dynamic Workspace
+hl.bind(mainMod .. " + equal", hl.dsp.exec_cmd("qs-tools workspace add")) --Desc: Create Workspace on Current Monitor
+
 -- Special workspaces
 hl.bind(mainMod .. " + S", hl.dsp.workspace.toggle_special("magic")) --Desc: Toggle Magic Workspace
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))

@@ -14,6 +14,7 @@ mod lyrics;
 mod layout;
 mod colorpicker;
 mod controlcenter;
+mod workspace;
 
 
 
@@ -103,6 +104,19 @@ enum Commands {
         #[command(subcommand)]
         cmd: ControlCenterCmd,
     },
+    /// Create and remove workspaces on the focused monitor
+    Workspace {
+        #[command(subcommand)]
+        cmd: WorkspaceCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum WorkspaceCmd {
+    /// Create a workspace on the focused monitor and switch to it
+    Add,
+    /// Remove the current dynamic workspace, moving its windows to the previous one
+    Remove,
 }
 
 #[derive(Subcommand)]
@@ -426,6 +440,10 @@ fn main() {
             ControlCenterCmd::Keybinds => controlcenter::run_keybinds(),
             ControlCenterCmd::Info => controlcenter::run_info(),
             ControlCenterCmd::Actions { action } => controlcenter::run_action(&action),
+        },
+        Commands::Workspace { cmd } => match cmd {
+            WorkspaceCmd::Add => workspace::add(),
+            WorkspaceCmd::Remove => workspace::remove(),
         },
     }
 }
