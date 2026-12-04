@@ -1,18 +1,18 @@
 -- Steam rules
 hl.window_rule({
-    match = { class = "steam" },
-    float = true,
-    opacity = "1 1",
-    idle_inhibit = "fullscreen",
+	match = { class = "^steam$" },
+	float = true,
+	opacity = "1 1",
+	idle_inhibit = "fullscreen",
 })
 
 hl.window_rule({
-    match = { class = "steam", title = "Steam" },
-    center = true,
-    size = "1100 700",
+	match = { class = "steam", title = "Steam" },
+	center = true,
+	size = "1100 700",
 })
 
 hl.window_rule({
-    match = { class = "steam", title = "Friends List" },
-    size = "460 800",
+	match = { class = "steam", title = "Friends List" },
+	size = "460 800",
 })
