@@ -10,7 +10,7 @@ hl.window_rule({
 
 -- Steam game windows
 hl.window_rule({
-	match = { class = "^steam_app_\\d+$" },
+	match = { initial_class = "^steam_app_\\d+$" },
 	fullscreen = true,
 	workspace = "special:game silent",
 	idle_inhibit = "always",
